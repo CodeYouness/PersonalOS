@@ -16,6 +16,14 @@
  *   money and is left out here.
  * - `mediolanum-api` becomes `bank-normalised-typed` rows: the bank's
  *   movement id is the stable id.
+ * - `revolut-api` becomes the rows of Revolut's own export (`revolut`): the
+ *   movements already imported came from that export, and a movement's
+ *   identity hashes its start, its amount, its `Tipo` and its `Descrizione`
+ *   (ADR 0041), so each is written exactly as the export writes it, in
+ *   Italian. A record whose type the export is not known to write is a
+ *   problem, never a guess. Interest is the gross amount with the tax
+ *   withheld as `Costo`, as the export has it: the API gives only the gross,
+ *   so the tax is the gross less what the product's balance moved.
  * - `credit-agricole-api` becomes `bank-normalised-signed` rows, with the
  *   running balance. This format has no bank id, so the stable id hashes the
  *   row's raw text (ADR 0041): `causale` trimmed and `descrizione` with its
@@ -30,11 +38,12 @@ import { monthOf, toDayKey } from '../../../lib/domain/dates.js';
 import { formatCsv } from '../../csv.js';
 import { bankNormalisedSigned } from '../formats/bank-normalised-signed.js';
 import { bankNormalisedTyped } from '../formats/bank-normalised-typed.js';
+import { revolut } from '../formats/revolut.js';
 
-/** @typedef {'bybit-card-api' | 'mediolanum-api' | 'credit-agricole-api'} DumpSource */
+/** @typedef {'bybit-card-api' | 'mediolanum-api' | 'credit-agricole-api' | 'revolut-api'} DumpSource */
 
 /** @type {readonly DumpSource[]} */
-export const DUMP_SOURCES = Object.freeze(['bybit-card-api', 'mediolanum-api', 'credit-agricole-api']);
+export const DUMP_SOURCES = Object.freeze(['bybit-card-api', 'mediolanum-api', 'credit-agricole-api', 'revolut-api']);
 
 /**
  * @typedef {object} Window inclusive months, `YYYY-MM`; null: open on that side
@@ -83,6 +92,7 @@ export function convertDump(dump, window, timeZone) {
   const fetchedAt = typeof dump.fetchedAt === 'string' ? dump.fetchedAt : '';
   if (source === 'bybit-card-api') return convertCard(dump.records, window, timeZone, fetchedAt);
   if (source === 'mediolanum-api') return convertBank(source, dump.records, window, mediolanumRow, bankNormalisedTyped);
+  if (source === 'revolut-api') return convertRevolut(dump.records, window, timeZone);
   return convertBank(/** @type {DumpSource} */ (source), dump.records, window, creditAgricoleRow, bankNormalisedSigned);
 }
 
@@ -95,7 +105,7 @@ export function convertDump(dump, window, timeZone) {
  */
 export function toOutput(result) {
   if (result.card !== null) return JSON.stringify(result.card, null, 2) + '\n';
-  const format = result.source === 'mediolanum-api' ? bankNormalisedTyped : bankNormalisedSigned;
+  const format = result.source === 'mediolanum-api' ? bankNormalisedTyped : result.source === 'revolut-api' ? revolut : bankNormalisedSigned;
   return '\uFEFF' + formatCsv([format.header, ...result.rows.map((row) => format.header.map((column) => row[column] ?? ''))]);
 }
 
@@ -262,6 +272,198 @@ function creditAgricoleRow(item) {
       saldo_dopo_movimento: typeof item.finalBalance === 'number' && Number.isFinite(item.finalBalance) ? String(item.finalBalance) : '',
     },
   };
+}
+
+/** @type {Record<string, string>} */
+const REVOLUT_PRODUCT = { CURRENT: 'Attuale', SAVINGS_INTEREST_BEARING: 'Deposito' };
+/** The export's order of the products, as its own file has them. */
+const REVOLUT_PRODUCT_ORDER = ['Attuale', 'Deposito'];
+/** @type {Record<string, string>} */
+const REVOLUT_LEFT = {
+  DECLINED: 'declined: no money moved',
+  FAILED: 'failed: no money moved',
+  REVERTED: 'reverted: the payment was annulled',
+  PENDING: 'pending: not booked yet',
+};
+const REVOLUT_COMPLETED = 'COMPLETED';
+const REVOLUT_KEY = Object.freeze({
+  card: 'transaction.description.card.payment.to.merchant',
+  refund: 'transaction.description.card.refund.from.merchant',
+  named: 'transaction.description.generic.name',
+  fromPocket: 'transaction.description.arrow.custom.personal',
+  toPocket: 'transaction.description.arrow.personal.custom',
+  interest: 'vaults.saving_accounts.interest.gained',
+});
+const INTEREST_PREFIX = 'Interest earned - ';
+
+/**
+ * @param {unknown[]} records
+ * @param {Window} window
+ * @param {string} timeZone
+ * @returns {DumpConversion}
+ */
+function convertRevolut(records, window, timeZone) {
+  /** @type {DumpConversion} */
+  const result = blank('revolut-api', 'csv', revolut.id);
+  const before = balancesBefore(records);
+  /** @type {{ row: Record<string, string>, product: number, completed: number, started: number }[]} */
+  const converted = [];
+  /** @type {string[]} */
+  const days = [];
+  records.forEach((/** @type {unknown} */ item, /** @type {number} */ at) => {
+    const index = at + 1;
+    if (!isObject(item)) {
+      result.problems.push({ index, day: '', text: '', reason: 'is not an object' });
+      return;
+    }
+    const description = text(item.description);
+    const started = item.startedDate;
+    if (typeof started !== 'number' || !Number.isSafeInteger(started) || started <= 0) {
+      result.problems.push({ index, day: '', text: description, reason: 'startedDate is not milliseconds since the epoch' });
+      return;
+    }
+    const day = toDayKey(new Date(started), timeZone);
+    if (!inWindow(day, window)) {
+      result.outsideWindow += 1;
+      return;
+    }
+    result.inWindow += 1;
+    const state = text(item.state);
+    if (state in REVOLUT_LEFT) {
+      result.left.push({ index, day, text: description, reason: REVOLUT_LEFT[state] });
+      return;
+    }
+    const row = state === REVOLUT_COMPLETED
+      ? revolutRow(item, started, timeZone, before.get(item) ?? null)
+      : { problem: 'state "' + state + '" is not ' + [REVOLUT_COMPLETED, ...Object.keys(REVOLUT_LEFT)].join(', ') };
+    if ('problem' in row) {
+      result.problems.push({ index, day, text: description, reason: row.problem });
+      return;
+    }
+    converted.push({ row: row.row, product: REVOLUT_PRODUCT_ORDER.indexOf(row.row.Prodotto), completed: row.completed, started });
+    days.push(day);
+  });
+  converted.sort((a, b) => a.product - b.product || a.completed - b.completed || a.started - b.started);
+  result.rows = converted.map((entry) => entry.row);
+  result.range = rangeOf(days);
+  return result;
+}
+
+/**
+ * The balance each completed record found, product by product in completion
+ * order: what interest's tax is read from.
+ *
+ * @param {unknown[]} records
+ * @returns {Map<unknown, number>}
+ */
+function balancesBefore(records) {
+  /** @type {Map<string, Record<string, unknown>[]>} */
+  const byProduct = new Map();
+  for (const item of records) {
+    if (!isObject(item) || item.state !== REVOLUT_COMPLETED || !isObject(item.account)) continue;
+    if (!Number.isSafeInteger(item.balance) || !Number.isSafeInteger(item.completedDate)) continue;
+    const id = text(item.account.id);
+    byProduct.set(id, [...(byProduct.get(id) ?? []), item]);
+  }
+  /** @type {Map<unknown, number>} */
+  const before = new Map();
+  for (const items of byProduct.values()) {
+    items.sort((a, b) => Number(a.completedDate) - Number(b.completedDate) || Number(a.startedDate) - Number(b.startedDate));
+    items.forEach((item, at) => {
+      if (at > 0) before.set(item, Number(items[at - 1].balance));
+    });
+  }
+  return before;
+}
+
+/**
+ * @param {Record<string, unknown>} item a completed record
+ * @param {number} started
+ * @param {string} timeZone
+ * @param {number | null} balanceBefore the product's balance before it, if the dump has it
+ * @returns {{ row: Record<string, string>, completed: number } | { problem: string }}
+ */
+function revolutRow(item, started, timeZone, balanceBefore) {
+  const type = isObject(item.account) ? text(item.account.type) : '';
+  const product = REVOLUT_PRODUCT[type];
+  if (product === undefined) return { problem: 'account.type "' + type + '" is not ' + Object.keys(REVOLUT_PRODUCT).join(' or ') + ': its product is unknown' };
+  const currency = text(item.currency);
+  if (currency !== 'EUR') return { problem: 'currency "' + currency + '" is not EUR' };
+  const { amount, fee = 0, balance, completedDate } = item;
+  if (!Number.isSafeInteger(amount)) return { problem: 'amount is not in cents' };
+  if (!Number.isSafeInteger(fee) || Number(fee) < 0) return { problem: 'fee is not a charge in cents' };
+  if (!Number.isSafeInteger(balance)) return { problem: 'balance is not in cents' };
+  if (!Number.isSafeInteger(completedDate) || Number(completedDate) <= 0) return { problem: 'completedDate is not milliseconds since the epoch' };
+  const named = revolutText(item, Number(amount), Number(fee), Number(balance), balanceBefore, started, timeZone);
+  if ('problem' in named) return named;
+  return {
+    completed: Number(completedDate),
+    row: {
+      Tipo: named.tipo,
+      Prodotto: product,
+      'Data di inizio': localTimestamp(started, timeZone),
+      'Data di completamento': localTimestamp(Number(completedDate), timeZone),
+      Descrizione: named.descrizione,
+      Importo: decimal(Number(amount)),
+      Costo: decimal(named.costo),
+      Valuta: currency,
+      State: 'COMPLETATO',
+      Saldo: decimal(Number(balance)),
+    },
+  };
+}
+
+/**
+ * The export's `Tipo` and `Descrizione` for a record, and its `Costo`. Only
+ * the shapes seen in an export beside the same movements are written.
+ *
+ * @param {Record<string, unknown>} item
+ * @param {number} amount
+ * @param {number} fee
+ * @param {number} balance
+ * @param {number | null} balanceBefore
+ * @param {number} started
+ * @param {string} timeZone
+ * @returns {{ tipo: string, descrizione: string, costo: number } | { problem: string }}
+ */
+function revolutText(item, amount, fee, balance, balanceBefore, started, timeZone) {
+  const type = text(item.type);
+  const localised = isObject(item.localisedDescription) ? item.localisedDescription : {};
+  const key = text(localised.key);
+  const params = Array.isArray(localised.params) ? localised.params : [];
+  /** @param {string} name */
+  const param = (name) => {
+    const found = params.find((entry) => isObject(entry) && entry.key === name);
+    return isObject(found) ? text(found.value) : '';
+  };
+  const description = text(item.description);
+  const currency = text(item.currency);
+  if (type === 'CARD_PAYMENT' && key === REVOLUT_KEY.card && param('name') !== '') return { tipo: 'Pagamento con carta', descrizione: param('name'), costo: fee };
+  if (type === 'CARD_REFUND' && key === REVOLUT_KEY.refund && param('name') !== '') return { tipo: 'Rimborso su carta', descrizione: param('name'), costo: fee };
+  if (type === 'TOPUP' && key === REVOLUT_KEY.named && param('name') !== '') return { tipo: 'Ricarica', descrizione: 'Pagamento da ' + param('name'), costo: fee };
+  if (type === 'TRANSFER' && key === REVOLUT_KEY.named && description !== '') return { tipo: 'Pagamento', descrizione: description, costo: fee };
+  if (type === 'TRANSFER' && key === REVOLUT_KEY.fromPocket && param('arrowSource') !== '') return { tipo: 'Pagamento', descrizione: 'Da ' + currency + ' ' + param('arrowSource'), costo: fee };
+  if (type === 'TRANSFER' && key === REVOLUT_KEY.toPocket && param('arrowTarget') !== '') return { tipo: 'Pagamento', descrizione: 'A ' + currency + ' ' + param('arrowTarget'), costo: fee };
+  if (type === 'TRANSFER' && key === REVOLUT_KEY.interest && description.startsWith(INTEREST_PREFIX)) {
+    if (balanceBefore === null) return { problem: 'interest: the balance before it is not in the dump, so the tax withheld is unknown' };
+    const withheld = amount - (balance - balanceBefore);
+    if (withheld < 0) return { problem: 'interest: the balance moved more than the interest' };
+    const on = new Intl.DateTimeFormat('en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(started));
+    const pocket = description.slice(INTEREST_PREFIX.length).trim();
+    return { tipo: 'Interessi', descrizione: 'Interessi netti pagati nel conto "' + pocket + '" in data ' + on, costo: withheld };
+  }
+  return { problem: 'type "' + type + '" with "' + key + '" is not one the export is known to write: its Tipo and Descrizione would be a guess' };
+}
+
+/**
+ * Cents as the export writes them: `-16.50`, `0.04`.
+ *
+ * @param {number} cents
+ */
+function decimal(cents) {
+  const sign = cents < 0 ? '-' : '';
+  const whole = Math.abs(cents);
+  return sign + Math.floor(whole / 100) + '.' + String(whole % 100).padStart(2, '0');
 }
 
 /**

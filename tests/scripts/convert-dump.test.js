@@ -52,6 +52,24 @@ function ca(fields = {}) {
   };
 }
 
+/** 2026-10-03 09:15:00 and the next day 10:00:00 in Rome, in milliseconds. */
+const OCT_3_0915_MS = Date.UTC(2026, 9, 3, 7, 15, 0);
+const OCT_4_1000_MS = Date.UTC(2026, 9, 4, 8, 0, 0);
+
+/** @param {Record<string, unknown>} [fields] a Revolut record, a completed card payment unless told otherwise */
+function rev(fields = {}) {
+  return {
+    id: 'r-1', legId: 'l-1', type: 'CARD_PAYMENT', state: 'COMPLETED', startedDate: OCT_3_0915_MS, completedDate: OCT_4_1000_MS,
+    currency: 'EUR', amount: -1650, fee: 0, balance: 12000, description: 'Crv*bakery Corner 42',
+    account: { id: 'pocket-current', type: 'CURRENT' },
+    localisedDescription: { key: 'transaction.description.card.payment.to.merchant', params: [{ key: 'name', value: 'Bakery Corner' }] },
+    ...fields,
+  };
+}
+
+/** @param {string} key @param {Record<string, string>} params */
+const said = (key, params) => ({ key, params: Object.entries(params).map(([name, value]) => ({ key: name, value })) });
+
 /**
  * @param {string} source
  * @param {unknown[]} records
@@ -182,6 +200,72 @@ describe('Crédit Agricole', () => {
     expect(read.problems).toEqual([]);
     expect(read.rows.map((row) => [row.date, row.amount, row.balanceAfter, row.identity])).toEqual([
       ['2026-10-07', -2000, 8000, 'DISPOSIZIONE DI PAGAMENTO|PAGAMENTO A NEGOZIO UNO'],
+    ]);
+  });
+});
+
+describe('Revolut', () => {
+  it('writes a card payment as the export does: the merchant\'s short name, local times, cents with two decimals', () => {
+    const result = convertDump(dump('revolut-api', [rev()]), ALL, ZONE);
+    expect(result.problems).toEqual([]);
+    expect(result.rows).toEqual([{
+      Tipo: 'Pagamento con carta', Prodotto: 'Attuale', 'Data di inizio': '2026-10-03 09:15:00', 'Data di completamento': '2026-10-04 10:00:00',
+      Descrizione: 'Bakery Corner', Importo: '-16.50', Costo: '0.00', Valuta: 'EUR', State: 'COMPLETATO', Saldo: '120.00',
+    }]);
+  });
+
+  it('writes each other shape the export has in its own Italian words', () => {
+    const named = 'transaction.description.generic.name';
+    const rows = convertDump(dump('revolut-api', [
+      rev({ id: 'a', type: 'CARD_REFUND', amount: 899, localisedDescription: said('transaction.description.card.refund.from.merchant', { name: 'Bakery Corner' }) }),
+      rev({ id: 'b', type: 'TOPUP', amount: 4300, description: 'Payment from Example Club', localisedDescription: said(named, { name: 'EXAMPLE CLUB' }) }),
+      rev({ id: 'c', type: 'TRANSFER', amount: -10000, description: 'To Jane Example', localisedDescription: said(named, { name: 'Jane Example' }) }),
+      rev({ id: 'd', type: 'TRANSFER', amount: 10000, description: 'From Savings pot', localisedDescription: said('transaction.description.arrow.custom.personal', { arrowSource: 'Savings pot' }) }),
+      rev({ id: 'e', type: 'TRANSFER', amount: -10000, description: 'To Savings pot', localisedDescription: said('transaction.description.arrow.personal.custom', { arrowTarget: 'Savings pot' }) }),
+    ]), ALL, ZONE).rows;
+    expect(rows.map((row) => [row.Tipo, row.Descrizione, row.Importo])).toEqual([
+      ['Rimborso su carta', 'Bakery Corner', '8.99'],
+      ['Ricarica', 'Pagamento da EXAMPLE CLUB', '43.00'],
+      ['Pagamento', 'To Jane Example', '-100.00'],
+      ['Pagamento', 'Da EUR Savings pot', '100.00'],
+      ['Pagamento', 'A EUR Savings pot', '-100.00'],
+    ]);
+  });
+
+  it('writes interest gross, with the tax withheld read from what the product\'s balance moved', () => {
+    const deposit = { id: 'pocket-deposit', type: 'SAVINGS_INTEREST_BEARING' };
+    const interest = (/** @type {number} */ day, /** @type {number} */ amount, /** @type {number} */ balance) => rev({
+      id: 'i' + day, type: 'TRANSFER', account: deposit, amount, balance,
+      startedDate: Date.UTC(2026, 9, day, 4, 0, 0), completedDate: Date.UTC(2026, 9, day, 4, 0, 0),
+      description: 'Interest earned - Savings pot', localisedDescription: said('vaults.saving_accounts.interest.gained', {}),
+    });
+    const result = convertDump(dump('revolut-api', [interest(7, 17, 301124), interest(6, 16, 301111)]), ALL, ZONE);
+    expect(result.rows.map((row) => [row.Prodotto, row.Tipo, row.Descrizione, row.Importo, row.Costo, row.Saldo])).toEqual([
+      ['Deposito', 'Interessi', 'Interessi netti pagati nel conto "Savings pot" in data Oct 7, 2026', '0.17', '0.04', '3011.24'],
+    ]);
+    expect(result.problems.map((row) => row.reason)).toEqual(['interest: the balance before it is not in the dump, so the tax withheld is unknown']);
+  });
+
+  it('reads back through the revolut format with the identity the export gave', () => {
+    const read = readStatement(toOutput(convertDump(dump('revolut-api', [rev()]), ALL, ZONE)), 'revolut');
+    expect(read.problems).toEqual([]);
+    expect(read.rows.map((row) => [row.product, row.date, row.amount, row.balanceAfter, row.identity])).toEqual([
+      ['Attuale', '2026-10-03', -1650, 12000, 'Pagamento con carta|Bakery Corner'],
+    ]);
+  });
+
+  it('leaves out what moved no money and never guesses a shape it has not seen', () => {
+    const result = convertDump(dump('revolut-api', [
+      rev({ state: 'DECLINED' }), rev({ state: 'PENDING' }),
+      rev({ type: 'EXCHANGE', localisedDescription: said('transaction.description.exchange', {}) }),
+      rev({ account: { id: 'x', type: 'SAVINGS' } }), rev({ currency: 'USD' }), rev({ state: 'WHATEVER' }),
+    ]), ALL, ZONE);
+    expect(result.left.map((row) => row.reason)).toEqual(['declined: no money moved', 'pending: not booked yet']);
+    expect(result.problems.map((row) => row.reason)).toEqual([
+      'type "EXCHANGE" with "transaction.description.exchange" is not one the export is known to write: its Tipo and Descrizione would be a guess',
+      'account.type "SAVINGS" is not CURRENT or SAVINGS_INTEREST_BEARING: its product is unknown',
+      'currency "USD" is not EUR',
+      'state "WHATEVER" is not COMPLETED, DECLINED, FAILED, REVERTED, PENDING',
     ]);
   });
 });

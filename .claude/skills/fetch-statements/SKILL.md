@@ -1,14 +1,15 @@
 ---
 name: fetch-statements
-description: Fetch the movements of chosen months from the Bybit card, Mediolanum, Crédit Agricole and Findomestic web apps in the user's signed-in browser, save them as dumps and convert them for the import (ADR 0061). Use when the user asks for the movements of a month or months, or to pull movements from those sites; then continue with update-finances.
+description: Fetch the movements of chosen months from the Bybit card, Mediolanum, Crédit Agricole, Revolut and Findomestic web apps in the user's signed-in browser, save them as dumps and convert them for the import (ADR 0061). Use when the user asks for the movements of a month or months, or to pull movements from those sites; then continue with update-finances.
 ---
 
 # Fetch statements
 
 The user names the months; you fetch each source's movements from its own
 web app, save them untouched, convert them with `npm run data:convert-dump`,
-and hand over to `update-finances` at its step 2. Revolut is not here: it has
-its own CSV export (`--format revolut`), which the user downloads from the app.
+and hand over to `update-finances` at its step 2. Revolut's own CSV export
+(`--format revolut`), downloaded by the user from the app, still works; its
+web app is a source here too.
 
 This repository is public. Account numbers, client ids and anything the
 pages show stay out of this file, commits and PRs; the user's accounts and
@@ -116,6 +117,27 @@ the command each takes are in `<DATA_DIR>/finance/agent-notes.md`.
   after each. The bank keeps about two years online.
 - Check: the newest record's `finalBalance` is the account's balance
   (`GET /API/BankAccount/Balance/GetBalance`, as the page calls it).
+
+### Revolut -- `revolut-api`
+
+- Page: `https://app.revolut.com/home`, then "Visualizza tutto" under the
+  transactions.
+- Endpoint: `GET /api/retail/user/current/transactions/last?to=<ms>&count=100`
+  with the page's own headers (no `internalPocketId`: every product at once).
+  Records: the array itself, newest first, a page may hold a few more than
+  `count`. Page by setting `to` to the oldest `startedDate` read, keeping
+  each `id`+`legId` once, until a page's oldest is before the first month.
+  Fetch a few days before the first month too: interest's tax is read from
+  the balance before it.
+- The conversion writes the rows of the app's export, which is what the
+  movements already imported came from: their identity hashes the start,
+  the amount, `Tipo` and `Descrizione`, so each is written as the export
+  does. A record whose shape the export is not known to write (a currency
+  exchange, a product other than the current account and the deposit) is a
+  problem: download that month's CSV from the app instead, or add the shape
+  with a test after comparing it with an export of the same movements.
+- Then `npm run data:import-statement` with the account's command from the
+  notes, as for the CSV export.
 
 ### Findomestic -- no converter yet
 
