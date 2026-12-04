@@ -178,7 +178,7 @@ yourself, then restart the server (`launchctl kickstart -k ...`, above).
   pointing to the Shortcut. Anyone else gets no answer at all.
 - **A failing schedule** sends one message, the first time it fails, and no
   other until it has succeeded again. The error is in the run log
-  (`/manage/runs`), never in the message.
+  (`/jarvis`), never in the message.
 - **Off:** with either line missing nothing is asked of Telegram, and the
   run log shows one `skipped` run for `telegram`.
 - **Only under `serve`:** `dev`, `dev:sandbox` and the tests never listen.

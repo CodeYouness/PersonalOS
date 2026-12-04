@@ -194,7 +194,7 @@ export function noteSentence(note) {
  * one label, the whole tile the link. Under them, the whole row wide, the
  * money tile's reading goes on (ADR 0048): the net worth line over all
  * tracked time, compact, from the derivation the Finances screen draws --
- * the whole of it a link to Finances. Under the tiles rather than inside the
+ * the whole of it a link to Money. Under the tiles rather than inside the
  * money one: a line needs width, and at 390px a tile is about 175px wide, while
  * the row is the column's whole width and leaves the two by two as it was.
  * Absent while there is no net worth to draw.

@@ -61,7 +61,7 @@ describe('FinanceTags', () => {
   it('links each tag to its movements, encoded, clearing a selected line, keeping the period', () => {
     const html = render({ place: { month: '2026-03', period: 'year', category: 'cat_travel', transaction: 'tx_1' } });
 
-    expect(html).toContain('href="/finances?month=2026-03&amp;period=year&amp;tag=work+%26+co"');
+    expect(html).toContain('href="/money?month=2026-03&amp;period=year&amp;tag=work+%26+co"');
     expect(html).not.toContain('category=');
   });
 

@@ -194,6 +194,11 @@ Each correction is its own event — `capture.undone`, `capture.refiled`,
 
 ## Journal Entry
 
+Read on the Journal one day at a time; beside it, **Written lately**
+(`journalDays`, ADR 0078) lists the days of the last
+`limits.journalRecentDays` with an entry, newest first, each with how many
+and the first words of its earliest entry. Derived, never stored.
+
 **Is** what you wrote, in your own words.
 
 **Is not** structured, and not summarised. Several entries may share a day — a
@@ -757,6 +762,11 @@ A citation of a review opens `/review?week=<monday>`.
 
 ## Habit
 
+Ticked in Today's check-in and **read in Review** (ADR 0076): the summary,
+the list with each schedule and the heatmap where a missed day takes its
+reason sit under the week, at `/review#habits`. "The Habits screen" below is
+those cards; `/habits` redirects to them.
+
 **Is** something you do on set days of the week — every day unless you say
 otherwise — configured in the profile, not in code.
 
@@ -1102,6 +1112,10 @@ Refile into `health` files one.
 ---
 
 ## Finance
+
+Read on the **Money** place, `/money` (ADR 0075; the screen was named
+Finances, at `/finances`, which still redirects). "The Finances screen" below
+is that place.
 
 Four entities, and the split between them is the most important thing in this
 section.
@@ -2505,7 +2519,7 @@ for a model run `model`, `inputTokens` and `outputTokens`.
 - **Cost in money is never stored**: it is derived from the tokens and
   `MODEL_PRICES` in `personalos.config.js` (`runCostMicros`); a model with no
   price is shown with no cost, never at zero. The page that lists runs is
-  `/manage/runs`.
+  the Jarvis place, `/jarvis` (ADR 0079; `/manage/runs` redirects).
 - Kept 90 days (`limits.runRetentionDays`); the nightly schedule removes older
   runs. A job that throws is recorded `failed` with its message.
 - The last run of a schedule is the input of "is it due". `SyncState` is not
@@ -2559,6 +2573,10 @@ no time of day and is never due.
 - It listens only in the process `npm run serve` started, like the scheduler.
 
 ## Jarvis (planned)
+
+**The place** exists in a first step (ADR 0079): `/jarvis`, in the nav,
+holds the run log. Questions are asked from the bar on every page; their
+answers are not kept yet, by choice. The rest of this section is planned.
 
 Every term in this section is **planned, not built** (ADR 0037). The words
 are fixed here so the code that follows uses them; nothing below is stored or

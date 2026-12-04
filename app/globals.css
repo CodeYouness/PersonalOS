@@ -304,6 +304,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 /* The current screen: its word in the ink with a 2px bar under it. */
 .nav-item[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--primary); border-radius: 0; }
 .nav-item[aria-current="page"]:hover { background: none; }
+/* After the places, the screens that are not (ADR 0077): a hairline before
+   the first. */
+.nav-item.starts-group { margin-left: var(--s-xs); position: relative; }
+.nav-item.starts-group::before {
+  content: ''; position: absolute; left: calc(-1 * var(--s-xs) / 2 - 1px); top: 14px; bottom: 14px;
+  border-left: 1px solid var(--hairline-strong);
+}
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: var(--s-sm); flex: none; }
 .log-toggle {
   display: inline-flex; align-items: center; gap: 6px;
@@ -350,9 +357,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
   max-width: calc(720px + 2 * var(--s-lg) + 2px + 2 * var(--s-lg));
   align-content: start;
 }
-/* The summary strip takes the height it needs; the manage and history cards
-   share what is left. */
-#screen-habits .screen-grid { grid-template-rows: auto minmax(0, 1fr); }
+/* Review reads the habits under the week (ADR 0076): their own heading. */
+.review-habits-head { margin-top: var(--s-md); }
 #screen-nutrition .screen-grid { grid-template-rows: minmax(0, 1fr); }
 #screen-goals .screen-grid { grid-template-rows: minmax(0, 1fr); }
 #screen-finances .screen-grid { grid-template-rows: minmax(0, 1fr); }
@@ -1661,14 +1667,14 @@ a.cite { text-decoration: none; }
 
 /* The run log (#289, under Manage): two tables of saved values. A wide one
    scrolls inside its own box; the detail column is the one that is cut. */
-#screen-runs .screen-grid { align-content: start; }
+#screen-jarvis .screen-grid { align-content: start; }
 .runlog-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s-xs) var(--s-md); }
-.runlog-head .caption {
+.runlog-head a.caption {
   display: inline-flex; align-items: center; min-height: var(--control-h);
   color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px;
   text-decoration-color: var(--hairline-tertiary); text-underline-offset: 3px;
 }
-.runlog-head .caption:hover { text-decoration-color: currentColor; }
+.runlog-head a.caption:hover { text-decoration-color: currentColor; }
 .runlog-id { font-family: var(--font-mono); white-space: nowrap; }
 .runlog-detail { max-width: 36ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .runlog-table td, .runlog-table th { white-space: nowrap; }
@@ -1740,6 +1746,19 @@ a.cite { text-decoration: none; }
 .journal-day { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-xxs); }
 .journal-day .subhead { min-width: 160px; text-align: center; }
 .journal-day .input { width: auto; }
+/* Written lately (ADR 0078): a day per row, its first words under it. */
+.journal-days { display: flex; flex-direction: column; }
+.journal-days li + li { border-top: 1px solid var(--hairline); }
+.journal-days-row {
+  display: flex; flex-direction: column; gap: 2px; min-height: var(--control-h);
+  padding: var(--s-xs) var(--s-xs); color: var(--ink); text-decoration: none; border-radius: var(--r-xs);
+  transition: background-color var(--m-out) var(--ease);
+}
+.journal-days-row:hover { background: var(--surface-2); transition-duration: var(--m-in); }
+.journal-days-row.is-selected { background: var(--surface-3); }
+.journal-days-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-xs); }
+.journal-days-date { font-size: 15px; font-weight: var(--w-label); }
+.journal-days-opening { font-size: 13px; color: var(--ink-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .journal-write { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-xs); }
 .journal-write textarea.input { min-height: 104px; }
 .journal-entry .log-text { font-size: 16px; white-space: pre-wrap; }
@@ -1781,7 +1800,6 @@ a.cite { text-decoration: none; }
 @media (max-width: 1200px) {
   .span-3, .span-4, .span-5 { grid-column: span 6; }
   .span-7, .span-8 { grid-column: span 12; }
-  #screen-habits .screen-grid { grid-template-rows: none; }
   /* Cards grow to their content; a table wider than its card scrolls inside
      it rather than widening the page. */
   .card-body { overflow: visible; overflow-x: auto; }

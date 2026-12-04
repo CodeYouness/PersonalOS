@@ -252,11 +252,11 @@ describe('FinanceFlows', () => {
 
       expect(html).toContain('role="group" aria-label="Income and spending by month, 2026"');
       expect(html).toContain('aria-label="April 2026: income €\u20093,000.00, spending €\u20091,500.00, left €\u20091,500.00"');
-      expect(html).toContain('href="/finances?month=2026-01&amp;view=columns"');
+      expect(html).toContain('href="/money?month=2026-01&amp;view=columns"');
       // Money in outlined, money out solid, always in that order, and what was left a tick.
       expect(html).toContain('<i class="is-income" style="height:100%"></i><i class="is-spending" style="height:50%"></i><b class="finance-column-left" style="bottom:50%"></b>');
       // February had nothing: an outlined slot, still a link.
-      expect(html).toContain('class="finance-column is-empty" aria-label="February 2026: nothing recorded" href="/finances?month=2026-02&amp;view=columns"');
+      expect(html).toContain('class="finance-column is-empty" aria-label="February 2026: nothing recorded" href="/money?month=2026-02&amp;view=columns"');
       // May to December are not on offer yet: empty, and no link.
       expect(html.match(/<span class="finance-column is-future" aria-hidden="true"><\/span>/g)).toHaveLength(8);
       expect(html).not.toContain('month=2026-05');
@@ -270,7 +270,7 @@ describe('FinanceFlows', () => {
     it('says how many there are and links to the Uncategorised spending line', () => {
       const html = render('month', '2026-04', { rows: [...transactions, loose('2026-04-05', -1200), loose('2026-04-06', -800)] });
 
-      expect(html).toContain('<span class="num">2</span> movements without a category — <a class="finance-account-link" href="/finances?month=2026-04&amp;category=uncategorised-spending">review</a>');
+      expect(html).toContain('<span class="num">2</span> movements without a category — <a class="finance-account-link" href="/money?month=2026-04&amp;category=uncategorised-spending">review</a>');
     });
 
     it('links to each direction when money came in and went out without one', () => {
@@ -432,24 +432,24 @@ describe('FinanceFlows', () => {
     it('offers Month and Year as one segmented control, keeping the place', () => {
       const head = headOf(render('month', '2026-04', { view: 'columns' }));
 
-      expect(head).toContain('<a class="seg is-on" aria-current="true" href="/finances?month=2026-04&amp;view=columns">Month</a>');
-      expect(head).toContain('<a class="seg" href="/finances?month=2026-04&amp;period=year&amp;view=columns">Year</a>');
+      expect(head).toContain('<a class="seg is-on" aria-current="true" href="/money?month=2026-04&amp;view=columns">Month</a>');
+      expect(head).toContain('<a class="seg" href="/money?month=2026-04&amp;period=year&amp;view=columns">Year</a>');
     });
 
     it('offers the circle and the columns as glyphs alone, each named, keeping the place, and never writes the circle', () => {
       const head = headOf(render('month', '2026-04', { place: { category: 'cat_home' } }));
 
       expect(head).toMatch(
-        /<a class="seg is-glyph is-on" aria-current="true" aria-label="Circle" title="Circle" href="\/finances\?month=2026-04&amp;category=cat_home"><svg class="seg-glyph"[^>]*aria-hidden="true"[^>]*><circle [^>]*><\/circle><\/svg><\/a>/
+        /<a class="seg is-glyph is-on" aria-current="true" aria-label="Circle" title="Circle" href="\/money\?month=2026-04&amp;category=cat_home"><svg class="seg-glyph"[^>]*aria-hidden="true"[^>]*><circle [^>]*><\/circle><\/svg><\/a>/
       );
       expect(head).toMatch(
-        /<a class="seg is-glyph" aria-label="Columns" title="Columns" href="\/finances\?month=2026-04&amp;view=columns&amp;category=cat_home"><svg class="seg-glyph"[^>]*>(<rect [^>]*><\/rect>){3}<\/svg><\/a>/
+        /<a class="seg is-glyph" aria-label="Columns" title="Columns" href="\/money\?month=2026-04&amp;view=columns&amp;category=cat_home"><svg class="seg-glyph"[^>]*>(<rect [^>]*><\/rect>){3}<\/svg><\/a>/
       );
       // No word beside the glyphs: the names are the label and the title.
       expect(head).not.toContain('</svg>Circle');
       expect(head).not.toContain('</svg>Columns');
       const columns = headOf(render('month', '2026-04', { view: 'columns' }));
-      expect(columns).toContain('<a class="seg is-glyph is-on" aria-current="true" aria-label="Columns" title="Columns" href="/finances?month=2026-04&amp;view=columns">');
+      expect(columns).toContain('<a class="seg is-glyph is-on" aria-current="true" aria-label="Columns" title="Columns" href="/money?month=2026-04&amp;view=columns">');
     });
 
     it('offers no view when there is nothing to draw', () => {
@@ -462,29 +462,29 @@ describe('FinanceFlows', () => {
     it('steps a month to the one before and the one after on offer, around its select', () => {
       // On offer: June 2025 to April 2026, today's month.
       const newest = headOf(render('month', '2026-04', { since: '2025-06-01' }));
-      expect(newest).toContain('<a class="finance-step" aria-label="Previous month, March 2026" href="/finances?month=2026-03">');
+      expect(newest).toContain('<a class="finance-step" aria-label="Previous month, March 2026" href="/money?month=2026-03">');
       expect(newest).toContain('<button type="button" class="finance-step" disabled="" aria-label="Next month">');
-      expect(newest).toMatch(/href="\/finances\?month=2026-03"><svg[^]*<\/svg><\/a><select aria-label="Month" class="input finance-month-picker"><option value="2026-04" selected="">April 2026<\/option>/);
+      expect(newest).toMatch(/href="\/money\?month=2026-03"><svg[^]*<\/svg><\/a><select aria-label="Month" class="input finance-month-picker"><option value="2026-04" selected="">April 2026<\/option>/);
       expect(newest).toContain('<option value="2025-06">June 2025</option></select><button');
 
       const oldest = headOf(render('month', '2025-06', { since: '2025-06-01' }));
       expect(oldest).toContain('<button type="button" class="finance-step" disabled="" aria-label="Previous month">');
-      expect(oldest).toContain('<a class="finance-step" aria-label="Next month, July 2025" href="/finances?month=2025-07">');
+      expect(oldest).toContain('<a class="finance-step" aria-label="Next month, July 2025" href="/money?month=2025-07">');
       // A selected movement is left behind by a step, as by the select.
       expect(headOf(render('month', '2026-02', { place: { transaction: 'tx_1', category: 'cat_home' } }))).toContain(
-        'aria-label="Previous month, January 2026" href="/finances?month=2026-01&amp;category=cat_home">'
+        'aria-label="Previous month, January 2026" href="/money?month=2026-01&amp;category=cat_home">'
       );
     });
 
     it('steps a year to the years on offer, each read at its newest month on offer', () => {
       const newest = headOf(render('year', '2026-04', { since: '2025-06-01' }));
-      expect(newest).toContain('<a class="finance-step" aria-label="Previous year, 2025" href="/finances?month=2025-12&amp;period=year">');
+      expect(newest).toContain('<a class="finance-step" aria-label="Previous year, 2025" href="/money?month=2025-12&amp;period=year">');
       expect(newest).toContain('<button type="button" class="finance-step" disabled="" aria-label="Next year">');
       expect(newest).toContain('<select aria-label="Year" class="input finance-month-picker"><option value="2026" selected="">2026</option><option value="2025">2025</option></select>');
 
       const oldest = headOf(render('year', '2025-08', { since: '2025-06-01' }));
       expect(oldest).toContain('<button type="button" class="finance-step" disabled="" aria-label="Previous year">');
-      expect(oldest).toContain('<a class="finance-step" aria-label="Next year, 2026" href="/finances?month=2026-04&amp;period=year">');
+      expect(oldest).toContain('<a class="finance-step" aria-label="Next year, 2026" href="/money?month=2026-04&amp;period=year">');
       // One year on offer: both ends disabled.
       expect(headOf(render('year', '2026-04')).match(/class="finance-step" disabled=""/g)).toHaveLength(2);
     });
@@ -599,7 +599,7 @@ describe('FinanceFlows', () => {
       expect(html).toContain('aria-expanded="true"><span class="finance-line-mark" aria-hidden="true">▾</span>Food</button>');
       // Share, then what was spent.
       expect(html).toContain(closed('Groceries') + '</td><td class="num caption">33%</td><td class="num">500.00</td>');
-      expect(html).toContain('href="/finances?month=2026-04&amp;category=cat_food">Movements in Food</a>');
+      expect(html).toContain('href="/money?month=2026-04&amp;category=cat_food">Movements in Food</a>');
     });
 
     it('opens a selected subcategory\'s movements in place: date, description and amount as the Transactions card signs it', () => {
@@ -607,9 +607,9 @@ describe('FinanceFlows', () => {
 
       expect(html).toContain('aria-expanded="true"><span class="finance-line-mark" aria-hidden="true">▾</span>Groceries</button>');
       expect(html).toContain('<span class="num finance-date">3 Apr</span>');
-      expect(html).toContain('href="/finances?month=2026-04&amp;category=cat_groceries&amp;transaction=tx_2026-04-03-50000">(no description)</a>');
+      expect(html).toContain('href="/money?month=2026-04&amp;category=cat_groceries&amp;transaction=tx_2026-04-03-50000">(no description)</a>');
       expect(html).toContain('<td class="num finance-amount">−\u2009500.00</td>');
-      expect(html).toContain('href="/finances?month=2026-04&amp;category=cat_groceries">Movements in Groceries</a>');
+      expect(html).toContain('href="/money?month=2026-04&amp;category=cat_groceries">Movements in Groceries</a>');
     });
 
     it('opens the movements of a selected line without subcategories the same way', () => {
@@ -627,7 +627,7 @@ describe('FinanceFlows', () => {
       expect(html).toContain('<span class="num finance-date">6 Apr</span>');
       expect(html).toContain('<span class="num finance-date">5 Apr</span>');
       expect(html).not.toContain('<span class="num finance-date">2 Apr</span>');
-      expect(html).toContain('href="/finances?month=2026-04&amp;category=cat_home">and 1 more</a>');
+      expect(html).toContain('href="/money?month=2026-04&amp;category=cat_home">and 1 more</a>');
     });
 
     it('shows a movement counted over months with its part, which of them it is and the day it was paid (ADR 0052)', () => {
@@ -648,7 +648,7 @@ describe('FinanceFlows', () => {
       expect(html).toContain('<span class="caption">· of 500.00, 50.00 refunded</span>');
       expect(html).toContain('<td class="num finance-amount">−\u2009450.00</td>');
       expect(html).not.toContain('Melon returned');
-      expect(html).toContain('1 refunded movement hidden — <a class="finance-account-link" aria-label="Show the 1 refunded movement" href="/finances?month=2026-04&amp;category=cat_groceries&amp;refunded=show">show</a>');
+      expect(html).toContain('1 refunded movement hidden — <a class="finance-account-link" aria-label="Show the 1 refunded movement" href="/money?month=2026-04&amp;category=cat_groceries&amp;refunded=show">show</a>');
 
       const shown = render('month', '2026-04', { rows, refunds, place: { category: 'cat_groceries', refunded: 'show' } });
       expect(shown).toContain('>Melon returned</a><span class="caption">· refund of a purchase</span>');
@@ -667,15 +667,15 @@ describe('FinanceFlows', () => {
       const html = render('month', '2026-04', { rows, place: { category: 'cat_pay' } });
 
       expect(html).toContain(
-        '<span class="num finance-date">4 Apr</span><a class="finance-account-link finance-cut-text" title="Show the 4 interest movements one by one" href="/finances?month=2026-04&amp;category=cat_pay&amp;interest=show">Interest · 4 days</a><span class="caption">· Deposit</span>'
+        '<span class="num finance-date">4 Apr</span><a class="finance-account-link finance-cut-text" title="Show the 4 interest movements one by one" href="/money?month=2026-04&amp;category=cat_pay&amp;interest=show">Interest · 4 days</a><span class="caption">· Deposit</span>'
       );
       expect(html).toContain('<td class="num finance-amount up">+\u20090.64</td>');
       expect(html).not.toContain('Interest earned on');
-      expect(html).toContain('4 interest movements folded by month — <a class="finance-account-link" aria-label="Show the 4 interest movements one by one" href="/finances?month=2026-04&amp;category=cat_pay&amp;interest=show">show</a>');
+      expect(html).toContain('4 interest movements folded by month — <a class="finance-account-link" aria-label="Show the 4 interest movements one by one" href="/money?month=2026-04&amp;category=cat_pay&amp;interest=show">show</a>');
 
       const shown = render('month', '2026-04', { rows, place: { category: 'cat_pay', interest: 'show' } });
-      expect(shown).toContain('href="/finances?month=2026-04&amp;category=cat_pay&amp;interest=show&amp;transaction=tx_interest_2026-04-04">Interest earned on 2026-04-04</a>');
-      expect(shown).toContain('4 interest movements shown one by one — <a class="finance-account-link" aria-label="Fold the 4 interest movements by month" href="/finances?month=2026-04&amp;category=cat_pay">fold</a>');
+      expect(shown).toContain('href="/money?month=2026-04&amp;category=cat_pay&amp;interest=show&amp;transaction=tx_interest_2026-04-04">Interest earned on 2026-04-04</a>');
+      expect(shown).toContain('4 interest movements shown one by one — <a class="finance-account-link" aria-label="Fold the 4 interest movements by month" href="/money?month=2026-04&amp;category=cat_pay">fold</a>');
     });
 
     it('says when an opened line holds no movement in the period', () => {
@@ -744,7 +744,7 @@ describe('FinanceFlows', () => {
         // Only what is filed on Food itself, not the groceries.
         expect(html).toContain('>Market</a>');
         expect(html).not.toContain('tx_2026-04-03-50000');
-        expect(html).toContain('href="/finances?month=2026-04' + (view === 'columns' ? '&amp;view=columns' : '') + '&amp;category=own%3Acat_food">Movements with no subcategory</a>');
+        expect(html).toContain('href="/money?month=2026-04' + (view === 'columns' ? '&amp;view=columns' : '') + '&amp;category=own%3Acat_food">Movements with no subcategory</a>');
       }
     });
 
@@ -873,6 +873,6 @@ describe('FinanceFlows', () => {
     expect(html).not.toContain('Saved over 12 months');
     expect(html).toContain('aria-label="Year"');
     expect(html).toContain('What came in during 2026');
-    expect(render('year', '2026-03', { view: 'columns' })).toContain('href="/finances?month=2026-02&amp;view=columns"');
+    expect(render('year', '2026-03', { view: 'columns' })).toContain('href="/money?month=2026-02&amp;view=columns"');
   });
 });
