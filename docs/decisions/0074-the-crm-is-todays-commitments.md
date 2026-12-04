@@ -53,5 +53,8 @@ due today was read on Home and edited on another screen.
 - A long Commitments list makes Home long. Later starts folded for that
   reason; if This week grows long too, fold it rather than cap it, since a
   commitment out of sight is the one that is broken.
+- "Commitments" here is a task in the sense of domain.md's Task ("a
+  commitment, almost always owed to someone"), not the planned if-then
+  Commitment of the coach (ADR 0037); that one gets its own name on screen.
 - Do not bring back a board or a By person view on Home: who a task is owed
   to is on its row, and the views are frozen (ADR 0037).

@@ -2580,6 +2580,10 @@ plan never shown again does nothing.
 
 **Is not** a task: nothing completes it.
 
+Not the Commitments section on Today (ADR 0074): that lists open tasks,
+in the sense the Task entry uses the word. If this term is built, it takes
+a name of its own on screen, so the two never share one.
+
 ### Experiment
 
 **Is** a change you declare for a fixed stretch -- "this, for two weeks" --
