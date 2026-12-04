@@ -2149,7 +2149,7 @@ each action is a definition in `lib/actions/definitions/` that wraps a write
 the store already has and adds no rule of its own.
 
 An action is either **reversible**, and made at once, or a **proposal** you
-accept (ADR 0079). Which requests are proposed is the caller's decision:
+accept (ADR 0080). Which requests are proposed is the caller's decision:
 money the small model reads off a check-in note (`expense.record`) or off a
 capture (`capture.expense` on the `model` route) is proposed. Nothing else
 is. A proposal is checked as if it would be made, then kept as an action
@@ -2452,7 +2452,7 @@ id, so it is on the same receipt as the entry and is undone with it; each
 record one writes -- a task, a transaction -- gets a `derived_from` link to
 the entry (rule 7). A sentence with nothing to file files nothing more. With
 no key nothing is called. An expense read off it is proposed, not spent
-(ADR 0079): it waits under the note with Accept and Discard. A model that errors, times out, is cut off at its
+(ADR 0080): it waits under the note with Accept and Discard. A model that errors, times out, is cut off at its
 ceiling or answers junk files nothing more either -- the entry is kept and
 the answer succeeds. Mood and energy are never read off it. A note about a
 past appointment is a journal entry too, and is read the same way: "dentista,

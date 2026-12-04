@@ -13,7 +13,7 @@ import { messageOf, request } from '@/components/request.js';
  */
 
 /**
- * The rows of the proposals waiting for you (ADR 0079): what the system read
+ * The rows of the proposals waiting for you (ADR 0080): what the system read
  * and did not make on its own -- money the model read off a note or a
  * capture -- each with Accept and Discard. Pure, for the render test.
  *

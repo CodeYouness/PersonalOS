@@ -229,7 +229,7 @@ describe('Refile into nutrition with a model', () => {
 describe('POST /api/capture with a model: a finance sentence (ADR 0026)', () => {
   /**
    * The transaction a capture produced, read back through the store. Money
-   * the model read is proposed, not spent (ADR 0079): accepted here first.
+   * the model read is proposed, not spent (ADR 0080): accepted here first.
    */
   async function produced(/** @type {{ recordId: string | null, proposal?: { actionId: string } | null }} */ answer) {
     if (answer.recordId !== null) return store.getTransaction(answer.recordId);

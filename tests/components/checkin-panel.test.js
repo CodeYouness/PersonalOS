@@ -402,7 +402,7 @@ describe("the lines filed from a note", () => {
     expect(html.indexOf('Read ticked')).toBeLessThan(html.indexOf('Mood 4'));
   });
 
-  it('offers Accept and Discard on a proposed expense, and no Undo (ADR 0079)', () => {
+  it('offers Accept and Discard on a proposed expense, and no Undo (ADR 0080)', () => {
     const html = receipt([line('a3', 'Spent 12.50 — lunch', { name: 'expense.record', status: 'proposed', undoable: false })]);
     expect(html).toContain('Proposed');
     expect(html).toContain('aria-label="Accept Spent 12.50 — lunch"');

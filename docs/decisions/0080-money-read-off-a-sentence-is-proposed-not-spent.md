@@ -1,4 +1,4 @@
-# 0079. Money read off a sentence is proposed, not spent
+# 0080. Money read off a sentence is proposed, not spent
 
 - **Status** accepted
 - **Date** 2026-12-04

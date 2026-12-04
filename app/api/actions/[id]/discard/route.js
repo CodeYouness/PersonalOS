@@ -6,7 +6,7 @@ import { refuseUnlessAllowed } from '@/lib/phone-gate.js';
 export const dynamic = 'force-dynamic';
 
 /**
- * Discards a proposal (ADR 0079): nothing was written, so nothing is
+ * Discards a proposal (ADR 0080): nothing was written, so nothing is
  * undone; the line stays, discarded. Gated like Undo (../undo/route.js);
  * 404 for one that does not exist, 400 for one not waiting.
  *

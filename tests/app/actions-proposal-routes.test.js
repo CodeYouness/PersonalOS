@@ -1,5 +1,5 @@
 /**
- * POST /api/actions/[id]/accept and /discard (ADR 0079): a proposal waiting
+ * POST /api/actions/[id]/accept and /discard (ADR 0080): a proposal waiting
  * is made or set aside; anything else is refused with its reason. Tested on
  * a `task.create` proposed through the registry, against the seed.
  */

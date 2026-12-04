@@ -1,5 +1,5 @@
 /**
- * The proposals waiting on Home (ADR 0079): each line with where it was read
+ * The proposals waiting on Home (ADR 0080): each line with where it was read
  * and Accept and Discard naming it; nothing at all when none waits.
  */
 
