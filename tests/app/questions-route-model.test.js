@@ -1172,7 +1172,7 @@ describe('POST /api/questions with a model: computed figures', () => {
 
     expect(citations['figure:net-worth:change-30d'].opens).toBe('/money');
     expect(citations['figure:income:2026-09'].opens).toBe('/money?month=2026-09');
-    expect(citations['figure:habit-streak:now'].opens).toBe('/habits');
+    expect(citations['figure:habit-streak:now'].opens).toBe('/review#habits');
     expect(citations['figure:calories:today'].opens).toBe('/nutrition');
     for (const citation of Object.values(citations)) expect(citation).not.toHaveProperty('content');
   });

@@ -350,9 +350,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
   max-width: calc(720px + 2 * var(--s-lg) + 2px + 2 * var(--s-lg));
   align-content: start;
 }
-/* The summary strip takes the height it needs; the manage and history cards
-   share what is left. */
-#screen-habits .screen-grid { grid-template-rows: auto minmax(0, 1fr); }
+/* Review reads the habits under the week (ADR 0076): their own heading. */
+.review-habits-head { margin-top: var(--s-md); }
 #screen-nutrition .screen-grid { grid-template-rows: minmax(0, 1fr); }
 #screen-goals .screen-grid { grid-template-rows: minmax(0, 1fr); }
 #screen-finances .screen-grid { grid-template-rows: minmax(0, 1fr); }
@@ -1780,7 +1779,6 @@ a.cite { text-decoration: none; }
 @media (max-width: 1200px) {
   .span-3, .span-4, .span-5 { grid-column: span 6; }
   .span-7, .span-8 { grid-column: span 12; }
-  #screen-habits .screen-grid { grid-template-rows: none; }
   /* Cards grow to their content; a table wider than its card scrolls inside
      it rather than widening the page. */
   .card-body { overflow: visible; overflow-x: auto; }

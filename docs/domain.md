@@ -757,6 +757,11 @@ A citation of a review opens `/review?week=<monday>`.
 
 ## Habit
 
+Ticked in Today's check-in and **read in Review** (ADR 0076): the summary,
+the list with each schedule and the heatmap where a missed day takes its
+reason sit under the week, at `/review#habits`. "The Habits screen" below is
+those cards; `/habits` redirects to them.
+
 **Is** something you do on set days of the week — every day unless you say
 otherwise — configured in the profile, not in code.
 

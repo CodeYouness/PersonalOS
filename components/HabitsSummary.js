@@ -1,7 +1,7 @@
 import { percent, streakLabel } from '@/components/format.js';
 
 /**
- * The Habits screen's summary strip, ported from design/mockup.html's
+ * Review's habits (ADR 0076; once the Habits screen's) summary strip, ported from design/mockup.html's
  * `#card-habits-summary` -- minus its "Longest streak", which nothing
  * derives yet, and minus its Week/Month/YTD selector, which this product
  * does not have (docs/spec.md: "Not yet: a period selector").

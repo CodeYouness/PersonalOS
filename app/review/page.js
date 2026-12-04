@@ -1,8 +1,12 @@
+import HabitsHistory from '@/components/HabitsHistory.js';
+import HabitsManager from '@/components/HabitsManager.js';
+import HabitsSummary from '@/components/HabitsSummary.js';
 import ReviewFigures from '@/components/ReviewFigures.js';
 import ReviewReread from '@/components/ReviewReread.js';
 import ReviewWeekNav from '@/components/ReviewWeekNav.js';
 import ReviewWrite from '@/components/ReviewWrite.js';
-import { shiftDayKey, today } from '@/lib/domain/dates.js';
+import { dayKeysEndingAt, shiftDayKey, today } from '@/lib/domain/dates.js';
+import { HABITS_WINDOW_DAYS, historyRows, STREAK_WINDOW_DAYS, streak, windowSummary } from '@/lib/domain/derive/habits.js';
 import { leverOf } from '@/lib/domain/derive/review.js';
 import { BASELINE_WEEKS, weekFigures } from '@/lib/domain/derive/week.js';
 import { resolveReviewWeek } from '@/lib/domain/review-week.js';
@@ -30,6 +34,12 @@ export const dynamic = 'force-dynamic';
  * week before on any other day (`resolveReviewWeek`). "Today" is today in
  * USER_TIMEZONE (rule 4).
  *
+ * Under the week, the habits are read (ADR 0076, the five places of ADR
+ * 0037: ticked in Today, read in Review): the summary strip, the list of
+ * habits with their schedules, and the heatmap where a missed day takes its
+ * reason -- the cards the Habits screen held, over the same windows, ending
+ * today whatever week is selected. `/habits` redirects here (`#habits`).
+ *
  * The page reads what is saved once and derives once; it calls no model and
  * no integration (rule 3). Writing happens in `ReviewWrite`, through the review route.
  *
@@ -41,6 +51,7 @@ export default async function ReviewScreen({ searchParams }) {
   const week = resolveReviewWeek(weekParam, todayKey);
 
   const lastDay = shiftDayKey(week.from, 6);
+  const streakStart = dayKeysEndingAt(STREAK_WINDOW_DAYS, todayKey)[0];
   const [profile, dailyLogs, tasks, goals, journalEntries, transactions, captures, review, previousReview, refunds] = await Promise.all([
     getProfile(),
     // The week before is read for the habits' "before" figure.
@@ -57,6 +68,10 @@ export default async function ReviewScreen({ searchParams }) {
     // its refund lands in (ADR 0055).
     getRefundPairs(),
   ]);
+  // The habits' windows end today, read once over the streak's longer one
+  // and sliced, so the streak here is the number Home's would be.
+  const streakLogs = await getDailyLogs(streakStart, todayKey);
+  const windowLogs = streakLogs.slice(-HABITS_WINDOW_DAYS);
   // The lever the week before set: the one rule Home uses (`leverOf`), so a
   // draft or a blank lever is not shown here either.
   const previousLever = leverOf(previousReview);
@@ -89,6 +104,10 @@ export default async function ReviewScreen({ searchParams }) {
             <ReviewWrite key={week.from} period="week" from={week.from} review={review} previousLever={previousLever} />
           </div>
         </article>
+        <h2 id="habits" className="subhead span-12 review-habits-head">Habits</h2>
+        <HabitsSummary summary={windowSummary(profile.habits, windowLogs)} streakDays={streak(profile.habits, streakLogs, todayKey)} />
+        <HabitsManager habits={profile.habits} todayKey={todayKey} />
+        <HabitsHistory rows={historyRows(profile.habits, windowLogs)} todayKey={todayKey} />
       </div>
     </section>
   );
