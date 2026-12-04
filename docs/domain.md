@@ -2126,7 +2126,10 @@ double counting.
 declare time, add a journal entry -- with the params it takes, a **risk
 class** and how it is undone (ADR 0037). A capture, an answer to a check-in
 question and, later, Telegram and the skills all write through actions, so
-one sentence may produce several. The registry is `lib/actions/registry.js`;
+one sentence may produce several. A capture's record is one `capture.*` action,
+made under the origin `capture` with the capture's id, on the day it was
+said; the capture itself and its memory entry are written outside the
+registry, before and after it, since they are never undone. The registry is `lib/actions/registry.js`;
 each action is a definition in `lib/actions/definitions/` that wraps a write
 the store already has and adds no rule of its own.
 
@@ -2152,6 +2155,7 @@ store: an action it refuses is filed as **failed** and writes nothing.
 | `time.none` | -- | the day declared as nothing, when it was not declared | yes | the day back to not declared, if it was not; a day already declared was left as it was |
 | `journal.add` | `text`, `about` (an appointment's id, optional) | a journal entry on the day, word for word; with `about`, an `about` link from the entry to the appointment -- the check-in's note on how it went | yes | the entry deleted, its links with it |
 | `appointment.none` | `appointmentId` | nothing but its record: the check-in's "nothing to note" about a past appointment, which answers its question | **no** | nothing to restore; the question is asked again |
+| `capture.task`, `capture.goal`, `capture.appointment`, `capture.meal`, `capture.weight`, `capture.expense` | `captureId`, `fields` (what the classifier read, already checked) | a capture's record, by the store's own way of filing a capture -- the same as Refile -- with the `about` link from the capture and the person named; one per destination that files a record (`task` and `people` file a task). Refused, writing nothing, for an appointment with no day or time, a weight not read, money with no amount or no account to land on | **no** | the record deleted, its links with it |
 | `task.create` | `title`, `band` (`week` unless given) | a plain task -- no person, no goal | yes | the task deleted |
 | `expense.record` | `amount` in cents, `account`, `categoryId`, `note` | spending as a transaction, by a finance capture's rule (ADR 0026): on the account named when it is yours, else the default; with neither, refused. `note` is its description, and ends its receipt line | yes | the transaction deleted |
 
