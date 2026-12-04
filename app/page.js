@@ -1,13 +1,15 @@
 import CheckinPanel from '@/components/CheckinPanel.js';
-import { HomeTiles, NeedsYou, WorthNoting } from '@/components/HomeSections.js';
+import { Commitments, HomeTiles, NeedsYou, WorthNoting } from '@/components/HomeSections.js';
 import Proposals from '@/components/Proposals.js';
+import TaskDetail from '@/components/TaskDetail.js';
+import { dayHeading, provenanceLabel } from '@/components/format.js';
 import { pendingProposals } from '@/lib/actions/registry.js';
 import { env } from '@/lib/config/env.js';
-import { shiftDayKey, weekDayKeys } from '@/lib/domain/dates.js';
-import { dayHeading } from '@/components/format.js';
+import { shiftDayKey, toDayKey, weekDayKeys } from '@/lib/domain/dates.js';
 import { financeOverview, worthChart } from '@/lib/domain/derive/finance.js';
-import { homeClock, homeTiles, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
+import { commitments, homeClock, homeTiles, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
 import { refundPairs } from '@/lib/domain/derive/refunds.js';
+import { promisedDay } from '@/lib/domain/derive/tasks.js';
 import { lastWeekFrom, lastWeekReview } from '@/lib/domain/derive/review.js';
 import { BASELINE_WEEKS, weekFigures } from '@/lib/domain/derive/week.js';
 import {
@@ -17,8 +19,12 @@ import {
   getFinanceInputs,
   getGoals,
   getJournalEntries,
+  getPeople,
+  getPersonForTask,
+  getProducingCapture,
   getProfile,
   getReview,
+  getTask,
   getTasks,
 } from '@/lib/store.js';
 import { limits } from '@/personalos.config.js';
@@ -36,7 +42,9 @@ const JOURNAL_LOOKBACK_DAYS = 365;
  *    then, while any wait, the proposals to accept or discard (ADR 0075);
  * 2. Needs you: today's appointments still to come, tasks overdue or due
  *    today, captures not filed, last week's review not done -- or one calm
- *    line when nothing does;
+ *    line when nothing does; under it, Commitments (ADR 0074): every open
+ *    task, what the CRM board held, in groups by when it is owed, each with
+ *    who it is owed to;
  * 3. Worth noting: at most three sentences, only what differs from usual,
  *    absent otherwise;
  * 4. four tiles: habits, money, goals, journal -- and under them, as part of
@@ -44,16 +52,20 @@ const JOURNAL_LOOKBACK_DAYS = 365;
  *    derivation the Finances screen draws (worthChart, ADR 0048), absent
  *    while there is no net worth to draw.
  *
+ * `?task=<id>` opens that task's panel as a drawer over the page (ADR 0074),
+ * by id, so a capture landing a new task never moves the selection; an id
+ * that no longer exists opens nothing.
+ *
  * Everything is read once from the store and derived on each request
  * (`lib/domain/derive/home.js`): no model and no integration (rule 3,
  * tests/app/home-page-imports.test.js). A check-in answer refreshes the route,
  * so the sections follow what it filed. Today and the time are one instant in
  * USER_TIMEZONE (rule 4). `?checkin=` names the day the check-in shows.
  *
- * @param {{ searchParams: Promise<{ checkin?: string | string[] }> }} props
+ * @param {{ searchParams: Promise<{ checkin?: string | string[], task?: string | string[] }> }} props
  */
 export default async function Home({ searchParams }) {
-  const { checkin } = await searchParams;
+  const { checkin, task: taskParam } = await searchParams;
   const { today, now } = homeClock(new Date(), env.timezone);
   const monday = weekDayKeys(today)[0];
   const lastMonday = lastWeekFrom(today);
@@ -115,6 +127,18 @@ export default async function Home({ searchParams }) {
     spending: lastWeekFigures.spending,
     netWorth: overview.asOf === null ? null : { value: overview.netWorth, change30: overview.changes.days30 },
   });
+  // Who each open task is owed to, read once: Commitments names them.
+  /** @type {Map<string, import('@/lib/domain/types.js').Person | null>} */
+  const owedTo = new Map(
+    await Promise.all(
+      tasks
+        .filter((task) => task.completedAt === null)
+        .map(async (task) => /** @type {const} */ ([task.id, await getPersonForTask(task.id)]))
+    )
+  );
+  const owed = commitments({ tasks, personOf: (id) => owedTo.get(id) ?? null, today, timezone: env.timezone });
+  const selected = typeof taskParam === 'string' ? await getTask(taskParam) : null;
+
   const tiles = homeTiles({ habits: profile.habits, dailyLogs, today, finance: overview, goals, journalEntries });
 
   return (
@@ -123,9 +147,35 @@ export default async function Home({ searchParams }) {
         <CheckinPanel day={typeof checkin === 'string' ? checkin : undefined} />
         <Proposals proposals={proposals} />
         <NeedsYou needs={needs} />
+        <Commitments groups={owed} selectedId={selected?.id ?? null} />
         <WorthNoting notes={notes} />
         <HomeTiles tiles={tiles} today={today} worth={worthChart(overview.history, today)} />
       </div>
+      {selected !== null && (
+        <TaskDetail
+          key={selected.id}
+          task={selected}
+          promised={promisedDay(selected, today)}
+          person={await getPersonForTask(selected.id)}
+          people={await getPeople()}
+          provenance={await provenanceFor(selected, today)}
+          closeHref="/"
+        />
+      )}
     </section>
+  );
+}
+
+/**
+ * Where a task came from, as its panel says it.
+ *
+ * @param {import('@/lib/domain/types.js').Task} task
+ * @param {string} today
+ */
+async function provenanceFor(task, today) {
+  const capture = await getProducingCapture(task.id);
+  return provenanceLabel(
+    { createdDayKey: toDayKey(new Date(task.createdAt), env.timezone), source: task.source, route: capture?.route ?? null },
+    today
   );
 }
