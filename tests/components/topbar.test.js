@@ -37,9 +37,13 @@ describe('Topbar', () => {
     expect(html).toContain('<a class="nav-item" aria-current="page" href="/money">Money</a>');
   });
 
-  it('lists the screens without Home, in their order', () => {
-    const items = [...render().matchAll(/class="nav-item"[^>]*>([^<]+)</g)].map((match) => match[1]);
+  it('lists the places, then after a hairline the screens that are not (ADR 0077)', () => {
+    const html = render();
+    const items = [...html.matchAll(/class="nav-item[^"]*"[^>]*>([^<]+)</g)].map((match) => match[1]);
 
-    expect(items).toEqual(['Goals', 'Journal', 'Nutrition &amp; Health', 'Money', 'Review']);
+    expect(items).toEqual(['Journal', 'Review', 'Money', 'Jarvis', 'Goals', 'Nutrition &amp; Health']);
+    expect(html).toContain('<button class="nav-item" disabled="" title="Not built yet">Jarvis</button>');
+    expect(html).toContain('<a class="nav-item is-secondary starts-group" href="/goals">Goals</a>');
+    expect(html).toContain('<a class="nav-item is-secondary" href="/nutrition">Nutrition &amp; Health</a>');
   });
 });

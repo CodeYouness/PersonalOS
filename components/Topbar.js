@@ -34,21 +34,35 @@ import CaptureLogDrawer from '@/components/CaptureLogDrawer.js';
  */
 
 /**
- * The mockup's nav, in its order but for Nutrition, which the spec places
- * after Habits. The CRM left the nav: its tasks are Today's Commitments (ADR
- * 0074); Habits left it too: they are read in Review (ADR 0076). Journal
- * follows Goals,
- * as in the mockup (#163). Home is the brand (ADR 0049). A screen with an `href` is a link; one without is not built
- * yet and renders disabled in place, so graduating a screen never shuffles
- * the positions of the others.
+ * The places first, in ADR 0037's order -- Today is the brand (ADR 0049),
+ * then Journal, Review, Money (ADR 0075) and Jarvis -- and after a hairline
+ * the screens that are not places: Goals, and Nutrition & Health, frozen
+ * (ADR 0077). The CRM left the nav for Today's Commitments (ADR 0074),
+ * Habits for Review (ADR 0076). A screen with an `href` is a link; one
+ * without is not built yet and renders disabled in place -- Jarvis, until
+ * it is -- so graduating a screen never shuffles the positions of the others.
+ *
+ * @type {{ label: string, href: string | null, secondary?: boolean }[]}
  */
 const SCREENS = [
-  { label: 'Goals', href: '/goals' },
   { label: 'Journal', href: '/journal' },
-  { label: 'Nutrition & Health', href: '/nutrition' },
-  { label: 'Money', href: '/money' },
   { label: 'Review', href: '/review' },
+  { label: 'Money', href: '/money' },
+  { label: 'Jarvis', href: null },
+  { label: 'Goals', href: '/goals', secondary: true },
+  { label: 'Nutrition & Health', href: '/nutrition', secondary: true },
 ];
+
+/**
+ * The first screen that is not a place opens the second group, after a
+ * hairline.
+ *
+ * @param {{ label: string, secondary?: boolean }} screen
+ */
+function navClass(screen) {
+  const first = SCREENS.find((other) => other.secondary === true);
+  return 'nav-item' + (screen.secondary ? ' is-secondary' : '') + (first === screen ? ' starts-group' : '');
+}
 
 /** @returns {Promise<import('@/components/CaptureLogDrawer.js').CaptureLogRow[]>} */
 async function fetchCaptures() {
@@ -168,14 +182,14 @@ export default function Topbar() {
         <nav className="nav">
           {SCREENS.map((screen) =>
             screen.href === null ? (
-              <button key={screen.label} className="nav-item" disabled title="Not built yet">
+              <button key={screen.label} className={navClass(screen)} disabled title="Not built yet">
                 {screen.label}
               </button>
             ) : (
               <Link
                 key={screen.label}
                 href={screen.href}
-                className="nav-item"
+                className={navClass(screen)}
                 aria-current={pathname === screen.href ? 'page' : undefined}
               >
                 {screen.label}
