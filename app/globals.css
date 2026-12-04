@@ -304,6 +304,13 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 /* The current screen: its word in the ink with a 2px bar under it. */
 .nav-item[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 var(--primary); border-radius: 0; }
 .nav-item[aria-current="page"]:hover { background: none; }
+/* After the places, the screens that are not (ADR 0077): a hairline before
+   the first. */
+.nav-item.starts-group { margin-left: var(--s-xs); position: relative; }
+.nav-item.starts-group::before {
+  content: ''; position: absolute; left: calc(-1 * var(--s-xs) / 2 - 1px); top: 14px; bottom: 14px;
+  border-left: 1px solid var(--hairline-strong);
+}
 .topbar-right { margin-left: auto; display: flex; align-items: center; gap: var(--s-sm); flex: none; }
 .log-toggle {
   display: inline-flex; align-items: center; gap: 6px;
