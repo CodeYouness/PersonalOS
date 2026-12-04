@@ -361,3 +361,34 @@ describe('the sheet and undo', () => {
     expect(state.lineErrors.a8).toBe(message);
   });
 });
+
+describe('a past appointment', () => {
+  const ID = 'appointment:appointment_1';
+  /** @param {boolean} answered @returns {any[]} */
+  const withDentist = (answered) => {
+    const [read, water, ...rest] = questionsWith({ read: true, water: true });
+    return [read, water, { id: ID, kind: 'appointment', subjectId: 'appointment_1', label: 'Dentist', answered, startTime: '09:00' }, ...rest];
+  };
+
+  it('keeps the line typed until its note is kept, then moves on and says what was not filed from it under the notes', () => {
+    let state = fresh({ questions: withDentist(false) });
+    expect(shownId(state)).toBe(ID);
+    state = checkinReducer(state, { type: 'draft', questionId: ID, text: 'Fine, paid 80' });
+    expect(state.drafts[ID]).toBe('Fine, paid 80');
+    state = checkinReducer(state, { type: 'submit', questionId: ID });
+    const rejected = line('', 'Not done: no account', { actionId: null, name: 'expense.record', status: 'rejected', undoable: false, error: 'no account' });
+    state = checkinReducer(state, { type: 'answered', questionId: ID, response: response([line('a1', 'Noted how Dentist went', { name: 'journal.add' }), rejected], { questions: withDentist(true) }) });
+    expect(state.drafts[ID]).toBeUndefined();
+    expect(state.errors[ID]).toBeUndefined();
+    expect(state.noteProblems).toEqual([rejected]);
+    expect(shownId(state)).toBe('mood');
+  });
+
+  it('keeps the line and says why when its note was not kept', () => {
+    let state = checkinReducer(fresh({ questions: withDentist(false) }), { type: 'draft', questionId: ID, text: 'Fine' });
+    const failed = line('', 'Not done: disk full', { actionId: null, name: 'journal.add', status: 'failed', undoable: false, error: 'disk full' });
+    state = checkinReducer(state, { type: 'answered', questionId: ID, response: response([failed], { questions: withDentist(false) }) });
+    expect(state.drafts[ID]).toBe('Fine');
+    expect(state.errors[ID]).toBe('disk full');
+  });
+});

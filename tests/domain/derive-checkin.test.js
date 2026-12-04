@@ -14,6 +14,7 @@ import {
   checkinWeek,
   isCheckinDone,
   openQuestions,
+  pastAppointments,
 } from '@/lib/domain/derive/checkin.js';
 
 /** Monday 12 October 2026 and the Tuesday after it. */
@@ -230,5 +231,65 @@ describe('checkinSummary', () => {
     expect(none.time).toBeNull();
     const nothing = checkinSummary({ questions: questions({ time: {} }), answers: checkinAnswers(log(MON, { time: {} })), timeAreas: AREAS });
     expect(nothing.time).toEqual({ total: 0, areas: [] });
+  });
+});
+
+describe('pastAppointments', () => {
+  /**
+   * @param {string} id
+   * @param {string} date
+   * @param {string} startTime
+   * @param {boolean} [confirmed]
+   * @returns {any}
+   */
+  const appointment = (id, date, startTime, confirmed = true) => ({ id, title: 'A ' + id, date, startTime, confirmed });
+  const APPOINTMENTS = [
+    appointment('late', MON, '21:00'),
+    appointment('early', MON, '08:00'),
+    appointment('noon', MON, '12:00'),
+    appointment('dropped', MON, '09:00', false),
+    appointment('other', TUE, '08:00'),
+  ];
+
+  it('asks today those started by now, in the order of their start, still in their calendar', () => {
+    const asked = pastAppointments({ appointments: APPOINTMENTS, dayKey: MON, today: MON, now: '12:00', answeredIds: new Set(['early']) });
+    expect(asked).toEqual([
+      { id: 'early', title: 'A early', startTime: '08:00', answered: true },
+      { id: 'noon', title: 'A noon', startTime: '12:00', answered: false },
+    ]);
+  });
+
+  it('asks every one of a day gone by, and none of a day ahead', () => {
+    expect(pastAppointments({ appointments: APPOINTMENTS, dayKey: MON, today: TUE, now: '07:00', answeredIds: new Set() }).map((a) => a.id)).toEqual([
+      'early',
+      'noon',
+      'late',
+    ]);
+    expect(pastAppointments({ appointments: APPOINTMENTS, dayKey: TUE, today: MON, now: '23:00', answeredIds: new Set() })).toEqual([]);
+  });
+
+  it('makes each one a question after the habits and before mood, answered as the day says', () => {
+    const asked = pastAppointments({ appointments: APPOINTMENTS, dayKey: MON, today: TUE, now: '07:00', answeredIds: new Set(['noon']) });
+    const all = checkinQuestions({ habits: HABITS, log: log(MON), dayKey: MON, timeAreas: AREAS, appointments: asked });
+    expect(ids(all)).toEqual([
+      'habit:habit_move',
+      'habit:habit_water',
+      'habit:habit_gym',
+      'appointment:early',
+      'appointment:noon',
+      'appointment:late',
+      'mood',
+      'energy',
+      'time',
+      'open',
+    ]);
+    expect(all.find((question) => question.id === 'appointment:noon')).toEqual({
+      id: 'appointment:noon',
+      kind: 'appointment',
+      subjectId: 'noon',
+      label: 'A noon',
+      answered: true,
+      startTime: '12:00',
+    });
   });
 });

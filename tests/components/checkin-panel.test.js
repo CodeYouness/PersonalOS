@@ -213,6 +213,28 @@ describe('today, partly answered', () => {
   });
 });
 
+describe('a past appointment', () => {
+  const dentist = { id: 'appointment:appointment_1', kind: 'appointment', subjectId: 'appointment_1', label: 'Dentist', answered: false, startTime: '09:30' };
+  const asked = [...questions(ALL).slice(0, 2), dentist, ...questions(ALL).slice(2)];
+
+  it('asks how it went, when it was, a line kept in the journal, "Nothing to note" and Save', () => {
+    const html = view({ questions: asked });
+    expect(html).toMatch(/id="checkin-question"[^>]*>How did Dentist go\?</);
+    expect(html).toContain('At 09:30');
+    expect(html).toContain('A line on how it went');
+    expect(html).toMatch(/<button type="button" class="btn-ghost"[^>]*>Nothing to note</);
+    // Nothing to save until a line is typed.
+    expect(html).toMatch(/aria-label="Save how Dentist went" disabled=""/);
+    expect(filled(html)).toBe(1);
+  });
+
+  it('keeps the line typed, and Save takes it', () => {
+    const html = view({ questions: asked }, (state) => checkinReducer(state, { type: 'draft', questionId: dentist.id, text: 'Fine' }));
+    expect(html).toContain('>Fine</textarea>');
+    expect(html).not.toMatch(/aria-label="Save how Dentist went" disabled=""/);
+  });
+});
+
 describe('yesterday not filled', () => {
   it('is offered from today, quietly, with what is left', () => {
     const html = view({ week: week({ [YESTERDAY]: 'empty', [TODAY]: 'empty' }) });

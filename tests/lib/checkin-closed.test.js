@@ -19,6 +19,8 @@ const ENERGY = { id: 'energy', kind: 'energy', label: 'How much energy did today
 /** @type {import('@/lib/domain/derive/checkin.js').Question} */
 const TIME = { id: 'time', kind: 'time', label: "Where did today's time go?", answered: false };
 /** @type {import('@/lib/domain/derive/checkin.js').Question} */
+const DENTIST = { id: 'appointment:appointment_1', kind: 'appointment', subjectId: 'appointment_1', label: 'Dentist', answered: false, startTime: '09:00' };
+/** @type {import('@/lib/domain/derive/checkin.js').Question} */
 const OPEN = { id: 'open', kind: 'open', label: 'Anything worth noting today?', answered: false };
 
 /**
@@ -179,5 +181,26 @@ describe('a habit counted from a time area (ADR 0039)', () => {
       expect(result.ok).toBe(false);
       expect(!result.ok && result.error).toMatch(/Gym is counted from Training time/);
     }
+  });
+});
+
+describe('an appointment question', () => {
+  it('keeps a line on how it went as a journal entry about the appointment', () => {
+    expect(actionsForAnswer(DENTIST, { text: 'Fine' })).toEqual({
+      ok: true,
+      requests: [{ name: 'journal.add', params: { text: 'Fine', about: 'appointment_1' } }],
+    });
+  });
+
+  it('says there is nothing to note', () => {
+    expect(actionsForAnswer(DENTIST, { none: true })).toEqual({
+      ok: true,
+      requests: [{ name: 'appointment.none', params: { appointmentId: 'appointment_1' } }],
+    });
+  });
+
+  it('refuses any other shape', () => {
+    expect(errorOf(actionsForAnswer(DENTIST, { done: true }))).toMatch(/text|none/);
+    expect(errorOf(actionsForAnswer(DENTIST, { none: false }))).toMatch(/none must be true/);
   });
 });

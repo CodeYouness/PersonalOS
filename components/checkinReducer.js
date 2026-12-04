@@ -63,6 +63,8 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  *   area -- an area at nothing has no key; null while untouched, showing what is saved
  * @property {string | null} openText the note being typed; null before anything is
  *   typed for this day in this mount, so the panel shows the draft the browser kept
+ * @property {Record<string, string>} drafts what is being typed about an
+ *   appointment, by question id, not yet sent
  *
  * @typedef {CheckinServerState & CheckinLocal} CheckinState
  *
@@ -76,6 +78,7 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  *   | { type: 'count', questionId: string, value: number }
  *   | { type: 'time', area: string, minutes: number }
  *   | { type: 'type', text: string }
+ *   | { type: 'draft', questionId: string, text: string }
  *   | { type: 'back' }
  *   | { type: 'next' }
  *   | { type: 'openSheet' }
@@ -96,6 +99,7 @@ function freshLocal() {
     counts: {},
     time: null,
     openText: null,
+    drafts: {},
   };
 }
 
@@ -313,6 +317,7 @@ function withServer(state, server) {
   /** @type {CheckinState} */
   const next = { ...state, ...serverPart(server) };
   next.errors = keepWhere(state.errors, (id) => ids.has(id));
+  next.drafts = keepWhere(state.drafts, (id) => ids.has(id));
   next.aside = state.aside.filter((id) => ids.has(id));
   if (state.cursor !== null && !ids.has(state.cursor)) next.cursor = null;
   next.counts = keepWhere(state.counts, (id, count) => {
@@ -349,14 +354,20 @@ function afterAnswer(state, questionId, response) {
     return { ...next, openText: '', noteProblems: drawn.filter(problem) };
   }
 
-  const problems = lines.filter(problem);
+  // A note about an appointment is the open answer's shape: its entry's line
+  // decides, and what was not filed from it is said under the notes.
+  const [first, ...drawn] = lines;
+  const noted = questionId.startsWith('appointment:') && first?.name === 'journal.add' && !problem(first);
+  const problems = noted ? [] : lines.filter(problem);
   if (problems.length > 0) return { ...next, errors: { ...next.errors, [questionId]: say(problems) } };
   return {
     ...next,
     counts: keepWhere(next.counts, (id) => id !== questionId),
+    drafts: keepWhere(next.drafts, (id) => id !== questionId),
     cursor: null,
     aside: next.aside.filter((id) => id !== questionId),
     time: questionId === 'time' ? null : next.time,
+    noteProblems: noted ? drawn.filter(problem) : next.noteProblems,
   };
 }
 
@@ -401,6 +412,9 @@ export function checkinReducer(state, action) {
 
     case 'type':
       return { ...state, openText: action.text };
+
+    case 'draft':
+      return { ...state, drafts: { ...state.drafts, [action.questionId]: action.text } };
 
     case 'back': {
       const shown = currentQuestion(state);
