@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { dayKeyRange, toDayKey } from '@/lib/domain/dates.js';
 import {
-  boardColumns,
+  commitmentGroups,
   daysOverdue,
   displayBand,
   dueToday,
@@ -80,8 +80,8 @@ describe('a task promised for a day ahead (ADR 0073)', () => {
     expect(displayBand(task({ bandSetOn: '2026-01-11' }), TODAY)).toBe('week');
     expect(displayBand(task({ bandSetOn: '2026-01-12' }), TODAY)).toBe('later');
     expect(displayBand(tomorrow, '2026-01-06')).toBe('today');
-    expect(boardColumns([tomorrow], TODAY).week).toEqual([tomorrow]);
-    expect(boardColumns([tomorrow], TODAY).today).toEqual([]);
+    expect(commitmentGroups([tomorrow], TODAY).week).toEqual([tomorrow]);
+    expect(commitmentGroups([tomorrow], TODAY).today).toEqual([]);
   });
 });
 
@@ -116,9 +116,9 @@ describe('ordering', () => {
   });
 });
 
-describe('the CRM board', () => {
+describe('Commitments (ADR 0074)', () => {
   it('puts every open task in its display column, most urgent first', () => {
-    const columns = boardColumns(
+    const columns = commitmentGroups(
       [
         task({ id: 'task_stale', band: 'today', bandSetOn: '2026-01-02' }),
         task({ id: 'task_cold', band: 'today', bandSetOn: '2026-01-05', temperature: 'cold' }),

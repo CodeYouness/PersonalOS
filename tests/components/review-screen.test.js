@@ -146,7 +146,7 @@ describe('the week at a glance', () => {
     const html = renderToStaticMarkup(
       createElement(ReviewFigures, { figures: figures({ tasks: [task], goals: [goal] }) })
     );
-    expect(html).toContain('href="/crm?task=task_1"');
+    expect(html).toContain('href="/?task=task_1"');
     expect(html).toContain('href="/goals?goal=goal_1"');
   });
 });

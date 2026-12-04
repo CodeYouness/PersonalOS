@@ -626,7 +626,7 @@ describe('POST /api/questions with a model: the answer', () => {
               type: 'task',
               label: 'Send the revised quote',
               labels: ['overdue'],
-              opens: '/crm?task=task_seed_1',
+              opens: '/?task=task_seed_1',
             },
           ],
         },
@@ -879,7 +879,7 @@ describe('POST /api/questions with a model: where a citation opens', () => {
       'account_seed_current',
     ]);
 
-    expect(citations.task_seed_1.opens).toBe('/crm?task=task_seed_1');
+    expect(citations.task_seed_1.opens).toBe('/?task=task_seed_1');
     expect(citations.goal_seed_1.opens).toBe('/goals?goal=goal_seed_1');
     expect(citations.journal_seed_1.opens).toBe('/journal?date=2026-01-04');
     expect(citations.transaction_seed_4.opens).toBe('/finances?month=2026-01&transaction=transaction_seed_4');
@@ -919,7 +919,7 @@ describe('POST /api/questions with a model: where a citation opens', () => {
 
     const citations = await cited(['task_seed_3', 'goal_seed_1', 'account_seed_savings']);
 
-    expect(citations.task_seed_3.opens).toBe('/crm?task=task_seed_3');
+    expect(citations.task_seed_3.opens).toBe('/?task=task_seed_3');
     expect(citations.goal_seed_1.opens).toBe('/goals?goal=goal_seed_1');
     expect(citations.account_seed_savings.opens).toBe('/finances?account=account_seed_savings');
   });
@@ -983,7 +983,7 @@ describe('POST /api/questions with a model: where a citation opens', () => {
 
     expect(statements[0].citations[0].content).not.toContain('FAKE');
     expect(statements[0].citations[0].opens).toBeNull();
-    expect(statements[1].citations[0].opens).toBe('/crm?task=task_seed_1');
+    expect(statements[1].citations[0].opens).toBe('/?task=task_seed_1');
     expect(statements[1].citations[0]).not.toHaveProperty('content');
   });
 
@@ -993,7 +993,7 @@ describe('POST /api/questions with a model: where a citation opens', () => {
 
     for (const entry of context.items) expect(Object.keys(entry).sort()).toEqual(['content', 'id', 'label', 'labels', 'type']);
     const sent = JSON.stringify(blocks);
-    for (const address of ['/crm', '/goals', '/journal', '/finances', '/nutrition', 'opens', 'href']) {
+    for (const address of ['?task=', '/goals', '/journal', '/finances', '/nutrition', 'opens', 'href']) {
       expect(sent).not.toContain(address);
     }
   });

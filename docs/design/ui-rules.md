@@ -185,8 +185,8 @@ Hover, press and focus only. No entrances, scroll effects or loops.
   200ms; one ease, `--ease` (`cubic-bezier(.2,.8,.2,1)`), never an
   overshoot.
 - A button: the fill steps darker on hover and, for a fine pointer only,
-  rises 1px; a press sinks 1px and scales .985. A linked card (a CRM
-  ticket) lifts 2px and its border darkens a step. Rows change background.
+  rises 1px; a press sinks 1px and scales .985. A linked card (a Home
+  tile) lifts 2px and its border darkens a step. Rows change background.
 - Only transform, opacity and colours animate; never width, height or
   margin. `prefers-reduced-motion`: colours still change, nothing moves --
   except a dragged copy, which is the pointer's, not an animation.
@@ -299,7 +299,10 @@ Action first (ADR 0040). Home is one readable column at the check-in's
 measure, and top to bottom it answers: is there something to do, is there
 something worth noting. **A section exists only when it has something to
 say**: "Needs you" with nothing needing you is one calm line, never an empty
-card; "Worth noting" with nothing different is absent. Rows are plain, one
+card; "Worth noting" with nothing different is absent. Commitments (ADR
+0074) is the same rows in folds, one per group, its name and count the
+summary; a task opens as a drawer over the page, as the capture log does,
+never a screen of its own. Rows are plain, one
 per thing, the whole row the target, 44px or more; no badge walls, and the
 state colour only for an overdue task. The tiles are one number and one
 label each, the whole tile the link, no buttons inside; under them, the

@@ -10,9 +10,9 @@ import {
 
 describe('citationTarget', () => {
   it('is a link when the context gave the citation an address', () => {
-    expect(citationTarget({ id: 't1', type: 'task', label: 'Send the quote', opens: '/crm?task=t1' })).toEqual({
+    expect(citationTarget({ id: 't1', type: 'task', label: 'Send the quote', opens: '/?task=t1' })).toEqual({
       kind: 'link',
-      href: '/crm?task=t1',
+      href: '/?task=t1',
     });
   });
 

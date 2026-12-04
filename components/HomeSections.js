@@ -2,11 +2,11 @@ import Link from 'next/link';
 
 import FinanceWorthChart from '@/components/FinanceWorthChart.js';
 import OpenCaptureLog from '@/components/OpenCaptureLog.js';
-import { formatEuro, formatMoneyChange, formatPercentChange, monthLabel, percent, shortDate } from '@/components/format.js';
+import { ageTitle, dayLabel, formatEuro, formatMoneyChange, formatPercentChange, monthLabel, percent, shortDate } from '@/components/format.js';
 
 /**
- * Home's three sections under the check-in (ADR 0040): what needs you, what
- * is worth noting, and four tiles. Presentational: the page reads the store
+ * Home's sections under the check-in (ADR 0040, 0074): what needs you, the
+ * commitments, what is worth noting, and four tiles. Presentational: the page reads the store
  * and derives (`lib/domain/derive/home.js`), these only draw what they are
  * handed -- so a check-in answer, which refreshes the route, redraws them
  * from the server, never from state kept here.
@@ -37,7 +37,7 @@ export function NeedsYou({ needs }) {
           ))}
           {needs.tasks.map(({ task, overdueDays, href }) => (
             <li key={task.id}>
-              <Link className="home-row" href={href}>
+              <Link className="home-row" href={href} scroll={false}>
                 <span className={'home-row-lead' + (overdueDays > 0 ? ' is-overdue' : '')}>
                   {overdueDays > 0 ? 'Overdue ' + overdueDays + 'd' : 'Today'}
                 </span>
@@ -77,6 +77,58 @@ export function NeedsYou({ needs }) {
           )}
         </ul>
       )}
+    </section>
+  );
+}
+
+/**
+ * Commitments (ADR 0074): every open task, what the CRM board held, in
+ * groups by when it is owed. Each group is a fold, its name and count the
+ * summary; Overdue and Today start folded, since Needs you lists them above.
+ * A row opens the task's panel over the page (`/?task=<id>`), keeping the
+ * scroll; the selected row is marked. Absent when nothing is owed: Needs you
+ * already says the calm line.
+ *
+ * @param {{
+ *   groups: import('@/lib/domain/derive/home.js').CommitmentGroup[],
+ *   selectedId?: string | null,
+ * }} props
+ */
+export function Commitments({ groups, selectedId = null }) {
+  if (groups.length === 0) return null;
+  return (
+    <section id="commitments" className="home-section span-12" aria-labelledby="home-commitments">
+      <h2 id="home-commitments" className="subhead">Commitments</h2>
+      {groups.map((group) => (
+        <details
+          key={group.band}
+          className="home-fold"
+          open={group.open || group.rows.some((row) => row.task.id === selectedId) || undefined}
+        >
+          <summary>
+            <span className={'home-fold-name' + (group.band === 'overdue' ? ' is-overdue' : '')}>{group.label}</span>
+            <span className="home-fold-count num">{group.rows.length}</span>
+          </summary>
+          <ul className="home-rows">
+            {group.rows.map(({ task, person, age, overdueDays, promised, href }) => (
+              <li key={task.id}>
+                <Link
+                  className={'home-row' + (task.id === selectedId ? ' is-selected' : '')}
+                  href={href}
+                  scroll={false}
+                  aria-current={task.id === selectedId ? 'true' : undefined}
+                >
+                  <span className={'home-row-lead num' + (overdueDays > 0 ? ' is-overdue' : '')} title={ageTitle(age)}>
+                    {overdueDays > 0 ? overdueDays + 'd late' : promised !== null ? dayLabel(promised) : age + 'd'}
+                  </span>
+                  <span className="home-row-text">{task.title}</span>
+                  {person !== null && <span className="home-row-meta">{person.name}</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
     </section>
   );
 }

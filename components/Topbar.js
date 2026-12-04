@@ -12,9 +12,10 @@ import CaptureLogDrawer from '@/components/CaptureLogDrawer.js';
  *
  * The brand is the way Home (ADR 0049), as is customary: "PersonalOS" links
  * to `/`, named "PersonalOS, home" -- its word is hidden on a phone, its mark
- * stays -- and is the current page there. Home is not a nav item.
+ * stays -- and is the current page there. Home is not a nav item; it holds
+ * the commitments the CRM screen used to (ADR 0074).
  *
- * CRM (#52), Goals (#96), Habits (#38), Journal (#159), Nutrition
+ * Goals (#96), Habits (#38), Journal (#159), Nutrition
  * (#69) and Finances (#113) have screens behind them and are links. The mockup's "Nutrition & Health" became Nutrition, after
  * Habits, when its first card landed (docs/spec.md); Health joins that screen
  * later, and Review (#239) is a link too. A screen not built yet would be
@@ -34,13 +35,13 @@ import CaptureLogDrawer from '@/components/CaptureLogDrawer.js';
 
 /**
  * The mockup's nav, in its order but for Nutrition, which the spec places
- * after Habits, and Goals, which it places after CRM. Journal follows Habits,
+ * after Habits. The CRM left the nav: its tasks are Today's Commitments (ADR
+ * 0074). Journal follows Habits,
  * as in the mockup (#163). Home is the brand (ADR 0049). A screen with an `href` is a link; one without is not built
  * yet and renders disabled in place, so graduating a screen never shuffles
  * the positions of the others.
  */
 const SCREENS = [
-  { label: 'CRM', href: '/crm' },
   { label: 'Goals', href: '/goals' },
   { label: 'Habits', href: '/habits' },
   { label: 'Journal', href: '/journal' },
