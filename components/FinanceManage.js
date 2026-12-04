@@ -50,7 +50,7 @@ export default function FinanceManage({ accountCount, categoryCount, addAccount,
         </Part>
       </div>
       <p className="finance-manage-pages caption">
-        Beyond Finances: <Link className="link-btn" href="/manage/runs">Run log</Link>
+        Beyond Finances: <Link className="link-btn" href="/jarvis">Run log</Link>
         <span> — what runs on its own, and whether it worked</span>
       </p>
     </section>

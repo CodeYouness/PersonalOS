@@ -1666,14 +1666,14 @@ a.cite { text-decoration: none; }
 
 /* The run log (#289, under Manage): two tables of saved values. A wide one
    scrolls inside its own box; the detail column is the one that is cut. */
-#screen-runs .screen-grid { align-content: start; }
+#screen-jarvis .screen-grid { align-content: start; }
 .runlog-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--s-xs) var(--s-md); }
-.runlog-head .caption {
+.runlog-head a.caption {
   display: inline-flex; align-items: center; min-height: var(--control-h);
   color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px;
   text-decoration-color: var(--hairline-tertiary); text-underline-offset: 3px;
 }
-.runlog-head .caption:hover { text-decoration-color: currentColor; }
+.runlog-head a.caption:hover { text-decoration-color: currentColor; }
 .runlog-id { font-family: var(--font-mono); white-space: nowrap; }
 .runlog-detail { max-width: 36ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .runlog-table td, .runlog-table th { white-space: nowrap; }

@@ -2496,7 +2496,7 @@ for a model run `model`, `inputTokens` and `outputTokens`.
 - **Cost in money is never stored**: it is derived from the tokens and
   `MODEL_PRICES` in `personalos.config.js` (`runCostMicros`); a model with no
   price is shown with no cost, never at zero. The page that lists runs is
-  `/manage/runs`.
+  the Jarvis place, `/jarvis` (ADR 0079; `/manage/runs` redirects).
 - Kept 90 days (`limits.runRetentionDays`); the nightly schedule removes older
   runs. A job that throws is recorded `failed` with its message.
 - The last run of a schedule is the input of "is it due". `SyncState` is not
@@ -2550,6 +2550,10 @@ no time of day and is never due.
 - It listens only in the process `npm run serve` started, like the scheduler.
 
 ## Jarvis (planned)
+
+**The place** exists in a first step (ADR 0079): `/jarvis`, in the nav,
+holds the run log. Questions are asked from the bar on every page; their
+answers are not kept yet, by choice. The rest of this section is planned.
 
 Every term in this section is **planned, not built** (ADR 0037). The words
 are fixed here so the code that follows uses them; nothing below is stored or

@@ -35,12 +35,11 @@ import CaptureLogDrawer from '@/components/CaptureLogDrawer.js';
 
 /**
  * The places first, in ADR 0037's order -- Today is the brand (ADR 0049),
- * then Journal, Review, Money (ADR 0075) and Jarvis -- and after a hairline
+ * then Journal, Review, Money (ADR 0075) and Jarvis (ADR 0079) -- and after a hairline
  * the screens that are not places: Goals, and Nutrition & Health, frozen
  * (ADR 0077). The CRM left the nav for Today's Commitments (ADR 0074),
  * Habits for Review (ADR 0076). A screen with an `href` is a link; one
- * without is not built yet and renders disabled in place -- Jarvis, until
- * it is -- so graduating a screen never shuffles the positions of the others.
+ * without is not built yet and renders disabled in place, so graduating a screen never shuffles the positions of the others.
  *
  * @type {{ label: string, href: string | null, secondary?: boolean }[]}
  */
@@ -48,7 +47,7 @@ const SCREENS = [
   { label: 'Journal', href: '/journal' },
   { label: 'Review', href: '/review' },
   { label: 'Money', href: '/money' },
-  { label: 'Jarvis', href: null },
+  { label: 'Jarvis', href: '/jarvis' },
   { label: 'Goals', href: '/goals', secondary: true },
   { label: 'Nutrition & Health', href: '/nutrition', secondary: true },
 ];
