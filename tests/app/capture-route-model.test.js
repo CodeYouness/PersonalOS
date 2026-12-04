@@ -30,6 +30,8 @@ let route;
 let captureIdRoute;
 /** @type {typeof import('@/lib/store.js')} */
 let store;
+/** @type {typeof import('@/lib/actions/registry.js')} */
+let registry;
 
 beforeAll(async () => {
   sandbox = await mkdtemp(path.join(tmpdir(), 'personalos-capture-model-'));
@@ -43,6 +45,7 @@ beforeAll(async () => {
   route = await import('@/app/api/capture/route.js');
   captureIdRoute = await import('@/app/api/captures/[id]/route.js');
   store = await import('@/lib/store.js');
+  registry = await import('@/lib/actions/registry.js');
 });
 
 afterAll(async () => {
@@ -224,9 +227,16 @@ describe('Refile into nutrition with a model', () => {
 });
 
 describe('POST /api/capture with a model: a finance sentence (ADR 0026)', () => {
-  /** The transaction a capture produced, read back through the store. */
-  async function produced(/** @type {{ recordId: string | null }} */ answer) {
-    return answer.recordId === null ? null : store.getTransaction(answer.recordId);
+  /**
+   * The transaction a capture produced, read back through the store. Money
+   * the model read is proposed, not spent (ADR 0075): accepted here first.
+   */
+  async function produced(/** @type {{ recordId: string | null, proposal?: { actionId: string } | null }} */ answer) {
+    if (answer.recordId !== null) return store.getTransaction(answer.recordId);
+    if (answer.proposal === null || answer.proposal === undefined) return null;
+    expect(await registry.acceptProposal(answer.proposal.actionId)).toEqual({ ok: true });
+    const accepted = await store.getActionRecord(answer.proposal.actionId);
+    return accepted?.recordRef ? store.getTransaction(accepted.recordRef) : null;
   }
 
   beforeEach(async () => {
@@ -237,12 +247,16 @@ describe('POST /api/capture with a model: a finance sentence (ADR 0026)', () => 
     modelSays({ destination: 'finance', amount: 18.4, direction: 'out', categoryId: 'cat_groceries', title: 'Supermarket' });
 
     const answer = await post('spent 18,40 at the supermarket');
+    // Proposed: nothing is spent until it is accepted, and the receipt says so.
+    expect(answer).toMatchObject({ recordId: null, note: 'proposed, waiting for you on Home', proposal: { text: 'Spent 18.40 — Supermarket' } });
+    expect((await store.getTransactions()).filter((row) => row.description === 'Supermarket')).toEqual([]);
 
-    expect(await produced(answer)).toMatchObject({
+    const transaction = await produced(answer);
+    expect(transaction).toMatchObject({
       amount: -1840, accountId: 'account_seed_current', categoryId: 'cat_groceries', description: 'Supermarket',
       date: '2026-09-24', counterAccountId: null, source: 'capture',
     });
-    const capture = await store.getProducingCapture(answer.recordId);
+    const capture = await store.getProducingCapture(/** @type {string} */ (transaction?.id));
     expect(capture?.text).toBe('spent 18,40 at the supermarket');
   });
 
@@ -268,6 +282,14 @@ describe('POST /api/capture with a model: a finance sentence (ADR 0026)', () => 
     modelSays({ destination: 'finance', amount: 12, direction: 'out', categoryId: 'cat_made_up', account: 'Swiss vault' });
 
     expect(await produced(await post('spent 12 on something'))).toMatchObject({ categoryId: null, accountId: 'account_seed_current' });
+  });
+
+  it('discards a proposed expense, writing nothing, and keeps the capture', async () => {
+    modelSays({ destination: 'finance', amount: 12, direction: 'out' });
+    const answer = await post('spent 12 on something');
+    expect(await registry.discardProposal(/** @type {string} */ (answer.proposal?.actionId))).toEqual({ ok: true });
+    expect((await store.getTransactions()).filter((row) => row.source === 'capture')).toEqual([]);
+    expect(await registry.pendingProposals()).toEqual([]);
   });
 
   it('stays a capture and a memory when the sentence names no amount', async () => {

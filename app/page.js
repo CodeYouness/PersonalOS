@@ -1,7 +1,10 @@
 import CheckinPanel from '@/components/CheckinPanel.js';
 import { HomeTiles, NeedsYou, WorthNoting } from '@/components/HomeSections.js';
+import Proposals from '@/components/Proposals.js';
+import { pendingProposals } from '@/lib/actions/registry.js';
 import { env } from '@/lib/config/env.js';
 import { shiftDayKey, weekDayKeys } from '@/lib/domain/dates.js';
+import { dayHeading } from '@/components/format.js';
 import { financeOverview, worthChart } from '@/lib/domain/derive/finance.js';
 import { homeClock, homeTiles, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
 import { refundPairs } from '@/lib/domain/derive/refunds.js';
@@ -30,6 +33,7 @@ const JOURNAL_LOOKBACK_DAYS = 365;
  * around cards to explore. Top to bottom, one readable column:
  *
  * 1. the check-in (ADR 0037), unchanged -- the one filled button here;
+ *    then, while any wait, the proposals to accept or discard (ADR 0075);
  * 2. Needs you: today's appointments still to come, tasks overdue or due
  *    today, captures not filed, last week's review not done -- or one calm
  *    line when nothing does;
@@ -54,7 +58,7 @@ export default async function Home({ searchParams }) {
   const monday = weekDayKeys(today)[0];
   const lastMonday = lastWeekFrom(today);
 
-  const [profile, dailyLogs, tasks, appointments, captures, goals, journalEntries, finance, lastReview] = await Promise.all([
+  const [profile, dailyLogs, tasks, appointments, captures, goals, journalEntries, finance, lastReview, proposed] = await Promise.all([
     getProfile(),
     // The four weeks before this one: the habits' "usual", and the week
     // before last for weekFigures.
@@ -66,7 +70,14 @@ export default async function Home({ searchParams }) {
     getJournalEntries(shiftDayKey(today, -JOURNAL_LOOKBACK_DAYS), today),
     getFinanceInputs(),
     getReview('week', lastMonday),
+    pendingProposals(),
   ]);
+  // What was read and not made on its own (ADR 0075), oldest first.
+  const proposals = proposed.map((record) => ({
+    id: record.id,
+    text: record.text,
+    from: (record.origin.type === 'capture' ? 'From a capture on ' : 'From your note on ') + dayHeading(record.day),
+  }));
 
   const lastWeek = lastWeekReview(lastReview, today);
   const overview = financeOverview(finance, today);
@@ -110,6 +121,7 @@ export default async function Home({ searchParams }) {
     <section id="screen-home" className="screen is-active">
       <div className="screen-grid">
         <CheckinPanel day={typeof checkin === 'string' ? checkin : undefined} />
+        <Proposals proposals={proposals} />
         <NeedsYou needs={needs} />
         <WorthNoting notes={notes} />
         <HomeTiles tiles={tiles} today={today} worth={worthChart(overview.history, today)} />

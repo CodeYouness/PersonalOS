@@ -2926,6 +2926,29 @@ export function runAdapterContract(label, load) {
         await expect(store.updateActionRecord(record.id, { status: 'undone' })).rejects.toThrow(/already undone/);
       });
 
+      it('keeps a proposal that wrote nothing, then accepts it once with what it wrote (ADR 0075)', async () => {
+        const proposal = await store.createActionRecord(done({ status: 'proposed' }));
+        expect(proposal).toMatchObject({ status: 'proposed', recordRef: null, error: null });
+
+        const accepted = await store.updateActionRecord(proposal.id, { status: 'done', recordRef: 'task_seed_1', before: null });
+        expect(accepted).toMatchObject({ status: 'done', recordRef: 'task_seed_1' });
+        await expect(store.updateActionRecord(proposal.id, { status: 'done', recordRef: 'task_seed_1', before: null })).rejects.toThrow(/already accepted/);
+      });
+
+      it('discards a proposal once, and never makes it after', async () => {
+        const proposal = await store.createActionRecord(done({ status: 'proposed' }));
+        expect((await store.updateActionRecord(proposal.id, { status: 'discarded' })).status).toBe('discarded');
+        await expect(store.updateActionRecord(proposal.id, { status: 'done', recordRef: 'task_seed_1', before: null })).rejects.toThrow(/discarded/);
+        await expect(store.updateActionRecord(proposal.id, { status: 'discarded' })).rejects.toThrow(/discarded/);
+      });
+
+      it('refuses a proposal created as if it had written something, and what it wrote set on a done record', async () => {
+        await expect(store.createActionRecord(done({ status: 'proposed', recordRef: 'task_seed_1' }))).rejects.toThrow(/written nothing/);
+        const record = await store.createActionRecord(done());
+        await expect(store.updateActionRecord(record.id, { recordRef: 'task_seed_1' })).rejects.toThrow(/only when its proposal is accepted/);
+        await expect(store.updateActionRecord(record.id, { status: 'discarded' })).rejects.toThrow();
+      });
+
       it('refuses any other change to a record', async () => {
         const record = await store.createActionRecord(done());
         const failed = await store.createActionRecord(done({ status: 'failed', error: 'x' }));

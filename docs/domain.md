@@ -2134,8 +2134,17 @@ each action is a definition in `lib/actions/definitions/` that wraps a write
 the store already has and adds no rule of its own.
 
 An action is either **reversible**, and made at once, or a **proposal** you
-accept. Proposals are not built: one asked for is refused and nothing is
-written. No action reaches outside the system.
+accept (ADR 0079). Which requests are proposed is the caller's decision:
+money the small model reads off a check-in note (`expense.record`) or off a
+capture (`capture.expense` on the `model` route) is proposed. Nothing else
+is. A proposal is checked as if it would be made, then kept as an action
+record `proposed` that has written nothing. **Accept** checks it again
+against the store as it is now and makes it, and from then on it is a line
+like any other that can be undone. **Discard** marks it `discarded` and
+writes nothing. Undoing a note discards the proposals still waiting under
+it. Home lists every proposal waiting under "To accept"
+(`POST /api/actions/[id]/accept`, `/discard`). No action reaches outside the
+system.
 
 **Has** a `name`; a JSON Schema for its params, which is also what a model is
 given as the tool's input schema; whether a model may ask for it at all
@@ -2393,7 +2402,7 @@ and the other answers are filed all the same.
 **The open answer is a journal entry first**, word for word (`journal.add`),
 kept before anything reads it (rule 2). Then the small model reads it for
 the records it names (`lib/checkin/interpret.js`, ADR 0037's second tier):
-"ho fatto palestra e speso 18 euro di pranzo" records the expense, and the
+"ho fatto palestra e speso 18 euro di pranzo" proposes the expense, and the
 gym's time when the sentence says how long -- the gym being counted from
 Training -- or ticks a habit ticked by hand. The model is offered every action a model may ask for but
 `journal.add` -- the entry is never filed twice -- and is told the day, the
@@ -2411,11 +2420,12 @@ filed. Each action is made under the origin `checkin` with the entry as its
 id, so it is on the same receipt as the entry and is undone with it; each
 record one writes -- a task, a transaction -- gets a `derived_from` link to
 the entry (rule 7). A sentence with nothing to file files nothing more. With
-no key nothing is called; a model that errors, times out, is cut off at its
+no key nothing is called. An expense read off it is proposed, not spent
+(ADR 0079): it waits under the note with Accept and Discard. A model that errors, times out, is cut off at its
 ceiling or answers junk files nothing more either -- the entry is kept and
 the answer succeeds. Mood and energy are never read off it. A note about a
 past appointment is a journal entry too, and is read the same way: "dentista,
-pagato 80" records the expense.
+pagato 80" proposes the expense.
 
 ---
 

@@ -105,7 +105,7 @@ const GYM_AND_LUNCH = [
 ];
 
 describe('the open answer, read by the model', () => {
-  it('keeps the entry first, then files the habit and the expense it names on the same receipt', async () => {
+  it('keeps the entry first, then files the habit and proposes the expense it names, on the same receipt (ADR 0075)', async () => {
     callTool.mockImplementationOnce(async () => {
       // The sentence is already saved when the model is asked.
       expect(await journalTexts()).toContain(SENTENCE);
@@ -117,7 +117,7 @@ describe('the open answer, read by the model', () => {
     expect(lines.map((line) => [line.name, line.status])).toEqual([
       ['journal.add', 'done'],
       ['habit.set', 'done'],
-      ['expense.record', 'done'],
+      ['expense.record', 'proposed'],
     ]);
     expect(lines.map((line) => line.text)).toEqual([
       'Journal entry added',
@@ -126,7 +126,15 @@ describe('the open answer, read by the model', () => {
     ]);
     expect(await journalTexts()).toEqual([SENTENCE]);
     expect((await store.getDailyLog(DAY)).habits.habit_move).toBe(true);
+    // Proposed: nothing spent until it is accepted.
+    expect((await store.getTransactions()).filter((row) => row.source === 'checkin')).toEqual([]);
+    expect((await checkin.checkinReceipt(DAY)).lines.map((line) => [line.name, line.status, line.undoable])).toEqual([
+      ['journal.add', 'done', true],
+      ['habit.set', 'done', true],
+      ['expense.record', 'proposed', false],
+    ]);
 
+    expect(await registry.acceptProposal(/** @type {string} */ (lines[2].actionId))).toEqual({ ok: true });
     const expense = await recordOf(lines[2]);
     expect(await store.getTransaction(/** @type {string} */ (expense.recordRef))).toMatchObject({
       date: DAY,
@@ -136,7 +144,7 @@ describe('the open answer, read by the model', () => {
       source: 'checkin',
     });
 
-    // The day's receipt, as a refresh rebuilds it, holds all three.
+    // Accepted, it is a line like the others: the day's receipt holds all three.
     expect((await checkin.checkinReceipt(DAY)).lines.map((line) => [line.name, line.status, line.undoable])).toEqual([
       ['journal.add', 'done', true],
       ['habit.set', 'done', true],
@@ -148,6 +156,7 @@ describe('the open answer, read by the model', () => {
     modelFiles([...GYM_AND_LUNCH, { action: 'task.create', params: { title: 'Prenotare il dentista' } }]);
 
     const { lines } = await answerOpen();
+    expect(await registry.acceptProposal(/** @type {string} */ (lines[2].actionId))).toEqual({ ok: true });
 
     const entryId = /** @type {string} */ ((await recordOf(lines[0])).recordRef);
     const drawn = await Promise.all(lines.slice(1).map(recordOf));
@@ -234,12 +243,13 @@ describe('the open answer, read by the model', () => {
       ['habit.set', 'rejected'],
       ['expense.record', 'rejected'],
       ['time.set', 'done'],
-      ['expense.record', 'done'],
+      ['expense.record', 'proposed'],
     ]);
     expect(lines[1].error).toMatch(/habit_swim/);
     expect(lines[2].error).toMatch(/whole number of cents/);
     expect((await store.getDailyLog(DAY)).time).toEqual({ work: 90 });
     expect((await store.getDailyLog(DAY)).mood).toBeNull();
+    expect(await registry.acceptProposal(/** @type {string} */ (lines[4].actionId))).toEqual({ ok: true });
     const transaction = await store.getTransaction(/** @type {string} */ ((await recordOf(lines[4])).recordRef));
     expect(transaction?.amount).toBe(-1250);
   });
@@ -289,7 +299,7 @@ describe('the open answer after closed answers the same day', () => {
 
     expect(lines.map((line) => [line.name, line.status])).toEqual([
       ['journal.add', 'done'],
-      ['expense.record', 'done'],
+      ['expense.record', 'proposed'],
     ]);
     // The model is told only the habits the day leaves open.
     expect(systemSent()).not.toContain('habit_move');
@@ -358,6 +368,7 @@ describe('undoing an open answer', () => {
   it('takes back the entry with everything drawn from it', async () => {
     modelFiles(GYM_AND_LUNCH);
     const { lines } = await answerOpen();
+    await registry.acceptProposal(/** @type {string} */ (lines[2].actionId));
     const [entry, , expense] = await Promise.all(lines.map(recordOf));
 
     expect(await registry.undoAction(entry.id)).toEqual({ ok: true });
@@ -376,6 +387,7 @@ describe('undoing an open answer', () => {
   it('takes back one drawn record alone, and keeps the entry', async () => {
     modelFiles(GYM_AND_LUNCH);
     const { lines } = await answerOpen();
+    await registry.acceptProposal(/** @type {string} */ (lines[2].actionId));
     const expense = await recordOf(lines[2]);
 
     expect(await registry.undoAction(expense.id)).toEqual({ ok: true });
@@ -390,6 +402,7 @@ describe('undoing an open answer', () => {
   it('refuses to take back the entry once something drawn from it was changed since, and changes nothing', async () => {
     modelFiles(GYM_AND_LUNCH);
     const { lines } = await answerOpen();
+    await registry.acceptProposal(/** @type {string} */ (lines[2].actionId));
     const expense = await recordOf(lines[2]);
     vi.setSystemTime(new Date(NOON.getTime() + 60_000));
     await store.updateTransaction(/** @type {string} */ (expense.recordRef), { categoryId: 'cat_groceries' });
@@ -403,6 +416,39 @@ describe('undoing an open answer', () => {
       ['habit.set', true],
       ['expense.record', false],
     ]);
+  });
+});
+
+describe('an expense proposed from a note (ADR 0075)', () => {
+  it('is discarded, writing nothing, and its line says so', async () => {
+    modelFiles(GYM_AND_LUNCH);
+    const { lines } = await answerOpen();
+    expect(await registry.discardProposal(/** @type {string} */ (lines[2].actionId))).toEqual({ ok: true });
+    expect((await store.getTransactions()).filter((row) => row.source === 'checkin')).toEqual([]);
+    expect((await checkin.checkinReceipt(DAY)).lines.at(-1)).toMatchObject({ name: 'expense.record', status: 'discarded', undoable: false });
+    expect(await registry.acceptProposal(/** @type {string} */ (lines[2].actionId))).toMatchObject({ ok: false, reason: 'not-proposed' });
+  });
+
+  it('is refused when accepted after its account can no longer take it, and stays proposed', async () => {
+    modelFiles(GYM_AND_LUNCH);
+    const { lines } = await answerOpen();
+    await store.updateProfile({ defaultAccountId: null });
+    expect(await registry.acceptProposal(/** @type {string} */ (lines[2].actionId))).toMatchObject({ ok: false, reason: 'refused' });
+    expect((await recordOf(lines[2])).status).toBe('proposed');
+  });
+
+  it('goes with its note: taking the note back discards it', async () => {
+    modelFiles(GYM_AND_LUNCH);
+    const { lines } = await answerOpen();
+    expect(await registry.undoAction(/** @type {string} */ (lines[0].actionId))).toEqual({ ok: true });
+    expect((await recordOf(lines[2])).status).toBe('discarded');
+    expect(await registry.pendingProposals()).toEqual([]);
+  });
+
+  it('is waiting for you until accepted or discarded', async () => {
+    modelFiles(GYM_AND_LUNCH);
+    const { lines } = await answerOpen();
+    expect((await registry.pendingProposals()).map((record) => record.id)).toEqual([lines[2].actionId]);
   });
 });
 

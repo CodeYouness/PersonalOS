@@ -26,10 +26,12 @@ import { checkinSummary } from '@/lib/domain/derive/checkin.js';
  *   openText: string,
  *   onType: (text: string) => void,
  *   onUndo: (actionId: string) => void,
+ *   onAccept?: (actionId: string) => void,
+ *   onDiscard?: (actionId: string) => void,
  *   onClose: () => void,
  * } & CheckinSettings & AnswerHandlers} props `name` the day as the panel names it
  */
-export function CheckinSheet({ state, name, openText, areas, step, max, scale, skipReasons, onAnswer, onCount, onTime, onType, onUndo, onClose }) {
+export function CheckinSheet({ state, name, openText, areas, step, max, scale, skipReasons, onAnswer, onCount, onTime, onType, onUndo, onAccept, onDiscard, onClose }) {
   const busy = state.pending !== null;
   const habits = state.questions.filter((question) => question.kind === 'habit');
   const time = state.questions.find((question) => question.kind === 'time');
@@ -140,7 +142,7 @@ export function CheckinSheet({ state, name, openText, areas, step, max, scale, s
 
       <div className="checkin-sheet-group">
         <h4 className="eyebrow">Note</h4>
-        <CheckinNotes notes={state.notes} problems={state.noteProblems} lineErrors={state.lineErrors} pending={state.pending} removable onUndo={onUndo} />
+        <CheckinNotes notes={state.notes} problems={state.noteProblems} lineErrors={state.lineErrors} pending={state.pending} removable onUndo={onUndo} onAccept={onAccept} onDiscard={onDiscard} />
         <NoteBox
           label={state.notes.length === 0 ? 'Anything worth noting?' : 'Anything else worth noting?'}
           text={openText}
