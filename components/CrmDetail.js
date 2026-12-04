@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
 import CrmPersonField from '@/components/CrmPersonField.js';
+import { dayLabel } from '@/components/format.js';
 import ProseBox from '@/components/ProseBox.js';
 import { TEMPERATURES, URGENCY_BANDS } from '@/personalos.config.js';
 
@@ -43,13 +44,16 @@ import { TEMPERATURES, URGENCY_BANDS } from '@/personalos.config.js';
  *
  * @param {{
  *   task: import('@/lib/domain/types.js').Task,
+ *   promised: string | null,
  *   person: import('@/lib/domain/types.js').Person | null,
  *   people: import('@/lib/domain/types.js').Person[],
  *   provenance: string,
  *   closeHref: string,
- * }} props `closeHref` is where closing goes -- the same view, no task
+ * }} props `closeHref` is where closing goes -- the same view, no task;
+ *   `promised` is the day the task is promised for, while that day is ahead
+ *   (ADR 0073)
  */
-export default function CrmDetail({ task, person, people, provenance, closeHref }) {
+export default function CrmDetail({ task, promised, person, people, provenance, closeHref }) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => editable(task));
   const [saved, setSaved] = useState(() => editable(task));
@@ -314,6 +318,9 @@ export default function CrmDetail({ task, person, people, provenance, closeHref 
               </button>
             ))}
           </div>
+          {promised !== null && saved.band === 'today' && (
+            <span className="caption">Promised for {dayLabel(promised)}. Choosing a band clears the day.</span>
+          )}
         </div>
 
         <div className="field">

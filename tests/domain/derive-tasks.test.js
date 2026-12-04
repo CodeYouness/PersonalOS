@@ -7,6 +7,7 @@ import {
   displayBand,
   dueToday,
   isOverdue,
+  promisedDay,
   personGroups,
   sortByUrgency,
   ticketAge,
@@ -51,6 +52,36 @@ describe('overdue is derived, never stored', () => {
   it('counts how many days late', () => {
     expect(daysOverdue(task({ bandSetOn: '2026-01-02' }), '2026-01-05', dayKeyRange)).toBe(3);
     expect(daysOverdue(task({ bandSetOn: '2026-01-05' }), '2026-01-05', dayKeyRange)).toBe(0);
+  });
+});
+
+describe('a task promised for a day ahead (ADR 0073)', () => {
+  const TODAY = '2026-01-05';
+  const tomorrow = task({ id: 'task_tomorrow', band: 'today', bandSetOn: '2026-01-06' });
+
+  it('is the day a "today" task was chosen for, while that day is still ahead', () => {
+    expect(promisedDay(tomorrow, TODAY)).toBe('2026-01-06');
+    expect(promisedDay(task({ band: 'today', bandSetOn: TODAY }), TODAY)).toBeNull();
+    expect(promisedDay(task({ band: 'today', bandSetOn: '2026-01-02' }), TODAY)).toBeNull();
+    // Only `today` promises a day: a `week` task's clock is not one.
+    expect(promisedDay(task({ band: 'week', bandSetOn: '2026-01-06' }), TODAY)).toBeNull();
+    expect(promisedDay({ ...tomorrow, completedAt: '2026-01-05T10:00:00.000Z' }, TODAY)).toBeNull();
+  });
+
+  it('is not due today and not late, until its day comes', () => {
+    expect(isOverdue(tomorrow, TODAY)).toBe(false);
+    expect(dueToday([tomorrow], TODAY)).toEqual([]);
+    expect(dueToday([tomorrow], '2026-01-06')).toEqual([tomorrow]);
+    expect(isOverdue(tomorrow, '2026-01-07')).toBe(true);
+  });
+
+  it('waits in the week column when its day is within a week, and in later beyond', () => {
+    expect(displayBand(tomorrow, TODAY)).toBe('week');
+    expect(displayBand(task({ bandSetOn: '2026-01-11' }), TODAY)).toBe('week');
+    expect(displayBand(task({ bandSetOn: '2026-01-12' }), TODAY)).toBe('later');
+    expect(displayBand(tomorrow, '2026-01-06')).toBe('today');
+    expect(boardColumns([tomorrow], TODAY).week).toEqual([tomorrow]);
+    expect(boardColumns([tomorrow], TODAY).today).toEqual([]);
   });
 });
 

@@ -91,6 +91,19 @@ describe('a sentence sent to the bot', () => {
     expect(callTool.mock.calls[0][0].model).toBe('claude-test-classify');
   });
 
+  it('keeps the day it was said for: a task for tomorrow is promised for tomorrow', async () => {
+    modelSays({ destination: 'task', title: 'Take the photos', date: '2026-09-25' });
+
+    await handle({ updateId: 7005, text: 'tomorrow take the photos', replyTo: null });
+
+    const task = (await store.getTasks()).find((entry) => entry.title === 'Take the photos');
+    expect(task).toMatchObject({ band: 'today', bandSetOn: '2026-09-25' });
+    // And the question that asks about that day is shown it.
+    const context = await buildContext('question');
+    const item = context.items.find((entry) => entry.id === task?.id);
+    expect(item?.content).toContain('promised for: 2026-09-25');
+  });
+
   it('is still filed, by the rules, when the model is unavailable, and the reply says where', async () => {
     callTool.mockRejectedValueOnce(new Error('overloaded'));
 
@@ -197,6 +210,9 @@ describe('a question sent to the bot', () => {
     const { CHAT_BRIEF } = await import('@/lib/answer.js');
 
     expect(CHAT_BRIEF).toMatch(/never say the same thing twice/i);
+    // Said as to a person: no word of how the answer was made.
+    expect(CHAT_BRIEF).toMatch(/never of "items"/i);
+    expect(CHAT_BRIEF).toMatch(/counts from that record's own date/i);
   });
 
   describe('asked over part of an archive too large to send whole', () => {

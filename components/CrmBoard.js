@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { ageLabel, ageTitle, initials, personLabel } from '@/components/format.js';
+import { ageLabel, ageTitle, dayLabel, initials, personLabel } from '@/components/format.js';
 import { crmAddress } from '@/lib/domain/addresses.js';
 
 /**
@@ -34,6 +34,7 @@ const COLUMNS = [
  * @property {import('@/lib/domain/types.js').Task} task
  * @property {import('@/lib/domain/types.js').Person | null} person
  * @property {number} age whole days since the task was created
+ * @property {string | null} promised the day it is promised for, while that day is ahead (ADR 0073)
  */
 
 /**
@@ -144,7 +145,7 @@ function PersonGroups({ groups, renderTicket }) {
 }
 
 /** @param {BoardTicket & { href: string, isSelected: boolean }} props */
-function Ticket({ task, person, age, href, isSelected }) {
+function Ticket({ task, person, age, promised, href, isSelected }) {
   return (
     <Link
       href={href}
@@ -165,6 +166,11 @@ function Ticket({ task, person, age, href, isSelected }) {
             {tag}
           </span>
         ))}
+        {promised !== null && (
+          <span className="badge badge-tag num" title="Promised for this day">
+            {dayLabel(promised)}
+          </span>
+        )}
         <span className="ticket-age num" title={ageTitle(age)}>
           {ageLabel(age)}
         </span>
