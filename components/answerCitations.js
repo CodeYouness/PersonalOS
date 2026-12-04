@@ -38,7 +38,7 @@ export function citationBadgeText(citation) {
 
 /**
  * The mockup's tones: warm for a record that is past or unconfirmed -- not
- * what is true now -- hot for a task that is overdue (as on the CRM board),
+ * what is true now -- hot for a task that is overdue (as in Commitments),
  * blue for a computed figure (the mockup's Figure chip), cold for a person,
  * plain for the rest.
  *

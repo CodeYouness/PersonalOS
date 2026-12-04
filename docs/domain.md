@@ -362,7 +362,7 @@ average is not one yet. Spending per tag is, for today's month and the year
 to date only (ADR 0046).
 
 A citation opens what it cites. The context decides where, from the record --
-never the model: a task on the CRM screen, a goal on Goals, a journal entry on
+never the model: a task in its panel over Today (`/?task=`, ADR 0074), a goal on Goals, a journal entry on
 its day, a memory on the day of the entry it was drawn from, a transaction and
 an account on Finances, a completed review on its week of the Review screen
 (`/review?week=`; an unfinished review is not sent), a meal on its day of Nutrition & Health
@@ -471,7 +471,8 @@ Append-only. Nothing edits an event.
 behind both the `task` and the `people` capture destinations: both file a
 task, linked with `involves` to the person the sentence names (see "Naming a
 person" under Person), and neither ever creates a person. There is no
-separate "CRM item".
+separate "CRM item", and no CRM screen: every open task is listed in
+Today's Commitments, and a task's panel opens over Today (ADR 0074).
 
 **Has** `title`, `note`, `band`, `bandSetOn`, `temperature`, `tags`,
 `position`, `completedAt`.
@@ -614,7 +615,7 @@ them into a shape that misrepresents them.
 **Created by you, never by a capture** (ADR 0018). A capture only links a
 person who already exists; a name it does not recognise links no one rather
 than becoming a person, so a misspelling never becomes a duplicate. You add
-one from the CRM panel's Person field — "Add '<name>'" — with the name alone;
+one from the task panel's Person field — "Add '<name>'" — with the name alone;
 organization, kind and note stay empty until you fill them.
 
 **A task involves at most one person.** Choosing a person replaces the
@@ -2209,7 +2210,7 @@ Rejected lines were never kept and are not on it. Undo is
 ## Home
 
 **Is** the Today place (ADR 0037): the check-in, then what needs you, then
-what is worth noting, then four tiles -- built around what needs a gesture,
+the commitments, then what is worth noting, then four tiles -- built around what needs a gesture,
 not around cards to explore (ADR 0040). A section is there only when it has
 something to say. Everything on it is derived on each load from what the
 store holds (`lib/domain/derive/home.js`); nothing is stored for it, and
@@ -2222,13 +2223,29 @@ read in `USER_TIMEZONE` (`homeClock`, rule 4).
 | Row | What | Opens |
 | --- | --- | --- |
 | an appointment | today's, not started yet (start time at or after now), earliest first; one a sync no longer sees (`confirmed: false`) is left out | nothing: no screen lists appointments |
-| a task | overdue or due today (`dueToday`: the `today` band, overdue derived from `band` + `bandSetOn`), most urgent first, at most `limits.homeTaskCount`; overdue ones say by how many days, in the danger colour | the CRM with the task's panel |
-| and N more | the tasks past the cap | the CRM |
+| a task | overdue or due today (`dueToday`: the `today` band, overdue derived from `band` + `bandSetOn`), most urgent first, at most `limits.homeTaskCount`; overdue ones say by how many days, in the danger colour | the task's panel over Today (`/?task=`) |
+| and N more | the tasks past the cap | Commitments, below (`/#commitments`), its Overdue and Today unfolded |
 | captures not filed | how many of the captures the log shows (`limits.captureLogCount`) are still `unclassified` | the capture log |
 | last week's review | while it is absent or unfinished (`lastWeekReview().pending`) | the Review screen on that week |
 
 Yesterday's check-in is not repeated here: the check-in panel offers it.
 With none of these, one line: "Nothing needs you right now."
+
+**Commitments** (`commitments`, ADR 0074): every open task -- what the CRM
+board held -- in four groups by `displayBand`: Overdue, Today, This week
+(a task promised within six days among them), Later; an empty group is
+left out, and with no open task the section is absent. Each group is a fold
+with its count. Overdue and Today start folded, since Needs you lists them,
+unless there are more than `limits.homeTaskCount` of them, when "and N
+more" lands here and they start open; This week starts open, Later folded.
+A row says how late the task is ("3d late", in the danger colour), else the
+day it is promised for, else how many days it has waited; then its title
+and who it is owed to (the `involves` link). It opens the task's panel, a
+drawer over Today (`/?task=<id>`), whose group then starts open. The
+panel edits the title, note, band, person and tags, completes, reopens and
+deletes; the temperature is frozen (ADR 0037): kept, still ordering, not
+edited. `/crm` redirects: `/crm?task=<id>` to that panel, anything else to
+`/#commitments`.
 
 **Worth noting** (`worthNoting`): at most `limits.homeNotesMax` sentences,
 each a number and what it is compared with -- descriptive, no cause, no

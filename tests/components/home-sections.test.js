@@ -9,7 +9,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { HomeTiles, NeedsYou, noteSentence, WorthNoting } from '@/components/HomeSections.js';
+import { Commitments, HomeTiles, NeedsYou, noteSentence, WorthNoting } from '@/components/HomeSections.js';
 import { financeOverview, worthChart } from '@/lib/domain/derive/finance.js';
 
 const TODAY = '2026-11-18';
@@ -38,21 +38,21 @@ describe('Needs you', () => {
       empty: false,
       appointments: [{ id: 'a', title: 'Dentist', startTime: '15:30' }],
       tasks: [
-        { task: task('t1', 'Send the quote'), overdueDays: 3, href: '/crm?task=t1' },
-        { task: task('t2', 'Call Marco'), overdueDays: 0, href: '/crm?task=t2' },
+        { task: task('t1', 'Send the quote'), overdueDays: 3, href: '/?task=t1' },
+        { task: task('t2', 'Call Marco'), overdueDays: 0, href: '/?task=t2' },
       ],
-      moreTasks: { count: 2, href: '/crm' },
+      moreTasks: { count: 2, href: '/#commitments' },
       unclassified: 1,
       review: { from: '2026-11-09', started: false, href: '/review?week=2026-11-09' },
     });
     expect(html).toContain('15:30');
     expect(html).toContain('Dentist');
-    expect(html).toContain('href="/crm?task=t1"');
+    expect(html).toContain('href="/?task=t1"');
     expect(html).toContain('Overdue 3d');
     expect(html).toContain('is-overdue');
     expect(html.match(/is-overdue/g)).toHaveLength(1);
     expect(html).toContain('And 2 more tasks');
-    expect(html).toContain('href="/crm"');
+    expect(html).toContain('href="/#commitments"');
     expect(html).toContain('Capture not filed yet');
     expect(html).toContain('<button');
     expect(html).toContain('Last week is not reviewed yet');
@@ -189,5 +189,41 @@ describe('the net worth line under the tiles (ADR 0048)', () => {
   it('is absent while there is no net worth to draw', () => {
     expect(tiles(chart([]))).not.toContain('home-worth');
     expect(tiles(null)).not.toContain('home-worth');
+  });
+});
+
+describe('Commitments (ADR 0074)', () => {
+  /** @param {any[]} groups @param {string | null} [selectedId] */
+  const render = (groups, selectedId = null) => renderToStaticMarkup(createElement(Commitments, { groups, selectedId }));
+  /** @returns {any} */
+  const row = (/** @type {string} */ id, /** @type {any} */ over = {}) => ({
+    task: task(id, 'Task ' + id), person: null, age: 2, overdueDays: 0, promised: null, href: '/?task=' + id, ...over,
+  });
+
+  it('is absent when nothing is owed', () => {
+    expect(render([])).toBe('');
+  });
+
+  it('draws each group as a fold with its count, open as derived', () => {
+    const html = render([
+      { band: 'overdue', label: 'Overdue', open: false, rows: [row('a', { overdueDays: 3 })] },
+      { band: 'week', label: 'This week', open: true, rows: [row('b'), row('c', { promised: '2026-11-19' })] },
+    ]);
+    expect(html).toContain('id="commitments"');
+    expect(html).toMatch(/<details class="home-fold"><summary>.*Overdue.*>1<\/span>/);
+    expect(html).toMatch(/<details class="home-fold" open="">.*This week.*>2<\/span>/);
+    expect(html).toContain('3d late');
+    expect(html).toContain('Thu 19 Nov');
+    expect(html).toContain('href="/?task=b"');
+  });
+
+  it('names who a task is owed to, and unfolds the group of the selected one', () => {
+    const html = render(
+      [{ band: 'later', label: 'Later', open: false, rows: [row('a', { person: { id: 'p', name: 'Marta', organization: 'Nordis' } })] }],
+      'a'
+    );
+    expect(html).toContain('<details class="home-fold" open="">');
+    expect(html).toContain('>Marta</span>');
+    expect(html).toContain('aria-current="true"');
   });
 });

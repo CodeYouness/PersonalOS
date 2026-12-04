@@ -40,6 +40,6 @@ describe('Topbar', () => {
   it('lists the screens without Home, in their order', () => {
     const items = [...render().matchAll(/class="nav-item"[^>]*>([^<]+)</g)].map((match) => match[1]);
 
-    expect(items).toEqual(['CRM', 'Goals', 'Habits', 'Journal', 'Nutrition &amp; Health', 'Finances', 'Review']);
+    expect(items).toEqual(['Goals', 'Habits', 'Journal', 'Nutrition &amp; Health', 'Finances', 'Review']);
   });
 });
