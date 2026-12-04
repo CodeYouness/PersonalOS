@@ -39,7 +39,7 @@ async function reachable(entry) {
 
 describe('the Finances screen', () => {
   it('reaches neither the model nor an integration when it loads', async () => {
-    const modules = [...(await reachable('app/finances/page.js'))];
+    const modules = [...(await reachable('app/money/page.js'))];
 
     expect(modules).toContain('lib/store.js');
     expect(modules.filter((module) => FORBIDDEN.some((pattern) => pattern.test(module)))).toEqual([]);

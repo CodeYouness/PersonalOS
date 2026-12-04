@@ -141,7 +141,7 @@ export default function FinanceTransactions({
         <span className="eyebrow">
           Transactions{selection === null ? '' : ' · ' + selection}
         </span>
-        <form className="finance-search" action="/finances" method="get" role="search">
+        <form className="finance-search" action="/money" method="get" role="search">
           {financesParams({
             account: place.account,
             month: place.month,

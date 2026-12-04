@@ -36,35 +36,35 @@ describe('addresses: one implementation of where a record opens', () => {
   });
 
   it('addresses a place on Finances, in the screen\'s own parameter order', () => {
-    expect(financesAddress({ account: 'account_seed_current' })).toBe('/finances?account=account_seed_current');
+    expect(financesAddress({ account: 'account_seed_current' })).toBe('/money?account=account_seed_current');
     expect(financesAddress({ transaction: 'transaction_seed_4', month: '2026-01' })).toBe(
-      '/finances?month=2026-01&transaction=transaction_seed_4'
+      '/money?month=2026-01&transaction=transaction_seed_4'
     );
     expect(financesAddress({ account: 'account_a', month: '2026-01', category: 'cat_1', transaction: 'tx_1' })).toBe(
-      '/finances?account=account_a&month=2026-01&category=cat_1&transaction=tx_1'
+      '/money?account=account_a&month=2026-01&category=cat_1&transaction=tx_1'
     );
-    expect(financesAddress({ account: null, month: '' })).toBe('/finances');
+    expect(financesAddress({ account: null, month: '' })).toBe('/money');
     expect(financesAddress({ account: 'account_a', month: '2026-01', period: 'year', category: 'cat_1' })).toBe(
-      '/finances?account=account_a&month=2026-01&period=year&category=cat_1'
+      '/money?account=account_a&month=2026-01&period=year&category=cat_1'
     );
-    expect(financesAddress()).toBe('/finances');
+    expect(financesAddress()).toBe('/money');
   });
 
   it('writes the year reading of Income & spending, never the month one, its default', () => {
-    expect(financesAddress({ month: '2026-01', period: 'year' })).toBe('/finances?month=2026-01&period=year');
-    expect(financesAddress({ month: '2026-01', period: 'month' })).toBe('/finances?month=2026-01');
-    expect(financesAddress({ month: '2026-01', period: null })).toBe('/finances?month=2026-01');
+    expect(financesAddress({ month: '2026-01', period: 'year' })).toBe('/money?month=2026-01&period=year');
+    expect(financesAddress({ month: '2026-01', period: 'month' })).toBe('/money?month=2026-01');
+    expect(financesAddress({ month: '2026-01', period: null })).toBe('/money?month=2026-01');
   });
 
   it('no longer writes a chart: the switch is gone, and an old one is never carried on (ADR 0048)', () => {
     const old = /** @type {any} */ ({ month: '2026-01', chart: 'flows' });
-    expect(financesAddress(old)).toBe('/finances?month=2026-01');
+    expect(financesAddress(old)).toBe('/money?month=2026-01');
   });
 
   it('addresses a tag of the period, encoding whatever the user typed, and reads it back unchanged', () => {
-    expect(financesAddress({ month: '2026-03', tag: 'lisbon' })).toBe('/finances?month=2026-03&tag=lisbon');
+    expect(financesAddress({ month: '2026-03', tag: 'lisbon' })).toBe('/money?month=2026-03&tag=lisbon');
     expect(financesAddress({ month: '2026-03', period: 'year', tag: 'lisbon', span: 'all', transaction: 'tx_1' })).toBe(
-      '/finances?month=2026-03&period=year&tag=lisbon&span=all&transaction=tx_1'
+      '/money?month=2026-03&period=year&tag=lisbon&span=all&transaction=tx_1'
     );
     for (const tag of ['work expenses 2026', 'a&b=c', 'été / 50%', 'x+y#z']) {
       const written = financesAddress({ month: '2026-03', tag });
@@ -74,7 +74,7 @@ describe('addresses: one implementation of where a record opens', () => {
   });
 
   it('writes the whole list of the period, which reuses the span (ADR 0048)', () => {
-    expect(financesAddress({ month: '2026-03', span: 'all' })).toBe('/finances?month=2026-03&span=all');
+    expect(financesAddress({ month: '2026-03', span: 'all' })).toBe('/money?month=2026-03&span=all');
   });
 
   it('reads the span back from the address: all of a tag, or else the period', () => {
@@ -86,9 +86,9 @@ describe('addresses: one implementation of where a record opens', () => {
 
   it('writes the refunded movements shown beside the other parameters, and reads them back (ADR 0055)', () => {
     expect(financesAddress({ month: '2026-03', category: 'cat_1', span: 'all', refunded: 'show', transaction: 'tx_1' })).toBe(
-      '/finances?month=2026-03&category=cat_1&span=all&refunded=show&transaction=tx_1'
+      '/money?month=2026-03&category=cat_1&span=all&refunded=show&transaction=tx_1'
     );
-    expect(financesAddress({ month: '2026-03', refunded: null })).toBe('/finances?month=2026-03');
+    expect(financesAddress({ month: '2026-03', refunded: null })).toBe('/money?month=2026-03');
     expect(financesRefunded('show')).toBe('show');
     expect(financesRefunded(undefined)).toBeNull();
     expect(financesRefunded('hide')).toBeNull();
@@ -97,9 +97,9 @@ describe('addresses: one implementation of where a record opens', () => {
 
   it('writes the interest shown movement by movement after the refunded, and reads it back (ADR 0056)', () => {
     expect(financesAddress({ month: '2026-03', category: 'cat_1', refunded: 'show', interest: 'show', transaction: 'tx_1' })).toBe(
-      '/finances?month=2026-03&category=cat_1&refunded=show&interest=show&transaction=tx_1'
+      '/money?month=2026-03&category=cat_1&refunded=show&interest=show&transaction=tx_1'
     );
-    expect(financesAddress({ month: '2026-03', interest: null })).toBe('/finances?month=2026-03');
+    expect(financesAddress({ month: '2026-03', interest: null })).toBe('/money?month=2026-03');
     expect(financesInterest('show')).toBe('show');
     expect(financesInterest(undefined)).toBeNull();
     expect(financesInterest('fold')).toBeNull();
@@ -108,9 +108,9 @@ describe('addresses: one implementation of where a record opens', () => {
 
   it('writes the not-counted movements shown after the interest, and reads them back (ADR 0058)', () => {
     expect(financesAddress({ month: '2026-03', refunded: 'show', interest: 'show', uncounted: 'show', transaction: 'tx_1' })).toBe(
-      '/finances?month=2026-03&refunded=show&interest=show&uncounted=show&transaction=tx_1'
+      '/money?month=2026-03&refunded=show&interest=show&uncounted=show&transaction=tx_1'
     );
-    expect(financesAddress({ month: '2026-03', uncounted: null })).toBe('/finances?month=2026-03');
+    expect(financesAddress({ month: '2026-03', uncounted: null })).toBe('/money?month=2026-03');
     expect(financesUncounted('show')).toBe('show');
     expect(financesUncounted(undefined)).toBeNull();
     expect(financesUncounted('hide')).toBeNull();
@@ -119,7 +119,7 @@ describe('addresses: one implementation of where a record opens', () => {
 
   it('writes a search after the toggles and before the selected movement, so opening a result keeps it (ADR 0058)', () => {
     expect(financesAddress({ month: '2026-03', uncounted: 'show', q: 'café 12,50', transaction: 'tx_1' })).toBe(
-      '/finances?month=2026-03&uncounted=show&q=caf%C3%A9+12%2C50&transaction=tx_1'
+      '/money?month=2026-03&uncounted=show&q=caf%C3%A9+12%2C50&transaction=tx_1'
     );
     const written = financesAddress({ month: '2026-03', q: 'a&b=c #1' });
     expect(new URL(written, 'http://localhost').searchParams.get('q')).toBe('a&b=c #1');
@@ -147,10 +147,10 @@ describe('addresses: one implementation of where a record opens', () => {
 
   it('writes the columns of Income & spending, never the circle, its default (ADR 0053)', () => {
     expect(financesAddress({ month: '2026-03', period: 'year', view: 'columns', category: 'cat_1' })).toBe(
-      '/finances?month=2026-03&period=year&view=columns&category=cat_1'
+      '/money?month=2026-03&period=year&view=columns&category=cat_1'
     );
-    expect(financesAddress({ month: '2026-03', view: 'circle' })).toBe('/finances?month=2026-03');
-    expect(financesAddress({ month: '2026-03', view: null })).toBe('/finances?month=2026-03');
+    expect(financesAddress({ month: '2026-03', view: 'circle' })).toBe('/money?month=2026-03');
+    expect(financesAddress({ month: '2026-03', view: null })).toBe('/money?month=2026-03');
   });
 
   it('reads the view back from the address: the columns, or else the circle -- an old table view too', () => {
@@ -162,7 +162,7 @@ describe('addresses: one implementation of where a record opens', () => {
   });
 
   it('addresses a Finances transaction by the month of its day', () => {
-    expect(financesAddress({ month: '2026-01', transaction: 'tx 1/2' })).toBe('/finances?month=2026-01&transaction=tx+1%2F2');
+    expect(financesAddress({ month: '2026-01', transaction: 'tx 1/2' })).toBe('/money?month=2026-01&transaction=tx+1%2F2');
   });
 
   it('addresses a day of Nutrition & Health', () => {
@@ -188,7 +188,7 @@ describe('addresses: one implementation of where a record opens', () => {
       { id: 'cat_rent', name: 'Rent', kind: null, parentId: 'cat_home', fixedCost: false, archived: false },
     ];
 
-    expect(financesAddress({ month: '2026-03', category: 'own:cat_home' })).toBe('/finances?month=2026-03&category=own%3Acat_home');
+    expect(financesAddress({ month: '2026-03', category: 'own:cat_home' })).toBe('/money?month=2026-03&category=own%3Acat_home');
     expect(lineName('own:cat_home', categories)).toBe('Home with no subcategory');
     expect(lineName('own:cat_rent', categories)).toBeNull();
     expect(lineName('own:cat_gone', categories)).toBeNull();

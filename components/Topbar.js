@@ -46,7 +46,7 @@ const SCREENS = [
   { label: 'Habits', href: '/habits' },
   { label: 'Journal', href: '/journal' },
   { label: 'Nutrition & Health', href: '/nutrition' },
-  { label: 'Finances', href: '/finances' },
+  { label: 'Money', href: '/money' },
   { label: 'Review', href: '/review' },
 ];
 
