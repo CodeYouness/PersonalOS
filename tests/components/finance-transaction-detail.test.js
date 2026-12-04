@@ -76,7 +76,7 @@ describe('FinanceTransactionDetail', () => {
       const html = render(t({ amount: 262 }), { ...none, purchase: jacket, net: 262 });
 
       expect(html).toContain('<span class="caption">Refund of</span>');
-      expect(html).toContain('href="/finances?month=2026-10&amp;transaction=tx_jacket"');
+      expect(html).toContain('href="/money?month=2026-10&amp;transaction=tx_jacket"');
       expect(html).toContain('>Jacket</a>');
       expect(html).toContain('3 Oct');
       expect(html).toContain('−\u200941.97');
@@ -89,7 +89,7 @@ describe('FinanceTransactionDetail', () => {
       const html = render(t({ id: 'tx_jacket', amount: -4197 }), { ...none, refunds: [back], net: -3935 });
 
       expect(html).toContain('>Refunds</span>');
-      expect(html).toContain('href="/finances?month=2026-10&amp;transaction=tx_back"');
+      expect(html).toContain('href="/money?month=2026-10&amp;transaction=tx_back"');
       expect(html).toContain('aria-label="Unpair Button, 9 Oct">Unpair</button>');
       expect(html).toContain('Net <span class="num">−\u200939.35</span>');
     });

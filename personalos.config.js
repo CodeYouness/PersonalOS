@@ -555,6 +555,8 @@ export const limits = Object.freeze({
    * it lists, most urgent first, before "and N more" sends you to the CRM.
    */
   homeTaskCount: 5,
+  /** How far back the Journal's "Written lately" lists the days with an entry (ADR 0078). */
+  journalRecentDays: 60,
   /** Home's "Worth noting" says at most this many sentences (ADR 0040). */
   homeNotesMax: 3,
   /**

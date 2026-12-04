@@ -22,10 +22,10 @@ describe('Tip', () => {
 
   it('keeps a link a link, named the same, and marks the current one', () => {
     const html = renderToStaticMarkup(
-      createElement(Tip, { label: 'April 2026: nothing recorded', tip: 'figures', href: '/finances?month=2026-04', current: true }, 'Apr')
+      createElement(Tip, { label: 'April 2026: nothing recorded', tip: 'figures', href: '/money?month=2026-04', current: true }, 'Apr')
     );
 
-    expect(html).toBe('<a aria-label="April 2026: nothing recorded" aria-current="true" href="/finances?month=2026-04">Apr</a>');
+    expect(html).toBe('<a aria-label="April 2026: nothing recorded" aria-current="true" href="/money?month=2026-04">Apr</a>');
   });
 
   it('makes a mark that does something a button, saying whether what it opens is open (ADR 0060)', () => {

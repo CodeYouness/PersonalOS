@@ -284,13 +284,13 @@ describe('habit skip reasons (ADR 0037)', () => {
 });
 
 describe('habit window', () => {
-  it('is the one the Habits screen reads, named once', async () => {
+  it('is the one the habits in Review read, named once', async () => {
     const items = await build();
 
     expect(find(items, 'figure:habit-completion:' + HABITS_WINDOW_DAYS + 'd')).toBeDefined();
     expect(find(items, 'figure:habit-completion:' + HABITS_WINDOW_DAYS + 'd')?.content).toContain('0 of ' + HABITS_WINDOW_DAYS);
     // The page imports the constant; a copy of its own is how the two drift apart.
-    const page = await readFile('app/habits/page.js', 'utf8');
+    const page = await readFile('app/review/page.js', 'utf8');
     expect(page).toMatch(/HABITS_WINDOW_DAYS[^;]*from '@\/lib\/domain\/derive\/habits\.js'/s);
     expect(page).not.toMatch(/const \w*WINDOW_DAYS\s*=/);
   });
