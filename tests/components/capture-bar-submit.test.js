@@ -92,7 +92,7 @@ describe('submitQuestion', () => {
       {
         text: 'Marta is a client.',
         citations: [
-          { id: 'task_1', type: 'task', label: 'Send the quote', labels: [], opens: '/crm?task=task_1' },
+          { id: 'task_1', type: 'task', label: 'Send the quote', labels: [], opens: '/?task=task_1' },
           { id: 'person_1', type: 'person', label: 'Marta', labels: [], opens: null, content: 'Marta Oliveira\nclient' },
           { id: 'old_1', type: 'person', label: 'Older shape' },
         ],

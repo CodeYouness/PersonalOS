@@ -3,16 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useTransition } from 'react';
 
-import CrmPersonField from '@/components/CrmPersonField.js';
+import TaskPersonField from '@/components/TaskPersonField.js';
 import { dayLabel } from '@/components/format.js';
 import ProseBox from '@/components/ProseBox.js';
-import { TEMPERATURES, URGENCY_BANDS } from '@/personalos.config.js';
+import { URGENCY_BANDS } from '@/personalos.config.js';
 
 /** @typedef {import('@/lib/domain/types.js').Task} Task */
 
 /**
- * The CRM detail panel, ported from design/mockup.html's `#card-crm-detail`:
- * the selected task's own fields, edited in place (#53).
+ * The task panel (#53): one commitment's own fields, edited in place. It
+ * opens as a drawer over Today when a row of Needs you or Commitments is
+ * chosen (`/?task=<id>`, ADR 0074); the scrim, Esc and the Esc button close
+ * it. Ported from design/mockup.html's `#card-crm-detail`. The temperature
+ * is not edited here: it is frozen (ADR 0037), kept and still used to order.
  *
  * Optimistic, unlike the Habits manager: each control writes one field of
  * one task, so the screen can show the new value at once and, if the write
@@ -53,7 +56,7 @@ import { TEMPERATURES, URGENCY_BANDS } from '@/personalos.config.js';
  *   `promised` is the day the task is promised for, while that day is ahead
  *   (ADR 0073)
  */
-export default function CrmDetail({ task, promised, person, people, provenance, closeHref }) {
+export default function TaskDetail({ task, promised, person, people, provenance, closeHref }) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => editable(task));
   const [saved, setSaved] = useState(() => editable(task));
@@ -69,7 +72,7 @@ export default function CrmDetail({ task, promised, person, people, provenance, 
   // The person shown before the refresh confirms it; `undefined` means
   // "whatever the page says" -- the `person` prop.
   const [personShown, setPersonShown] = useState(
-    /** @type {import('@/components/CrmPersonField.js').ShownPerson | null | undefined} */ (undefined)
+    /** @type {import('@/components/TaskPersonField.js').ShownPerson | null | undefined} */ (undefined)
   );
   const [personQuery, setPersonQuery] = useState('');
   const [, startTransition] = useTransition();
@@ -261,7 +264,9 @@ export default function CrmDetail({ task, promised, person, people, provenance, 
   }
 
   return (
-    <aside id="card-crm-detail" className="card span-4">
+    <>
+      <div className="scrim is-open" onClick={() => router.push(closeHref, { scroll: false })} />
+      <aside id="task-detail" className="card task-drawer" aria-label="Task">
       <div className="card-head">
         <span className="eyebrow">Detail</span>
         <button
@@ -323,27 +328,7 @@ export default function CrmDetail({ task, promised, person, people, provenance, 
           )}
         </div>
 
-        <div className="field">
-          <span className="caption">Temperature</span>
-          <div className="segmented" role="group" aria-label="Temperature">
-            {TEMPERATURES.map((temperature) => (
-              <button
-                key={temperature}
-                type="button"
-                className={'seg' + (draft.temperature === temperature ? ' is-on' : '')}
-                aria-pressed={draft.temperature === temperature}
-                onClick={() => {
-                  if (draft.temperature === temperature) return;
-                  save({ temperature: /** @type {Task['temperature']} */ (temperature) });
-                }}
-              >
-                {capitalise(temperature)}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <CrmPersonField
+        <TaskPersonField
           current={personShown === undefined ? person : personShown}
           people={people}
           query={personQuery}
@@ -416,21 +401,8 @@ export default function CrmDetail({ task, promised, person, people, provenance, 
 
         <p className="caption provenance">{provenance}</p>
       </div>
-    </aside>
-  );
-}
-
-/** Shown when no task is selected, so the board keeps its width either way. */
-export function CrmDetailEmpty() {
-  return (
-    <aside id="card-crm-detail" className="card span-4">
-      <div className="card-head">
-        <span className="eyebrow">Detail</span>
-      </div>
-      <div className="card-body">
-        <p className="caption">Select a task to open it here.</p>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }
 
@@ -475,7 +447,6 @@ function editable(task) {
     title: task.title,
     note: task.note,
     band: task.band,
-    temperature: task.temperature,
     tags: task.tags,
   };
 }

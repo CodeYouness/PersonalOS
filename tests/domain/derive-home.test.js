@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { dayKeyRange } from '@/lib/domain/dates.js';
-import { homeClock, homeTiles, keptSoFar, missedRuns, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
+import { commitments, homeClock, homeTiles, keptSoFar, missedRuns, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
 
 // A Wednesday. Its Monday is 2026-11-16, last week's 2026-11-09.
 const TODAY = '2026-11-18';
@@ -92,15 +92,15 @@ describe('needsYou', () => {
       ],
     });
     expect(result.tasks.map((row) => [row.task.id, row.overdueDays])).toEqual([['late', 3], ['today', 0]]);
-    expect(result.tasks[0].href).toBe('/crm?task=late');
+    expect(result.tasks[0].href).toBe('/?task=late');
     expect(result.moreTasks).toBeNull();
   });
 
-  it('caps the tasks and says how many more, linking to the CRM', () => {
+  it('caps the tasks and says how many more, linking to Commitments', () => {
     const tasks = Array.from({ length: 7 }, (_, i) => task({ id: 't' + i, position: i }));
     const result = needs({ tasks });
     expect(result.tasks).toHaveLength(5);
-    expect(result.moreTasks).toEqual({ count: 2, href: '/crm' });
+    expect(result.moreTasks).toEqual({ count: 2, href: '/#commitments' });
     expect(needs({ tasks: tasks.slice(0, 5) }).moreTasks).toBeNull();
     expect(needsYou({ appointments: [], tasks, captures: [], lastWeek: reviewed, today: TODAY, now: '12:00' }, { taskCount: 3 }).moreTasks?.count).toBe(4);
   });
@@ -117,6 +117,53 @@ describe('needsYou', () => {
     });
     expect(needs({ lastWeek: { from: LAST_MONDAY, lever: null, pending: true, started: true } }).review?.started).toBe(true);
     expect(needs({ lastWeek: { ...reviewed, lever: 'Ship it' } }).review).toBeNull();
+  });
+});
+
+describe('commitments (ADR 0074)', () => {
+  const marta = /** @type {any} */ ({ id: 'p1', name: 'Marta', organization: '' });
+  /** @param {any[]} tasks @param {any} [options] */
+  const owed = (tasks, options) =>
+    commitments({ tasks, personOf: (id) => (id === 'late' ? marta : null), today: TODAY, timezone: 'Europe/Rome' }, options);
+
+  const tasks = [
+    task({ id: 'later', band: 'later', bandSetOn: '2026-11-01' }),
+    task({ id: 'late', bandSetOn: '2026-11-15' }),
+    task({ id: 'week', band: 'week', bandSetOn: '2026-11-10' }),
+    task({ id: 'today' }),
+    task({ id: 'tomorrow', bandSetOn: '2026-11-19' }),
+    task({ id: 'done', completedAt: '2026-11-17T10:00:00.000Z' }),
+  ];
+
+  it('lists every open task once, in groups by when it is owed', () => {
+    const groups = owed(tasks);
+    expect(groups.map((group) => [group.band, group.label, group.rows.map((row) => row.task.id)])).toEqual([
+      ['overdue', 'Overdue', ['late']],
+      ['today', 'Today', ['today']],
+      // A task promised for tomorrow waits in the week (ADR 0073).
+      ['week', 'This week', ['week', 'tomorrow']],
+      ['later', 'Later', ['later']],
+    ]);
+  });
+
+  it('names who a task is owed to, how late it is, its promised day and its panel', () => {
+    const rows = owed(tasks).flatMap((group) => group.rows);
+    const late = rows.find((row) => row.task.id === 'late');
+    expect(late).toMatchObject({ person: marta, overdueDays: 3, promised: null, href: '/?task=late', age: 17 });
+    expect(rows.find((row) => row.task.id === 'tomorrow')).toMatchObject({ person: null, overdueDays: 0, promised: '2026-11-19' });
+  });
+
+  it('leaves an empty group out, and is empty with nothing owed', () => {
+    expect(owed([task({ id: 'week', band: 'week' })]).map((group) => group.band)).toEqual(['week']);
+    expect(owed([task({ id: 'done', completedAt: '2026-11-17T10:00:00.000Z' })])).toEqual([]);
+  });
+
+  it('folds what Needs you lists, unless it lists only part of it', () => {
+    const open = (/** @type {any[]} */ groups) => groups.filter((group) => group.open).map((group) => group.band);
+    expect(open(owed(tasks))).toEqual(['week']);
+    // Needs you shows one of the two due now; its "and 1 more" lands here, unfolded.
+    expect(open(owed(tasks, { taskCount: 1 }))).toEqual(['overdue', 'today', 'week']);
+    expect(open(owed(tasks, { taskCount: 2 }))).toEqual(['week']);
   });
 });
 

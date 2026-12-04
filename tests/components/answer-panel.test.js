@@ -32,10 +32,10 @@ function answered(citations, extra = {}) {
 describe('AnswerPanel', () => {
   it('links a citation that opens a screen, and shows how the record stands', () => {
     const html = render(
-      answered([{ id: 'task_1', type: 'task', label: 'Send the quote', labels: ['overdue'], opens: '/crm?task=task_1' }])
+      answered([{ id: 'task_1', type: 'task', label: 'Send the quote', labels: ['overdue'], opens: '/?task=task_1' }])
     );
 
-    expect(html).toContain('href="/crm?task=task_1"');
+    expect(html).toContain('href="/?task=task_1"');
     expect(html).toContain('Task · overdue');
     expect(html).toContain('Send the quote');
   });
@@ -63,7 +63,7 @@ describe('AnswerPanel', () => {
 
   it('says a statement was left out only when one was', () => {
     expect(render(answered([], { leftOut: true }))).toContain('Something was left out');
-    expect(render(answered([{ id: 'a_1', type: 'task', label: 'T', labels: [], opens: '/crm' }]))).not.toContain(
+    expect(render(answered([{ id: 'a_1', type: 'task', label: 'T', labels: [], opens: '/#commitments' }]))).not.toContain(
       'Something was left out'
     );
   });
@@ -96,7 +96,7 @@ describe('AnswerPanel', () => {
     const read = { parts: ['life'], months: { from: '2026-09', to: '2026-11' } };
     const note = 'Read only: tasks and days. Months: September 2026 to November 2026.';
 
-    expect(render(answered([{ id: 'task_1', type: 'task', label: 'Send the quote', labels: [], opens: '/crm?task=task_1' }], { read }))).toContain(note);
+    expect(render(answered([{ id: 'task_1', type: 'task', label: 'Send the quote', labels: [], opens: '/?task=task_1' }], { read }))).toContain(note);
     expect(render({ question: 'Q', outcome: 'not-in-data', summarised: null, read })).toContain(note);
     expect(render({ question: 'Q', outcome: 'not-in-data', summarised: null })).not.toContain('Read only');
   });
