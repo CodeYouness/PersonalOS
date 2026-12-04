@@ -6,7 +6,7 @@
  * A done line that can still be undone offers Undo, named after the line;
  * an undone one is struck through; a rejected or failed one says why. A
  * proposal -- money read off the note, not spent until you say so (ADR
- * 0075) -- offers Accept and Discard; a discarded one is struck through. Pure:
+ * 0079) -- offers Accept and Discard; a discarded one is struck through. Pure:
  * the lines, which undo is running and why one was refused come in as props.
  *
  * A rejected line's text already carries its reason ("Not done: ..."), so

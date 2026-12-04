@@ -2926,7 +2926,7 @@ export function runAdapterContract(label, load) {
         await expect(store.updateActionRecord(record.id, { status: 'undone' })).rejects.toThrow(/already undone/);
       });
 
-      it('keeps a proposal that wrote nothing, then accepts it once with what it wrote (ADR 0075)', async () => {
+      it('keeps a proposal that wrote nothing, then accepts it once with what it wrote (ADR 0079)', async () => {
         const proposal = await store.createActionRecord(done({ status: 'proposed' }));
         expect(proposal).toMatchObject({ status: 'proposed', recordRef: null, error: null });
 

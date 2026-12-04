@@ -105,7 +105,7 @@ const GYM_AND_LUNCH = [
 ];
 
 describe('the open answer, read by the model', () => {
-  it('keeps the entry first, then files the habit and proposes the expense it names, on the same receipt (ADR 0075)', async () => {
+  it('keeps the entry first, then files the habit and proposes the expense it names, on the same receipt (ADR 0079)', async () => {
     callTool.mockImplementationOnce(async () => {
       // The sentence is already saved when the model is asked.
       expect(await journalTexts()).toContain(SENTENCE);
@@ -419,7 +419,7 @@ describe('undoing an open answer', () => {
   });
 });
 
-describe('an expense proposed from a note (ADR 0075)', () => {
+describe('an expense proposed from a note (ADR 0079)', () => {
   it('is discarded, writing nothing, and its line says so', async () => {
     modelFiles(GYM_AND_LUNCH);
     const { lines } = await answerOpen();

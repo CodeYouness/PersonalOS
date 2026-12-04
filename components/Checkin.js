@@ -226,7 +226,7 @@ export default function Checkin({ server, areas, step, max, scale, skipReasons }
   }
 
   /**
-   * Undoes a line, or accepts or discards a proposal (ADR 0075): the same
+   * Undoes a line, or accepts or discards a proposal (ADR 0079): the same
    * request, then the day read again.
    *
    * @param {string} actionId

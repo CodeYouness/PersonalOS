@@ -39,7 +39,7 @@ const JOURNAL_LOOKBACK_DAYS = 365;
  * around cards to explore. Top to bottom, one readable column:
  *
  * 1. the check-in (ADR 0037), unchanged -- the one filled button here;
- *    then, while any wait, the proposals to accept or discard (ADR 0075);
+ *    then, while any wait, the proposals to accept or discard (ADR 0079);
  * 2. Needs you: today's appointments still to come, tasks overdue or due
  *    today, captures not filed, last week's review not done -- or one calm
  *    line when nothing does; under it, Commitments (ADR 0074): every open
@@ -84,7 +84,7 @@ export default async function Home({ searchParams }) {
     getReview('week', lastMonday),
     pendingProposals(),
   ]);
-  // What was read and not made on its own (ADR 0075), oldest first.
+  // What was read and not made on its own (ADR 0079), oldest first.
   const proposals = proposed.map((record) => ({
     id: record.id,
     text: record.text,

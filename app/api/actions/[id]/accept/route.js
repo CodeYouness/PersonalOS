@@ -6,7 +6,7 @@ import { refuseUnlessAllowed } from '@/lib/phone-gate.js';
 export const dynamic = 'force-dynamic';
 
 /**
- * Accepts a proposal (ADR 0075): the action is made as it was proposed,
+ * Accepts a proposal (ADR 0079): the action is made as it was proposed,
  * checked again first, and its line becomes an ordinary one that can be
  * undone. Gated like Undo (../undo/route.js). The refusal lives in the
  * registry -- not found, not a proposal waiting, refused by its own rules

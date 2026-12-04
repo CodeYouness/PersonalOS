@@ -114,7 +114,7 @@ describe('POST /api/checkin, the open answer with a model', () => {
     expect(body.notes[0]).toMatchObject({ text: SENTENCE, actionId: body.receipt.lines[0].actionId, undoable: true });
     expect(body.notes[0].filed.map((/** @type {{ name: string, undoable: boolean }} */ line) => [line.name, line.undoable])).toEqual([
       ['habit.set', true],
-      // Proposed (ADR 0075): accepted or discarded, not undone.
+      // Proposed (ADR 0079): accepted or discarded, not undone.
       ['expense.record', false],
     ]);
 
