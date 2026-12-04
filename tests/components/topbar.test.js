@@ -30,16 +30,16 @@ describe('Topbar', () => {
   });
 
   it('is not the current page elsewhere, where that screen\'s item is', () => {
-    pathname = '/finances';
+    pathname = '/money';
     const html = render();
 
     expect(html).toMatch(/<a class="brand" aria-label="PersonalOS, home" href="\/">/);
-    expect(html).toContain('<a class="nav-item" aria-current="page" href="/finances">Finances</a>');
+    expect(html).toContain('<a class="nav-item" aria-current="page" href="/money">Money</a>');
   });
 
   it('lists the screens without Home, in their order', () => {
     const items = [...render().matchAll(/class="nav-item"[^>]*>([^<]+)</g)].map((match) => match[1]);
 
-    expect(items).toEqual(['Goals', 'Habits', 'Journal', 'Nutrition &amp; Health', 'Finances', 'Review']);
+    expect(items).toEqual(['Goals', 'Habits', 'Journal', 'Nutrition &amp; Health', 'Money', 'Review']);
   });
 });

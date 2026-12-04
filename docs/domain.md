@@ -1103,6 +1103,10 @@ Refile into `health` files one.
 
 ## Finance
 
+Read on the **Money** place, `/money` (ADR 0075; the screen was named
+Finances, at `/finances`, which still redirects). "The Finances screen" below
+is that place.
+
 Four entities, and the split between them is the most important thing in this
 section.
 

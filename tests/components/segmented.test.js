@@ -17,16 +17,16 @@ describe('Segmented', () => {
       createElement(Segmented, {
         label: 'Period',
         options: [
-          { key: 'month', href: '/finances', on: true, children: 'Month' },
-          { key: 'year', href: '/finances?period=year', on: false, children: 'Year' },
+          { key: 'month', href: '/money', on: true, children: 'Month' },
+          { key: 'year', href: '/money?period=year', on: false, children: 'Year' },
         ],
       })
     );
 
     expect(html).toBe(
       '<div class="segmented is-joined" role="group" aria-label="Period">' +
-        '<a class="seg is-on" aria-current="true" href="/finances">Month</a>' +
-        '<a class="seg" href="/finances?period=year">Year</a>' +
+        '<a class="seg is-on" aria-current="true" href="/money">Month</a>' +
+        '<a class="seg" href="/money?period=year">Year</a>' +
         '</div>'
     );
   });
@@ -36,12 +36,12 @@ describe('Segmented', () => {
       createElement(Segmented, {
         label: 'View',
         className: 'finance-view-switch',
-        options: [{ key: 'circle', href: '/finances', on: false, children: [createElement('svg', { key: 'glyph', 'aria-hidden': 'true' }), 'Circle'] }],
+        options: [{ key: 'circle', href: '/money', on: false, children: [createElement('svg', { key: 'glyph', 'aria-hidden': 'true' }), 'Circle'] }],
       })
     );
 
     expect(html).toBe(
-      '<div class="segmented is-joined finance-view-switch" role="group" aria-label="View"><a class="seg" href="/finances"><svg aria-hidden="true"></svg>Circle</a></div>'
+      '<div class="segmented is-joined finance-view-switch" role="group" aria-label="View"><a class="seg" href="/money"><svg aria-hidden="true"></svg>Circle</a></div>'
     );
   });
 
@@ -50,16 +50,16 @@ describe('Segmented', () => {
       createElement(Segmented, {
         label: 'View',
         options: [
-          { key: 'circle', href: '/finances', on: true, name: 'Circle', children: createElement('svg', { 'aria-hidden': 'true' }) },
-          { key: 'columns', href: '/finances?view=columns', on: false, name: 'Columns', children: createElement('svg', { 'aria-hidden': 'true' }) },
+          { key: 'circle', href: '/money', on: true, name: 'Circle', children: createElement('svg', { 'aria-hidden': 'true' }) },
+          { key: 'columns', href: '/money?view=columns', on: false, name: 'Columns', children: createElement('svg', { 'aria-hidden': 'true' }) },
         ],
       })
     );
 
     expect(html).toBe(
       '<div class="segmented is-joined" role="group" aria-label="View">' +
-        '<a class="seg is-glyph is-on" aria-current="true" aria-label="Circle" title="Circle" href="/finances"><svg aria-hidden="true"></svg></a>' +
-        '<a class="seg is-glyph" aria-label="Columns" title="Columns" href="/finances?view=columns"><svg aria-hidden="true"></svg></a>' +
+        '<a class="seg is-glyph is-on" aria-current="true" aria-label="Circle" title="Circle" href="/money"><svg aria-hidden="true"></svg></a>' +
+        '<a class="seg is-glyph" aria-label="Columns" title="Columns" href="/money?view=columns"><svg aria-hidden="true"></svg></a>' +
         '</div>'
     );
   });

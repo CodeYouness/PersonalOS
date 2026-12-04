@@ -76,14 +76,14 @@ describe('Worth noting', () => {
       createElement(WorthNoting, {
         notes: [
           { kind: 'missed', label: 'Gym', days: 3, href: '/habits' },
-          { kind: 'net-worth', change: 500_000, ratio: 0.05, href: '/finances' },
+          { kind: 'net-worth', change: 500_000, ratio: 0.05, href: '/money' },
         ],
       })
     );
     expect(html).toContain('Worth noting');
     expect(html).toContain('Gym not kept on its last 3 scheduled days.');
     expect(html).toContain('href="/habits"');
-    expect(html).toContain('href="/finances"');
+    expect(html).toContain('href="/money"');
   });
 
   it('cites a number in every figure sentence, descriptively', () => {
@@ -92,11 +92,11 @@ describe('Worth noting', () => {
     expect(noteSentence({ kind: 'kept', week, baseline, href: '/habits' })).toBe(
       'Habits kept 6 of 10 times this week (60%), against 86% over the four weeks before.'
     );
-    expect(noteSentence({ kind: 'spending', total: 42_000, mean: 29_000, weeks: 4, ratio: 13 / 29, href: '/finances' })).toMatch(
+    expect(noteSentence({ kind: 'spending', total: 42_000, mean: 29_000, weeks: 4, ratio: 13 / 29, href: '/money' })).toMatch(
       /^Last week’s spending was €.420, 45% more than the €.290 a week of the 4 weeks before\.$/
     );
-    expect(noteSentence({ kind: 'spending', total: 7_000, mean: 10_000, weeks: 3, ratio: -0.3, href: '/finances' })).toContain('30% less');
-    expect(noteSentence({ kind: 'net-worth', change: -500_000, ratio: -0.05, href: '/finances' })).toMatch(/^Net worth is down €.5,000 \(−5%\) over 30 days\.$/);
+    expect(noteSentence({ kind: 'spending', total: 7_000, mean: 10_000, weeks: 3, ratio: -0.3, href: '/money' })).toContain('30% less');
+    expect(noteSentence({ kind: 'net-worth', change: -500_000, ratio: -0.05, href: '/money' })).toMatch(/^Net worth is down €.5,000 \(−5%\) over 30 days\.$/);
     expect(noteSentence({ kind: 'lever', lever: 'Pricing page first', href: '/review?week=2026-11-09' })).toBe(
       'This week’s lever: Pricing page first'
     );
@@ -111,7 +111,7 @@ describe('the tiles', () => {
         today: TODAY,
         tiles: {
           habits: { kept: 0, scheduled: 0, rate: null, active: 0, href: '/habits' },
-          money: { netWorth: null, change30: null, href: '/finances' },
+          money: { netWorth: null, change30: null, href: '/money' },
           goals: { open: 0, href: '/goals' },
           journal: { thisWeek: 0, last: null, href: '/journal?date=' + TODAY },
           ...over,
@@ -126,14 +126,14 @@ describe('the tiles', () => {
     expect(html).toContain('No habits yet');
     expect(html).toContain('Open goals');
     expect(html).toContain('No journal entry yet');
-    for (const href of ['/habits', '/finances', '/goals', '/journal?date=' + TODAY]) expect(html).toContain('href="' + href + '"');
+    for (const href of ['/habits', '/money', '/goals', '/journal?date=' + TODAY]) expect(html).toContain('href="' + href + '"');
     expect(html).not.toContain('<button');
   });
 
   it('shows the kept rate, net worth with its change, and the last entry when none is this week', () => {
     const html = tiles({
       habits: { kept: 4, scheduled: 5, rate: 0.8, active: 2, href: '/habits' },
-      money: { netWorth: 1_234_500, change30: 20_000, href: '/finances' },
+      money: { netWorth: 1_234_500, change30: 20_000, href: '/money' },
       journal: { thisWeek: 0, last: '2026-11-02', href: '/journal?date=' + TODAY },
     });
     expect(html).toContain('80%');
@@ -168,7 +168,7 @@ describe('the net worth line under the tiles (ADR 0048)', () => {
         worth,
         tiles: {
           habits: { kept: 0, scheduled: 0, rate: null, active: 0, href: '/habits' },
-          money: { netWorth: 650_000, change30: null, href: '/finances' },
+          money: { netWorth: 650_000, change30: null, href: '/money' },
           goals: { open: 0, href: '/goals' },
           journal: { thisWeek: 0, last: null, href: '/journal?date=' + TODAY },
         },
@@ -178,7 +178,7 @@ describe('the net worth line under the tiles (ADR 0048)', () => {
   it('draws the same line as Finances, compact, after the four tiles, the whole of it a link to Finances', () => {
     const html = tiles(chart([balance('2026-01-10', 500_000), balance('2026-11-02', 650_000)]));
 
-    expect(html).toMatch(/data-tile="journal"[\s\S]*<a class="home-tile home-worth" data-tile="worth" href="\/finances">/);
+    expect(html).toMatch(/data-tile="journal"[\s\S]*<a class="home-tile home-worth" data-tile="worth" href="\/money">/);
     expect(html).toContain('Net worth <span class="num">+\u20091,500</span> since 31 Jan');
     expect(html).toContain('class="finance-worth is-compact" aria-hidden="true"');
     // January to November: eleven months, all tracked time.

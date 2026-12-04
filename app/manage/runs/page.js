@@ -26,7 +26,7 @@ export default async function RunLogScreen() {
       <div className="screen-grid">
         <header className="span-12 runlog-head">
           <h1 className="headline">Run log</h1>
-          <Link className="caption" href="/finances#finance-manage">
+          <Link className="caption" href="/money#finance-manage">
             Back to Manage
           </Link>
         </header>
