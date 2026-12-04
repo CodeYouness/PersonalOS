@@ -75,21 +75,21 @@ describe('Worth noting', () => {
     const html = renderToStaticMarkup(
       createElement(WorthNoting, {
         notes: [
-          { kind: 'missed', label: 'Gym', days: 3, href: '/habits' },
+          { kind: 'missed', label: 'Gym', days: 3, href: '/review#habits' },
           { kind: 'net-worth', change: 500_000, ratio: 0.05, href: '/money' },
         ],
       })
     );
     expect(html).toContain('Worth noting');
     expect(html).toContain('Gym not kept on its last 3 scheduled days.');
-    expect(html).toContain('href="/habits"');
+    expect(html).toContain('href="/review#habits"');
     expect(html).toContain('href="/money"');
   });
 
   it('cites a number in every figure sentence, descriptively', () => {
     const week = { kept: 6, scheduled: 10, rate: 0.6 };
     const baseline = { kept: 24, scheduled: 28, rate: 24 / 28 };
-    expect(noteSentence({ kind: 'kept', week, baseline, href: '/habits' })).toBe(
+    expect(noteSentence({ kind: 'kept', week, baseline, href: '/review#habits' })).toBe(
       'Habits kept 6 of 10 times this week (60%), against 86% over the four weeks before.'
     );
     expect(noteSentence({ kind: 'spending', total: 42_000, mean: 29_000, weeks: 4, ratio: 13 / 29, href: '/money' })).toMatch(
@@ -110,7 +110,7 @@ describe('the tiles', () => {
       createElement(HomeTiles, {
         today: TODAY,
         tiles: {
-          habits: { kept: 0, scheduled: 0, rate: null, active: 0, href: '/habits' },
+          habits: { kept: 0, scheduled: 0, rate: null, active: 0, href: '/review#habits' },
           money: { netWorth: null, change30: null, href: '/money' },
           goals: { open: 0, href: '/goals' },
           journal: { thisWeek: 0, last: null, href: '/journal?date=' + TODAY },
@@ -126,13 +126,13 @@ describe('the tiles', () => {
     expect(html).toContain('No habits yet');
     expect(html).toContain('Open goals');
     expect(html).toContain('No journal entry yet');
-    for (const href of ['/habits', '/money', '/goals', '/journal?date=' + TODAY]) expect(html).toContain('href="' + href + '"');
+    for (const href of ['/review#habits', '/money', '/goals', '/journal?date=' + TODAY]) expect(html).toContain('href="' + href + '"');
     expect(html).not.toContain('<button');
   });
 
   it('shows the kept rate, net worth with its change, and the last entry when none is this week', () => {
     const html = tiles({
-      habits: { kept: 4, scheduled: 5, rate: 0.8, active: 2, href: '/habits' },
+      habits: { kept: 4, scheduled: 5, rate: 0.8, active: 2, href: '/review#habits' },
       money: { netWorth: 1_234_500, change30: 20_000, href: '/money' },
       journal: { thisWeek: 0, last: '2026-11-02', href: '/journal?date=' + TODAY },
     });
@@ -145,7 +145,7 @@ describe('the tiles', () => {
   });
 
   it('shows a dash, not 0%, while no habit was due yet this week', () => {
-    expect(tiles({ habits: { kept: 0, scheduled: 0, rate: null, active: 2, href: '/habits' } })).toContain('—');
+    expect(tiles({ habits: { kept: 0, scheduled: 0, rate: null, active: 2, href: '/review#habits' } })).toContain('—');
   });
 });
 
@@ -167,7 +167,7 @@ describe('the net worth line under the tiles (ADR 0048)', () => {
         today: TODAY,
         worth,
         tiles: {
-          habits: { kept: 0, scheduled: 0, rate: null, active: 0, href: '/habits' },
+          habits: { kept: 0, scheduled: 0, rate: null, active: 0, href: '/review#habits' },
           money: { netWorth: 650_000, change30: null, href: '/money' },
           goals: { open: 0, href: '/goals' },
           journal: { thisWeek: 0, last: null, href: '/journal?date=' + TODAY },

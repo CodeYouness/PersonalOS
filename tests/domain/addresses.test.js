@@ -171,7 +171,7 @@ describe('addresses: one implementation of where a record opens', () => {
   });
 
   it('addresses the Habits screen, which selects nothing', () => {
-    expect(habitsAddress()).toBe('/habits');
+    expect(habitsAddress()).toBe('/review#habits');
   });
 
   it('is what the plain-module builders delegate to (the JSX ones cannot load under Vitest)', () => {

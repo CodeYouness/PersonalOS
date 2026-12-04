@@ -9,7 +9,7 @@ import { TIME_AREA_KEYS, timeAreaLabel } from '@/lib/domain/day-time.js';
 import { countedFromArea, currentPeriod, isActiveOn } from '@/lib/domain/derive/habits.js';
 
 /**
- * The Habits screen's management card, ported from design/mockup.html's
+ * Review's habits (ADR 0076; once the Habits screen's) management card, ported from design/mockup.html's
  * `#card-habits-manage`: add, rename, retarget, choose the days, archive,
  * restore and reorder.
  *

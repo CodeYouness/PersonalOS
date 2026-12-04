@@ -272,7 +272,7 @@ describe('worthNoting', () => {
       // This week 3 of 3 (100%). Baseline 24/28 = 86% (14 points off), 23/28 = 82% (18).
       expect(notes(keptInputs(24, [true, true, true]), { keptPoints: 15, keptMinDays: 3 })).toEqual([]);
       expect(notes(keptInputs(23, [true, true, true]), { keptPoints: 18, keptMinDays: 3 })[0]).toMatchObject({
-        kind: 'kept', week: { kept: 3, scheduled: 3 }, baseline: { kept: 23, scheduled: 28 }, href: '/habits',
+        kind: 'kept', week: { kept: 3, scheduled: 3 }, baseline: { kept: 23, scheduled: 28 }, href: '/review#habits',
       });
       expect(notes(keptInputs(23, [true, true, true]), { keptPoints: 19, keptMinDays: 3 })).toEqual([]);
     });
@@ -340,7 +340,7 @@ describe('homeTiles', () => {
   it('says unknown, not zero, with no balance, no habits, no goals and no journal', () => {
     const tiles = homeTiles(base);
     expect(tiles.money).toEqual({ netWorth: null, change30: null, href: '/money' });
-    expect(tiles.habits).toMatchObject({ active: 0, rate: null, href: '/habits' });
+    expect(tiles.habits).toMatchObject({ active: 0, rate: null, href: '/review#habits' });
     expect(tiles.goals).toEqual({ open: 0, href: '/goals' });
     expect(tiles.journal).toEqual({ thisWeek: 0, last: null, href: '/journal?date=' + TODAY });
   });
