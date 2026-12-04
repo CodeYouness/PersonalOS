@@ -42,7 +42,7 @@ describe('FinanceManage', () => {
   it('links to the run log, which is a page of its own and not a fold', () => {
     const html = render();
 
-    expect(html).toMatch(/<a [^>]*href="\/manage\/runs"[^>]*>Run log<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/jarvis"[^>]*>Run log<\/a>/);
     expect(html.match(/<details /g)).toHaveLength(3);
   });
 

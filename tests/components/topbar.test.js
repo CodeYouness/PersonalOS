@@ -42,7 +42,7 @@ describe('Topbar', () => {
     const items = [...html.matchAll(/class="nav-item[^"]*"[^>]*>([^<]+)</g)].map((match) => match[1]);
 
     expect(items).toEqual(['Journal', 'Review', 'Money', 'Jarvis', 'Goals', 'Nutrition &amp; Health']);
-    expect(html).toContain('<button class="nav-item" disabled="" title="Not built yet">Jarvis</button>');
+    expect(html).toContain('<a class="nav-item" href="/jarvis">Jarvis</a>');
     expect(html).toContain('<a class="nav-item is-secondary starts-group" href="/goals">Goals</a>');
     expect(html).toContain('<a class="nav-item is-secondary" href="/nutrition">Nutrition &amp; Health</a>');
   });
