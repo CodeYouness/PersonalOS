@@ -122,10 +122,10 @@ describe('finance figures: shape', () => {
   it('opens a month figure on that month and a net worth figure on Finances', async () => {
     const { items } = await build();
 
-    expect(item(items, 'figure:spending:2026-01')?.opens).toBe('/finances?month=2026-01');
-    expect(item(items, 'figure:category:2026-01:cat_groceries')?.opens).toBe('/finances?month=2026-01');
-    expect(item(items, 'figure:net-worth:now')?.opens).toBe('/finances');
-    expect(item(items, 'figure:net-worth:2026-01')?.opens).toBe('/finances');
+    expect(item(items, 'figure:spending:2026-01')?.opens).toBe('/money?month=2026-01');
+    expect(item(items, 'figure:category:2026-01:cat_groceries')?.opens).toBe('/money?month=2026-01');
+    expect(item(items, 'figure:net-worth:now')?.opens).toBe('/money');
+    expect(item(items, 'figure:net-worth:2026-01')?.opens).toBe('/money');
   });
 
   it('is deterministic for a data set and a date', async () => {
@@ -472,7 +472,7 @@ describe('finance figures: the calendar year to date', () => {
     expect(item(items, 'figure:savings-rate:2026-ytd')?.content).toContain('69%');
     expect(item(items, 'figure:income:2026-ytd')?.label).toBe('Income, 2026 to date');
     expect(item(items, 'figure:income:2026-ytd')?.content).toContain('January 2026 to September 2026');
-    expect(item(items, 'figure:income:2026-ytd')?.opens).toBe('/finances?month=2026-09&period=year');
+    expect(item(items, 'figure:income:2026-ytd')?.opens).toBe('/money?month=2026-09&period=year');
   });
 
   it('starts the year at "tracked since", as the card\'s year does', async () => {
@@ -541,13 +541,13 @@ describe('finance figures: tags', () => {
     expect(one?.content).toContain('Spending tagged "lisbon trip" in September 2026: 100.00 EUR, over 2 movements');
     expect(one?.content).toMatch(/several tags counts under each/);
     expect(one?.content).not.toContain('All time');
-    expect(one?.opens).toBe('/finances?month=2026-09&tag=lisbon+trip');
+    expect(one?.opens).toBe('/money?month=2026-09&tag=lisbon+trip');
 
     // All time is said once, on the year's figure: today's month is in it.
     const year = items.find((each) => each.id.startsWith('figure:tag:2026-ytd:') && each.label.includes('lisbon trip'));
     expect(year?.content).toContain('Spending tagged "lisbon trip" in 2026 to date: 500.00 EUR, over 3 movements');
     expect(year?.content).toContain('All time: 500.00 EUR spent, over 3 movements, from 30 Aug 2026 to 3 Sep 2026.');
-    expect(year?.opens).toBe('/finances?month=2026-09&period=year&tag=lisbon+trip');
+    expect(year?.opens).toBe('/money?month=2026-09&period=year&tag=lisbon+trip');
     expect(items.filter((each) => each.id.startsWith('figure:tag:2026-09:')).length).toBe(2);
   });
 
@@ -570,7 +570,7 @@ describe('finance figures: investments (ADR 0051)', () => {
 
     const now = item(items, 'figure:investments:now');
     expect(now?.label).toBe('Investments now');
-    expect(now?.opens).toBe('/finances');
+    expect(now?.opens).toBe('/money');
     expect(isCitationId('figure:investments:now')).toBe(true);
     // The seed's World ETF: 25 units for 1,001 + 1,046 + 542; at January's 108.20.
     expect(totals).toMatchObject({ cost: 258900, value: 270500, gain: 11600 });

@@ -882,8 +882,8 @@ describe('POST /api/questions with a model: where a citation opens', () => {
     expect(citations.task_seed_1.opens).toBe('/?task=task_seed_1');
     expect(citations.goal_seed_1.opens).toBe('/goals?goal=goal_seed_1');
     expect(citations.journal_seed_1.opens).toBe('/journal?date=2026-01-04');
-    expect(citations.transaction_seed_4.opens).toBe('/finances?month=2026-01&transaction=transaction_seed_4');
-    expect(citations.account_seed_current.opens).toBe('/finances?account=account_seed_current');
+    expect(citations.transaction_seed_4.opens).toBe('/money?month=2026-01&transaction=transaction_seed_4');
+    expect(citations.account_seed_current.opens).toBe('/money?account=account_seed_current');
     for (const citation of Object.values(citations)) expect(citation).not.toHaveProperty('content');
   });
 
@@ -921,7 +921,7 @@ describe('POST /api/questions with a model: where a citation opens', () => {
 
     expect(citations.task_seed_3.opens).toBe('/?task=task_seed_3');
     expect(citations.goal_seed_1.opens).toBe('/goals?goal=goal_seed_1');
-    expect(citations.account_seed_savings.opens).toBe('/finances?account=account_seed_savings');
+    expect(citations.account_seed_savings.opens).toBe('/money?account=account_seed_savings');
   });
 
   it("opens a meal on its day only while that day is inside the Health card's window", async () => {
@@ -993,7 +993,7 @@ describe('POST /api/questions with a model: where a citation opens', () => {
 
     for (const entry of context.items) expect(Object.keys(entry).sort()).toEqual(['content', 'id', 'label', 'labels', 'type']);
     const sent = JSON.stringify(blocks);
-    for (const address of ['?task=', '/goals', '/journal', '/finances', '/nutrition', 'opens', 'href']) {
+    for (const address of ['?task=', '/goals', '/journal', '/money', '/nutrition', 'opens', 'href']) {
       expect(sent).not.toContain(address);
     }
   });
@@ -1153,10 +1153,10 @@ describe('POST /api/questions with a model: computed figures', () => {
       type: 'figure',
       label: 'Spending, January 2026',
       labels: [],
-      opens: '/finances?month=2026-01',
+      opens: '/money?month=2026-01',
     });
     expect(body.statements[0].citations[1].id).toBe('transaction_seed_4');
-    expect(body.statements[1].citations[0]).toMatchObject({ type: 'figure', opens: '/finances' });
+    expect(body.statements[1].citations[0]).toMatchObject({ type: 'figure', opens: '/money' });
     expect(body.statements[2].citations[0]).toMatchObject({ type: 'figure', opens: '/goals?goal=goal_seed_2' });
   });
 
@@ -1170,9 +1170,9 @@ describe('POST /api/questions with a model: computed figures', () => {
       'figure:calories:today',
     ]);
 
-    expect(citations['figure:net-worth:change-30d'].opens).toBe('/finances');
-    expect(citations['figure:income:2026-09'].opens).toBe('/finances?month=2026-09');
-    expect(citations['figure:habit-streak:now'].opens).toBe('/habits');
+    expect(citations['figure:net-worth:change-30d'].opens).toBe('/money');
+    expect(citations['figure:income:2026-09'].opens).toBe('/money?month=2026-09');
+    expect(citations['figure:habit-streak:now'].opens).toBe('/review#habits');
     expect(citations['figure:calories:today'].opens).toBe('/nutrition');
     for (const citation of Object.values(citations)) expect(citation).not.toHaveProperty('content');
   });
@@ -1240,7 +1240,7 @@ describe('POST /api/questions with a model: computed figures', () => {
       type: 'figure',
       label: 'Spending, January 2026',
       labels: [],
-      opens: '/finances?month=2026-01',
+      opens: '/money?month=2026-01',
     });
   });
 

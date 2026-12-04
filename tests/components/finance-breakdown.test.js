@@ -185,7 +185,7 @@ describe('FinanceBreakdown', () => {
 
     it('marks only a stale account with the day its value is from, after its name', () => {
       expect(html).toContain(
-        'title="Pension fund with a name long enough to be cut" href="/finances?account=account_pension&amp;month=2026-01">Pension fund with a name long enough to be cut</a><span class="caption finance-stale">since 5 Mar</span>'
+        'title="Pension fund with a name long enough to be cut" href="/money?account=account_pension&amp;month=2026-01">Pension fund with a name long enough to be cut</a><span class="caption finance-stale">since 5 Mar</span>'
       );
       expect(html.match(/finance-stale/g)).toHaveLength(2); // the pension, and the folded old card
       expect(html).toContain('>Current</a></span></td>');
@@ -223,7 +223,7 @@ describe('FinanceBreakdown', () => {
       const html = render({ place: { month: '2026-01', account: 'account_old' } });
 
       expect(html).not.toContain('more account');
-      expect(html).toContain('aria-current="true" href="/finances?account=account_old&amp;month=2026-01">Old card<');
+      expect(html).toContain('aria-current="true" href="/money?account=account_old&amp;month=2026-01">Old card<');
     });
   });
 });

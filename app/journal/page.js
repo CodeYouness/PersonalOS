@@ -1,9 +1,12 @@
 import JournalDayNav from '@/components/JournalDayNav.js';
+import JournalDays from '@/components/JournalDays.js';
 import JournalEntry from '@/components/JournalEntry.js';
 import JournalWrite from '@/components/JournalWrite.js';
 import { dayHeading, dayLabel } from '@/components/format.js';
 import { formatTimeInZone, isDayKey, shiftDayKey, today } from '@/lib/domain/dates.js';
-import { getJournalDay } from '@/lib/store.js';
+import { journalDays } from '@/lib/domain/derive/journal.js';
+import { getJournalDay, getJournalEntries } from '@/lib/store.js';
+import { limits } from '@/personalos.config.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +15,10 @@ export const dynamic = 'force-dynamic';
  * `#screen-journal`: one day at a time, the write box above the day's
  * entries, oldest first, each with what was remembered from it (#160). No
  * Home card (spec #158).
+ *
+ * Beside it, the days written lately (ADR 0078): every day of the last
+ * `limits.journalRecentDays` with an entry, a link each, so a day can be
+ * found again to reread.
  *
  * `?date=YYYY-MM-DD` selects the day; a malformed one, or one after today,
  * opens today instead. "Today" is today in USER_TIMEZONE (rule 4), and each
@@ -25,7 +32,10 @@ export default async function JournalScreen({ searchParams }) {
   const { date } = await searchParams;
   const todayKey = today();
   const dayKey = isDayKey(date) && /** @type {string} */ (date) <= todayKey ? /** @type {string} */ (date) : todayKey;
-  const entries = await getJournalDay(dayKey);
+  const [entries, recent] = await Promise.all([
+    getJournalDay(dayKey),
+    getJournalEntries(shiftDayKey(todayKey, -(limits.journalRecentDays - 1)), todayKey),
+  ]);
 
   return (
     <section id="screen-journal" className="screen is-active">
@@ -62,6 +72,7 @@ export default async function JournalScreen({ searchParams }) {
             )}
           </div>
         </article>
+        <JournalDays days={journalDays(recent)} dayKey={dayKey} windowDays={limits.journalRecentDays} />
       </div>
     </section>
   );

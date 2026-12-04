@@ -10,7 +10,7 @@ import { HABIT_SKIP_REASON_KEYS } from '@/lib/domain/habit-skip.js';
 import { HABIT_SKIP_REASONS } from '@/personalos.config.js';
 
 /**
- * The Habits screen's history card, ported from design/mockup.html's
+ * Review's habits (ADR 0076; once the Habits screen's) history card, ported from design/mockup.html's
  * `#card-habits-history` -- its heatmap, not its Week/Month/YTD table, which
  * needs a period selector this product does not have (docs/spec.md).
  *
