@@ -2,7 +2,7 @@ import CrmBoard, { crmHref } from '@/components/CrmBoard.js';
 import CrmDetail, { CrmDetailEmpty } from '@/components/CrmDetail.js';
 import { provenanceLabel } from '@/components/format.js';
 import { toDayKey, today } from '@/lib/domain/dates.js';
-import { boardColumns, personGroups, ticketAge } from '@/lib/domain/derive/tasks.js';
+import { boardColumns, personGroups, promisedDay, ticketAge } from '@/lib/domain/derive/tasks.js';
 import { getPeople, getPersonForTask, getProducingCapture, getTask, getTasks } from '@/lib/store.js';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +40,7 @@ export default async function CrmScreen({ searchParams }) {
         task,
         person: await getPersonForTask(task.id),
         age: ticketAge(task, todayKey, toDayKey),
+        promised: promisedDay(task, todayKey),
       }))
   );
   /** @type {Map<string, BoardTicket>} */
@@ -77,6 +78,7 @@ export default async function CrmScreen({ searchParams }) {
           <CrmDetail
             key={selected.id}
             task={selected}
+            promised={promisedDay(selected, todayKey)}
             person={await getPersonForTask(selected.id)}
             people={await getPeople()}
             provenance={await provenanceFor(selected, todayKey)}

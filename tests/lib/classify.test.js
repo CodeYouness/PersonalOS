@@ -167,6 +167,16 @@ describe('classifyWithRules -- appointment (Italian only, explicit date + time)'
     expect(result.destination).toBe('task');
   });
 
+  it('keeps the day a task is said for, when that day is ahead', () => {
+    expect(classifyModule.classifyWithRules('domani fare le foto', '2026-09-24')).toEqual({
+      destination: 'task',
+      route: 'rules',
+      fields: { title: 'domani fare le foto', date: '2026-09-25' },
+    });
+    // Said for today: that is what a task is filed for anyway.
+    expect(classifyModule.classifyWithRules('oggi fare le foto', '2026-09-24').fields).toEqual({ title: 'oggi fare le foto' });
+  });
+
   it('is unaffected when neither is stated', () => {
     const result = classifyModule.classifyWithRules('Reply about the workshop dates');
 
@@ -224,6 +234,23 @@ describe('classify (model path)', () => {
     const result = await classify('reply to tom about the workshop dates whenever you get a chance');
 
     expect(result).toEqual({ destination: 'task', route: 'model', fields: { title: 'Reply to Tom' } });
+  });
+
+  it('keeps the day the model read for a task, only when it is a day ahead', async () => {
+    process.env.ANTHROPIC_API_KEY = 'test-key';
+    const { classify } = await import('@/lib/classify.js');
+    /** @param {unknown} date */
+    const fieldsFor = async (date) => {
+      mockCreate.mockResolvedValueOnce({ content: [{ type: 'tool_use', input: { destination: 'task', title: 'Photos', date } }] });
+      return (await classify('domani fare le foto', undefined, '2026-09-24')).fields;
+    };
+
+    expect(await fieldsFor('2026-09-25')).toEqual({ title: 'Photos', date: '2026-09-25' });
+    // Today, a day gone, a day more than a year off, or not a day: no day is kept.
+    expect(await fieldsFor('2026-09-24')).toEqual({ title: 'Photos' });
+    expect(await fieldsFor('2026-09-20')).toEqual({ title: 'Photos' });
+    expect(await fieldsFor('2028-01-01')).toEqual({ title: 'Photos' });
+    expect(await fieldsFor('tomorrow')).toEqual({ title: 'Photos' });
   });
 
   it('extracts a goal name from the model the same way it extracts a task title', async () => {

@@ -493,6 +493,14 @@ snap it straight back, and choosing `today` again for an overdue task
 recommits it: "yes, today, really". Only `today` can go overdue: a `week`
 task never promised a day.
 
+**A `today` task may be promised for a day ahead** (ADR 0073): a capture
+that names one -- "tomorrow", "on Saturday" -- files the task with
+`bandSetOn` set to that day. `promisedDay(task, today)` is that day while it
+is still ahead. Until then the task is not due today and not late, and waits
+in the week column (within six days) or in later; on its day it is a `today`
+task like any other, and after it, overdue. Still not a due date: choosing a
+band clears it, and there is nothing to reschedule.
+
 **Tags are yours**, free-form and never a closed vocabulary: stored trimmed,
 lowercased and each once, so "Billing" and "billing " are one tag.
 
