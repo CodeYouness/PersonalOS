@@ -1745,6 +1745,19 @@ a.cite { text-decoration: none; }
 .journal-day { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-xxs); }
 .journal-day .subhead { min-width: 160px; text-align: center; }
 .journal-day .input { width: auto; }
+/* Written lately (ADR 0078): a day per row, its first words under it. */
+.journal-days { display: flex; flex-direction: column; }
+.journal-days li + li { border-top: 1px solid var(--hairline); }
+.journal-days-row {
+  display: flex; flex-direction: column; gap: 2px; min-height: var(--control-h);
+  padding: var(--s-xs) var(--s-xs); color: var(--ink); text-decoration: none; border-radius: var(--r-xs);
+  transition: background-color var(--m-out) var(--ease);
+}
+.journal-days-row:hover { background: var(--surface-2); transition-duration: var(--m-in); }
+.journal-days-row.is-selected { background: var(--surface-3); }
+.journal-days-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-xs); }
+.journal-days-date { font-size: 15px; font-weight: var(--w-label); }
+.journal-days-opening { font-size: 13px; color: var(--ink-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .journal-write { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-xs); }
 .journal-write textarea.input { min-height: 104px; }
 .journal-entry .log-text { font-size: 16px; white-space: pre-wrap; }

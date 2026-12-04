@@ -194,6 +194,11 @@ Each correction is its own event — `capture.undone`, `capture.refiled`,
 
 ## Journal Entry
 
+Read on the Journal one day at a time; beside it, **Written lately**
+(`journalDays`, ADR 0078) lists the days of the last
+`limits.journalRecentDays` with an entry, newest first, each with how many
+and the first words of its earliest entry. Derived, never stored.
+
 **Is** what you wrote, in your own words.
 
 **Is not** structured, and not summarised. Several entries may share a day — a
