@@ -252,7 +252,6 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
   .btn-primary:hover:not(:disabled),
   .btn-ghost:hover:not(:disabled),
   .btn-danger:hover:not(:disabled) { transform: translateY(-1px); transition-duration: var(--m-in); }
-  .ticket:hover,
   .home-tile:hover { transform: translateY(-2px); }
 }
 .btn-primary:active:not(:disabled),
@@ -260,7 +259,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .btn-danger:active:not(:disabled) { transform: translateY(1px) scale(.985); transition-duration: var(--m-press); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
-  .btn-primary, .btn-ghost, .btn-danger, .ticket, .home-tile { transform: none !important; transition-property: background-color, border-color, color !important; }
+  .btn-primary, .btn-ghost, .btn-danger, .home-tile { transform: none !important; transition-property: background-color, border-color, color !important; }
   #capture-log { transition: none; }
 }
 
@@ -354,7 +353,6 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 /* The summary strip takes the height it needs; the manage and history cards
    share what is left. */
 #screen-habits .screen-grid { grid-template-rows: auto minmax(0, 1fr); }
-#screen-crm .screen-grid { grid-template-rows: minmax(0, 1fr); }
 #screen-nutrition .screen-grid { grid-template-rows: minmax(0, 1fr); }
 #screen-goals .screen-grid { grid-template-rows: minmax(0, 1fr); }
 #screen-finances .screen-grid { grid-template-rows: minmax(0, 1fr); }
@@ -636,6 +634,30 @@ a.home-row:hover, button.home-row:hover { background: var(--surface-2); transiti
 @media (max-width: 480px) {
   .home-row-lead { width: 76px; }
 }
+/* Commitments (ADR 0074): a fold per group, its name and count the summary;
+   a row names who the task is owed to after its title. */
+.home-fold > .home-rows { margin-top: var(--s-xxs); }
+.home-fold > summary {
+  display: flex; align-items: center; gap: var(--s-xs);
+  min-height: var(--control-h); cursor: pointer; list-style: none;
+  font-size: 15px; font-weight: var(--w-label); color: var(--ink-subtle);
+}
+.home-fold > summary::-webkit-details-marker { display: none; }
+.home-fold > summary::before { content: '▸'; width: 12px; }
+.home-fold[open] > summary::before { content: '▾'; }
+.home-fold > summary:hover { color: var(--ink); }
+.home-fold-name.is-overdue { color: var(--danger); }
+.home-fold-count { font-family: var(--font-mono); font-size: 13px; }
+.home-row-meta { flex: none; max-width: 40%; font-size: 13px; color: var(--ink-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-row.is-selected { background: var(--surface-3); }
+
+/* The task panel (ADR 0074): a drawer over Today, as the capture log is. */
+.task-drawer {
+  position: fixed; top: var(--topbar-h); right: 0; bottom: 0; z-index: 55;
+  width: 420px; max-width: 100vw; margin: 0; border-radius: 0;
+  border-left: 1px solid var(--hairline-strong); box-shadow: var(--shadow-drawer);
+  overflow: auto; padding-bottom: var(--capture-h);
+}
 
 /* ==========================================================================
    HABITS SCREEN — card-habits-summary
@@ -780,55 +802,11 @@ button.heat-cell:disabled { opacity: 0.45; }
 .heat-pop .heat-reasons button:hover { background: var(--surface-3); color: var(--ink); }
 .heat-pop .heat-reasons button[aria-pressed="true"] { border-color: var(--ink); background: var(--surface-4); color: var(--ink); }
 
-/* ==========================================================================
-   CRM SCREEN — card-crm-board
-   Ported from the mockup's CRM section. The mockup's `cursor: grab` is gone:
-   there is no drag (docs/spec.md), and a grab cursor would promise one.
-   ========================================================================== */
-#card-crm-board .card-body { overflow: hidden; }
-.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-sm); height: 100%; min-height: 0; }
-.board > div { display: flex; flex-direction: column; min-height: 0; }
-.col-head {
-  display: flex; align-items: center; gap: var(--s-xs);
-  padding-bottom: var(--s-xs); margin-bottom: var(--s-xs);
-  border-bottom: 1px solid var(--hairline); flex: none;
-}
-.col-head .name { font-size: 13px; font-weight: var(--w-label); }
-.col-head .count { margin-left: auto; font-family: var(--font-mono); font-size: 13px; color: var(--ink-subtle); }
-.col-overdue .name { color: var(--danger); }
-.col-today   .name { color: var(--warning); }
-.col-week    .name, .col-later .name { color: var(--ink-subtle); }
-/* 2px at the top so a hovered ticket's lift is not clipped by the scroll. */
-.col-scroll { flex: 1; min-height: 0; overflow: auto; padding-top: 2px; }
-.ticket {
-  display: block; color: inherit; text-decoration: none; /* each ticket is a link to ?task=<id> */
-  background: var(--surface-2); border: 1px solid var(--hairline);
-  border-radius: var(--r-sm); padding: var(--s-sm);
-  margin-bottom: var(--s-xs);
-  transition: transform 120ms var(--ease), border-color 120ms var(--ease), background-color 120ms var(--ease);
-}
-.ticket:hover { border-color: var(--hairline-tertiary); background: var(--surface-3); transition-duration: 180ms; }
-.ticket.is-selected { border-color: var(--primary); }
-.ticket-title { font-size: 16px; line-height: 1.4; }
-.ticket-meta { display: flex; align-items: center; gap: var(--s-xs); margin-top: var(--s-xs); flex-wrap: wrap; }
-.avatar {
-  width: 24px; height: 24px; border-radius: var(--r-full); flex: none;
-  background: var(--surface-4); border: 1px solid var(--hairline-strong);
-  display: inline-flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: var(--w-label); color: var(--ink); letter-spacing: 0;
-}
+/* A tag on a task or a goal. */
 .badge-tag { background: var(--surface-1); color: var(--ink-subtle); font-weight: var(--w-body); }
-.ticket-age { font-family: var(--font-mono); font-size: 13px; color: var(--ink-subtle); margin-left: auto; }
-.view-toggle { display: flex; gap: var(--s-xs); }
-.view-toggle [aria-current='page'] { color: var(--ink); border-color: var(--ink); background: var(--surface-4); }
-/* By person (#56): one section per person, tickets flowing in a grid. */
-#card-crm-board .card-body.is-grouped { overflow: auto; }
-.person-groups { display: flex; flex-direction: column; gap: var(--s-md); }
-.person-group .col-head .name { color: var(--ink-subtle); }
-.person-tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 var(--s-sm); }
 
 /* ==========================================================================
-   CRM SCREEN — card-crm-detail
+   THE TASK PANEL — task-detail (ADR 0074; the CRM screen's card-crm-detail)
    The mockup's "+ add" tag badge is a real input here, and each tag carries
    its own remove button.
    ========================================================================== */

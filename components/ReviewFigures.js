@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { formatCount, formatDayReading, formatEuro, formatMinutes, slippedLabel, WEEKDAY_SHORT } from '@/components/format.js';
-import { crmAddress, goalsAddress } from '@/lib/domain/addresses.js';
+import { goalsAddress, taskAddress } from '@/lib/domain/addresses.js';
 import { weekdayOf } from '@/lib/domain/dates.js';
 import { TIME_AREA_KEYS } from '@/lib/domain/day-time.js';
 import { BASELINE_WEEKS } from '@/lib/domain/derive/week.js';
@@ -174,7 +174,7 @@ function TaskFigures({ tasks }) {
         {tasks.completed.map((task) => (
           <li key={task.id}>
             <span className="mark" />
-            <Link className="grow" href={crmAddress('board', task.id)}>
+            <Link className="grow" href={taskAddress(task.id)}>
               {task.title}
             </Link>
           </li>
@@ -182,7 +182,7 @@ function TaskFigures({ tasks }) {
         {tasks.overdue.map(({ task, days }) => (
           <li key={task.id}>
             <span className="mark due">→</span>
-            <Link className="grow" href={crmAddress('board', task.id)}>
+            <Link className="grow" href={taskAddress(task.id)}>
               {task.title}
             </Link>
             <span className="caption num">overdue {days}d</span>

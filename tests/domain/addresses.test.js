@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  crmAddress,
   financesAddress,
   financesInterest,
   financesParams,
@@ -14,17 +13,16 @@ import {
   journalAddress,
   habitsAddress,
   nutritionAddress,
+  taskAddress,
 } from '@/lib/domain/addresses.js';
 import { financesHref, lineName } from '@/components/finance.js';
 import { journalHref } from '@/components/journal.js';
 import { limits } from '@/personalos.config.js';
 
 describe('addresses: one implementation of where a record opens', () => {
-  it('addresses a CRM task, keeping the view', () => {
-    expect(crmAddress('board', 'task_seed_1')).toBe('/crm?task=task_seed_1');
-    expect(crmAddress('person', 'task_seed_1')).toBe('/crm?view=person&task=task_seed_1');
-    expect(crmAddress('board')).toBe('/crm');
-    expect(crmAddress('person')).toBe('/crm?view=person');
+  it('addresses a task: its panel over Today (ADR 0074), encoding the id', () => {
+    expect(taskAddress('task_seed_1')).toBe('/?task=task_seed_1');
+    expect(taskAddress('a b&c')).toBe('/?task=a%20b%26c');
   });
 
   it('addresses a goal, encoding the id', () => {

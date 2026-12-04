@@ -1,7 +1,7 @@
 import { personLabel } from '@/components/format.js';
 
 /**
- * The CRM detail panel's Person field (#55): who the task is owed to, a way
+ * The task panel's Person field (#55): who the task is owed to, a way
  * to clear it, and a search over your people that ends in "Add '<name>'"
  * when no one has exactly that name. Enter takes the first suggestion.
  *
@@ -28,7 +28,7 @@ const SUGGESTIONS = 6;
  *   onAdd: (name: string) => void,
  * }} props
  */
-export default function CrmPersonField({ current, people, query, disabled, onQuery, onChoose, onAdd }) {
+export default function TaskPersonField({ current, people, query, disabled, onQuery, onChoose, onAdd }) {
   const typed = normaliseName(query);
   const needle = typed.toLowerCase();
   const matches =
