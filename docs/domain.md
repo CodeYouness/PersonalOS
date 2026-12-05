@@ -1745,6 +1745,9 @@ its share of the month (the change from the previous month is the question
 context's alone, ADR 0057). Uncategorised money is a line of its own.
 Transfers and not-counted transactions are left out everywhere. All of it is
 derived (`monthFlows`, `yearFlows`, `savingsRate`), never stored.
+With no month in the address it **opens on the last whole month**, the one
+before today's (`openingMonth`, ADR 0081) -- today's only when nothing was
+tracked before it; the running month stays on offer.
 
 **A savings rate is shown only where a percent says something**
 (`savingsReading`, ADR 0059): the rate when there was income and, as
