@@ -1313,3 +1313,28 @@ describe('migration v29 to v30', () => {
     expect(migrate(once)).toEqual(once);
   });
 });
+
+describe('migration v30 to v31', () => {
+  /** A v30 document: no month's wellbeing was ever answered. */
+  const v30Document = () => {
+    const { wellbeing, ...migrated } = migrate(v12Document());
+    void wellbeing;
+    return { ...migrated, schemaVersion: 30 };
+  };
+
+  it('adds an empty wellbeing list (ADR 0092) and changes nothing else', () => {
+    const before = v30Document();
+    const migrated = migrate(before);
+    expect(migrated.wellbeing).toEqual([]);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    const { wellbeing, ...rest } = migrated;
+    void wellbeing;
+    expect({ ...rest, schemaVersion: 0 }).toEqual({ ...before, schemaVersion: 0 });
+  });
+
+  it('keeps answers already there, and is idempotent', () => {
+    expect(migrate({ ...v30Document(), wellbeing: [{ id: 'wellbeing_1' }] }).wellbeing).toEqual([{ id: 'wellbeing_1' }]);
+    const once = migrate(v30Document());
+    expect(migrate(once)).toEqual(once);
+  });
+});

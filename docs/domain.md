@@ -2738,6 +2738,26 @@ and each closed one that ran in the week or was closed in it or the week
 after, when the week is usually reviewed -- with Close,
 Delete, and the form to declare the next while none is open.
 
+### Wellbeing check
+
+**Is** the monthly wellbeing scale (ADR 0037, ADR 0092): the WHO-5
+Well-Being Index, five statements about the last two weeks, each answered
+from "At no time" (0) to "All of the time" (5), once a month. Its wording
+and answers are `WELLBEING_SCALE` in `personalos.config.js`, as the WHO
+publishes them: a validated scale is never reworded.
+
+**Has** `month` (YYYY-MM), `answers` (five whole numbers, 0 to 5, in the
+scale's order), and the usual `id`, `createdAt`, `updatedAt`. One per month:
+answering again corrects it. A month that has not started is refused.
+
+**The score is derived** (`lib/domain/derive/wellbeing.js`): the raw sum
+times 4, 0 to 100, as the WHO scores it. It is shown as it is, never
+coloured: a low score is not an alarm the system raises.
+
+*Where it is asked*: the Review screen, under the experiments -- the five
+statements while this month has no answers, the score and the last answered
+month's once it has, with Change.
+
 ---
 
 ## Canonical vs derived — the register
@@ -2753,6 +2773,7 @@ Delete, and the form to declare the next while none is open.
 | experiments (change, measure, from, to, closedOn, verdict, note) | whether an experiment is planned, running, due or closed; which of its days today is; the days it ran |
 | if-then commitments (when, action, droppedOn) | whether a commitment is due: its goal open and slipped |
 | insights: the weekly reading's items you kept or discarded (week, kind, text, cites, status) | the reading's figures, from `weekFigures` |
+| wellbeing checks (month, five answers) | the WHO-5 score out of 100 |
 | action records (name, params, day, origin, recordRef, before, status, error, the receipt line's text) | whether a receipt line can be undone now |
 | journal entries | the month's flows (income, spending, what is left, per category with share and change), the savings rate, fixed vs variable, what was invested (from the trades) and kept, a line's average month in a year -- transfers and not-counted transactions excluded, a paired refund in its purchase's category; whether a transaction is a transfer; what is left of a purchase after its refunds; whether a movement is interest and an account's month of it as one row |
 | memory entries | current net worth, an account's value between balances, a holding's units held and value, its cost basis, profit or loss, realised, change since the last price day and year to date, the monthly history and the 30-day and 1-year changes |
