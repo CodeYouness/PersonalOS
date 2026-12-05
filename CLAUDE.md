@@ -13,7 +13,7 @@ code doing C.
 
 ## Stack
 
-Next.js 16 (App Router) · JavaScript with JSDoc types (`checkJs`) · JSON file
+Next.js 16 (App Router) · JavaScript with JSDoc types (`checkJs`) · JSON file or SQLite
 storage on the local path · ESLint + Vitest. Node 22.
 
 ## The rules that are not up for negotiation
@@ -45,7 +45,7 @@ storage on the local path · ESLint + Vitest. Node 22.
 app/               routes and screens; may use @/
 components/        UI components shared across screens; may use @/
 lib/store.js       the data layer facade -- the only import for data
-lib/adapters/      contract, JSON implementation, schema migrations
+lib/adapters/      contract, the adapter (its document in JSON or SQLite), schema migrations
 lib/domain/        pure domain: dates, ids, refs, types
 lib/domain/derive/ every computed number, one implementation each
 lib/integrations/  contract + registry; no concrete integration yet

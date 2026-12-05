@@ -51,6 +51,9 @@ next-env.d.ts
 /data/personalos.json.*
 /data/*.local.json
 /data/serve.lock
+/data/personalos.sqlite*
+/data/moved.json
+/data/converted.json
 
 # Reference material that is not ours to redistribute.
 # The original guide by Giuseppe Castagna stays on disk, out of version control.
