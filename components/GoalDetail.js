@@ -34,9 +34,11 @@ const HORIZON_LABELS = { week: 'Week', month: 'Month', open: 'Open' };
  *
  * Mounted with `key={goal.id}`, so selecting another goal starts clean.
  *
- * @param {{ goal: Goal }} props
+ * Under the actions, `children`: the goal's if-then commitments (ADR 0090).
+ *
+ * @param {{ goal: Goal, children?: import('react').ReactNode }} props
  */
-export default function GoalDetail({ goal }) {
+export default function GoalDetail({ goal, children }) {
   const router = useRouter();
   const [draft, setDraft] = useState(() => editable(goal));
   const [saved, setSaved] = useState(() => editable(goal));
@@ -340,6 +342,7 @@ export default function GoalDetail({ goal }) {
             Delete
           </button>
         </div>
+        {children}
       </div>
     </aside>
   );

@@ -58,6 +58,7 @@ remembers whether it was `belongs_to`, `belongsTo` or `parent`.
 | `derived_from` | provenance | memory → journal · memory → capture · task or transaction → the journal entry a check-in's open answer wrote |
 | `funds` | money aimed at something | transaction → goal |
 | `refund_of` | a refund → the purchase it gives money back for | transaction (money in) → transaction (money out), checked by the store (Refund, ADR 0055) |
+| `protects` | an if-then commitment → the goal it is a plan for | commitment → goal, made with the commitment and only then (Commitment, ADR 0090) |
 
 Links are a **set**: the same two things related the same way twice is one
 fact. Deleting an entity deletes its links, because an edge pointing at
@@ -2657,8 +2658,25 @@ plan never shown again does nothing.
 **Is not** a task: nothing completes it.
 
 Not the Commitments section on Today (ADR 0074): that lists open tasks,
-in the sense the Task entry uses the word. If this term is built, it takes
-a name of its own on screen, so the two never share one.
+in the sense the Task entry uses the word. On screen it is called an
+**if–then**, so the two never share one (ADR 0090).
+
+**Has** `when` (the "if"), `action` (the "then"), `droppedOn`, and the usual
+`id`, `createdAt`, `updatedAt`. The goal it protects is a `protects` link
+(rule 5), made in the same write as the commitment and never by hand; the
+goal must exist and be open. Deleting the goal deletes its commitments.
+
+**It comes back** when its goal slips -- in a period past the one its
+horizon set (`slippedPeriod`), or past its target date -- while the goal is
+open and the commitment not dropped (`commitmentsDue` in
+`lib/domain/derive/commitments.js`, derived, never stored). Home's "Worth
+noting" says it after the lever: "Ship the course slipped (2nd week). You
+said: if …, then …", linking to the goal.
+
+**Dropped** when it no longer holds: `droppedOn` is set once, it stays
+listed on its goal, faded, and never comes back; it is no longer corrected.
+Made, listed, dropped and deleted in the Goals panel, under the goal's
+fields.
 
 ### Experiment
 
@@ -2711,6 +2729,7 @@ Delete, and the form to declare the next while none is open.
 | goals, including horizonSetOn | goal progress when metric-backed, slipped and its period, a passed target date |
 | reviews (answers, lever, completedAt) | a review's week figures: habits, intake, spending, what was closed |
 | experiments (change, measure, from, to, closedOn, verdict, note) | whether an experiment is planned, running, due or closed; which of its days today is; the days it ran |
+| if-then commitments (when, action, droppedOn) | whether a commitment is due: its goal open and slipped |
 | action records (name, params, day, origin, recordRef, before, status, error, the receipt line's text) | whether a receipt line can be undone now |
 | journal entries | the month's flows (income, spending, what is left, per category with share and change), the savings rate, fixed vs variable, what was invested (from the trades) and kept, a line's average month in a year -- transfers and not-counted transactions excluded, a paired refund in its purchase's category; whether a transaction is a transfer; what is left of a purchase after its refunds; whether a movement is interest and an account's month of it as one row |
 | memory entries | current net worth, an account's value between balances, a holding's units held and value, its cost basis, profit or loss, realised, change since the last price day and year to date, the monthly history and the 30-day and 1-year changes |

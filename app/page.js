@@ -7,6 +7,7 @@ import { pendingProposals } from '@/lib/actions/registry.js';
 import { env } from '@/lib/config/env.js';
 import { shiftDayKey, toDayKey, weekDayKeys } from '@/lib/domain/dates.js';
 import { financeOverview, worthChart } from '@/lib/domain/derive/finance.js';
+import { commitmentsDue } from '@/lib/domain/derive/commitments.js';
 import { commitments, homeClock, homeTiles, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
 import { refundPairs } from '@/lib/domain/derive/refunds.js';
 import { promisedDay } from '@/lib/domain/derive/tasks.js';
@@ -15,6 +16,7 @@ import { BASELINE_WEEKS, weekFigures } from '@/lib/domain/derive/week.js';
 import {
   getAppointments,
   getCaptures,
+  getCommitmentsWithGoals,
   getDailyLogs,
   getFinanceInputs,
   getGoals,
@@ -70,7 +72,7 @@ export default async function Home({ searchParams }) {
   const monday = weekDayKeys(today)[0];
   const lastMonday = lastWeekFrom(today);
 
-  const [profile, dailyLogs, tasks, appointments, captures, goals, journalEntries, finance, lastReview, proposed] = await Promise.all([
+  const [profile, dailyLogs, tasks, appointments, captures, goals, journalEntries, finance, lastReview, proposed, commitmentPairs] = await Promise.all([
     getProfile(),
     // The four weeks before this one: the habits' "usual", and the week
     // before last for weekFigures.
@@ -83,6 +85,7 @@ export default async function Home({ searchParams }) {
     getFinanceInputs(),
     getReview('week', lastMonday),
     pendingProposals(),
+    getCommitmentsWithGoals(),
   ]);
   // What was read and not made on its own (ADR 0080), oldest first.
   const proposals = proposed.map((record) => ({
@@ -126,6 +129,8 @@ export default async function Home({ searchParams }) {
     lastWeek,
     spending: lastWeekFigures.spending,
     netWorth: overview.asOf === null ? null : { value: overview.netWorth, change30: overview.changes.days30 },
+    // An if-then commitment comes back when its goal slips (ADR 0090).
+    commitments: commitmentsDue(commitmentPairs, goals, today),
   });
   // Who each open task is owed to, read once: Commitments names them.
   /** @type {Map<string, import('@/lib/domain/types.js').Person | null>} */

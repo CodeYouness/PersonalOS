@@ -1261,3 +1261,29 @@ describe('migration v27 to v28', () => {
     expect(migrate(once)).toEqual(once);
   });
 });
+
+describe('migration v28 to v29', () => {
+  /** A v28 document: there is no if-then commitment yet. */
+  const v28Document = () => {
+    const { commitments, ...migrated } = migrate(v12Document());
+    void commitments;
+    return { ...migrated, schemaVersion: 28 };
+  };
+
+  it('adds an empty list of commitments (ADR 0090) and changes nothing else', () => {
+    const before = v28Document();
+    const migrated = migrate(before);
+
+    expect(migrated.commitments).toEqual([]);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    const { commitments, ...rest } = migrated;
+    void commitments;
+    expect({ ...rest, schemaVersion: 0 }).toEqual({ ...before, schemaVersion: 0 });
+  });
+
+  it('keeps commitments already there, and is idempotent', () => {
+    expect(migrate({ ...v28Document(), commitments: [{ id: 'commitment_1' }] }).commitments).toEqual([{ id: 'commitment_1' }]);
+    const once = migrate(v28Document());
+    expect(migrate(once)).toEqual(once);
+  });
+});

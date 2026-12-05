@@ -1,9 +1,11 @@
 import GoalDetail, { GoalDetailEmpty } from '@/components/GoalDetail.js';
+import GoalCommitments from '@/components/GoalCommitments.js';
 import GoalDoneGroup from '@/components/GoalDoneGroup.js';
 import GoalList from '@/components/GoalList.js';
 import { today } from '@/lib/domain/dates.js';
+import { goalSlip } from '@/lib/domain/derive/commitments.js';
 import { goalBoard } from '@/lib/domain/derive/goals.js';
-import { getGoal, getGoals } from '@/lib/store.js';
+import { getCommitmentsWithGoals, getGoal, getGoals } from '@/lib/store.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,14 +21,15 @@ export const dynamic = 'force-dynamic';
  * `?goal=<id>` selects a goal and opens the panel (#98), by id so a capture
  * landing a new goal never moves the selection. An id that no longer exists
  * selects nothing rather than failing. Done goals sit collapsed below the
- * open ones (#99).
+ * open ones (#99). Under the selected goal's fields, its if-then
+ * commitments (ADR 0090).
  *
  * @param {{ searchParams: Promise<{ goal?: string | string[] }> }} props
  */
 export default async function GoalsScreen({ searchParams }) {
   const { goal: goalParam } = await searchParams;
   const selected = typeof goalParam === 'string' ? await getGoal(goalParam) : null;
-  const goals = await getGoals();
+  const [goals, commitmentPairs] = await Promise.all([getGoals(), getCommitmentsWithGoals()]);
   const todayKey = today();
   const { done } = goalBoard(goals, todayKey);
 
@@ -42,7 +45,18 @@ export default async function GoalsScreen({ searchParams }) {
             <GoalDoneGroup goals={done} selectedId={selected?.id ?? null} />
           </div>
         </article>
-        {selected === null ? <GoalDetailEmpty /> : <GoalDetail key={selected.id} goal={selected} />}
+        {selected === null ? (
+          <GoalDetailEmpty />
+        ) : (
+          <GoalDetail key={selected.id} goal={selected}>
+            <GoalCommitments
+              goalId={selected.id}
+              goalDone={selected.done}
+              slipped={goalSlip(selected, todayKey)}
+              commitments={commitmentPairs.filter((pair) => pair.goalId === selected.id).map((pair) => pair.commitment)}
+            />
+          </GoalDetail>
+        )}
       </div>
     </section>
   );

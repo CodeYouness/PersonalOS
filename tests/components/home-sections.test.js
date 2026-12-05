@@ -97,6 +97,13 @@ describe('Worth noting', () => {
     );
     expect(noteSentence({ kind: 'spending', total: 7_000, mean: 10_000, weeks: 3, ratio: -0.3, href: '/money' })).toContain('30% less');
     expect(noteSentence({ kind: 'net-worth', change: -500_000, ratio: -0.05, href: '/money' })).toMatch(/^Net worth is down €.5,000 \(−5%\) over 30 days\.$/);
+    const ifThen = { kind: 'commitment', id: 'commitment_a', goal: 'Ship the course', when: 'I miss a session', action: 'I book Saturday', horizon: 'week', href: '/goals?goal=goal_a' };
+    expect(noteSentence(/** @type {any} */ ({ ...ifThen, slipped: 2 }))).toBe(
+      'Ship the course slipped (2nd week). You said: if I miss a session, then I book Saturday.'
+    );
+    expect(noteSentence(/** @type {any} */ ({ ...ifThen, slipped: null }))).toBe(
+      'Ship the course slipped past its target date. You said: if I miss a session, then I book Saturday.'
+    );
     expect(noteSentence({ kind: 'lever', lever: 'Pricing page first', href: '/review?week=2026-11-09' })).toBe(
       'This week’s lever: Pricing page first'
     );

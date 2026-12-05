@@ -46,6 +46,7 @@ export const ENTITY_TYPES = Object.freeze([
   'action',
   'run',
   'experiment',
+  'commitment',
 ]);
 
 /**
@@ -289,6 +290,11 @@ export const LINK_RELS = Object.freeze([
    * in) -> transaction (money out). The store checks the pair (ADR 0055).
    */
   'refund_of',
+  /**
+   * an if-then commitment and the goal it protects: commitment -> goal. Made
+   * with the commitment, in the same write (ADR 0090).
+   */
+  'protects',
 ]);
 
 /**
@@ -581,6 +587,8 @@ export const limits = Object.freeze({
   reviewLeverMaxLength: 300,
   /** The longest change an experiment declares, or what it watches -- one line each (ADR 0089). */
   experimentLineMaxLength: 200,
+  /** The longest half of an if-then commitment, its "if" or its "then" (ADR 0090). */
+  commitmentLineMaxLength: 200,
   /** The longest note a review closes an experiment with. */
   experimentNoteMaxLength: 2000,
   /** The shortest and longest stretch an experiment may declare, in days, both counted. */
