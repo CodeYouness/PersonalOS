@@ -2,29 +2,34 @@
  * The review file (ADR 0043): what categorising proposes, as a CSV you read
  * and edit in a spreadsheet, and the only thing `--apply` reads besides the
  * data. One row per proposed transfer pair, then one per group of open
- * movements -- a merchant key and a direction.
+ * movements -- a merchant key and a direction; between them, one per refund
+ * proposed with its purchase (ADR 0081).
  *
  * Columns, in order:
  *
- *   row            `transfer` or `group`
+ *   row            `transfer`, `refund` or `group`
  *   key            the merchant key (key.js); empty on a transfer row
- *   direction      `out` or `in`; empty on a transfer row
+ *   direction      `out` or `in`; empty on a transfer or refund row
  *   sample         one description, as the bank wrote it; on a transfer
- *                  row, the two, out first
+ *                  row, the two, out first; on a refund row, the refund's
+ *                  then the purchase's
  *   count          how many movements
- *   total          their signed sum; on a transfer row, the amount moved
+ *   total          their signed sum; on a transfer row, the amount moved;
+ *                  on a refund row, the amount given back
  *   from, to       the first and last day
- *   accounts       the accounts they are on; on a transfer row "A -> B"
+ *   accounts       the accounts they are on; on a transfer row "A -> B",
+ *                  on a refund row the purchase's then the refund's
  *   bank_category  the bank's own category, when it gives one
  *   proposed       what is proposed, in the decision's words
- *   source         `transfer`, `rule`, `model`, or empty for none
+ *   source         `transfer`, `refund`, `rule`, `model`, or empty for none
  *   why            one line: how the proposal was reached, or why none was
  *   decision       YOURS TO EDIT, filled with the proposal: keep it, write
  *                  another category as "Parent > Child" or "Parent", add
  *                  " (not counted)" to a category, write "not counted"
  *                  alone, or empty it to skip the row. A transfer row takes
- *                  "transfer" or nothing.
- *   ids            the movements the row lists, space-separated; do not edit
+ *                  "transfer" or nothing, a refund row "refund" or nothing.
+ *   ids            the movements the row lists, space-separated -- on a
+ *                  refund row the refund then the purchase; do not edit
  *
  * Only `row`, `key`, `direction`, `decision` and `ids` are read back; the
  * rest is for you. Saved by a spreadsheet, it must stay CSV with commas.
@@ -32,8 +37,8 @@
 
 import { formatCsv, parseCsvRecords } from '../csv.js';
 import { formatMinor } from '../statement-import/money.js';
-import { bankCategoryOf } from './key.js';
-import { TRANSFER, decisionText } from './plan.js';
+import { bankCategoryOf, merchantKey } from './key.js';
+import { REFUND, TRANSFER, decisionText } from './plan.js';
 
 export const REVIEW_HEADER = Object.freeze([
   'row', 'key', 'direction', 'sample', 'count', 'total', 'from', 'to', 'accounts', 'bank_category', 'proposed', 'source', 'why', 'decision', 'ids',
@@ -42,7 +47,7 @@ export const REVIEW_HEADER = Object.freeze([
 /**
  * @typedef {object} ReviewRow a row read back
  * @property {number} line the file's line it starts on, the header being 1
- * @property {'transfer' | 'group'} row
+ * @property {'transfer' | 'refund' | 'group'} row
  * @property {string} key
  * @property {'in' | 'out' | ''} direction
  * @property {string} decision as written
@@ -79,6 +84,27 @@ export function formatReview(plan, categories, accounts) {
         (confirmed ? "the bank's movement type says transfer" : 'amount and dates only: the movement type says nothing'),
       TRANSFER,
       out.id + ' ' + into.id,
+    ]);
+  }
+  for (const { refund, purchase, remaining, days } of plan.refunds) {
+    rows.push([
+      'refund',
+      merchantKey(refund),
+      '',
+      refund.description + ' / ' + purchase.description,
+      '2',
+      formatMinor(refund.amount),
+      purchase.date,
+      refund.date,
+      accountName(purchase.accountId) + ' -> ' + accountName(refund.accountId),
+      '',
+      REFUND,
+      'refund',
+      'same merchant; ' +
+        (remaining === refund.amount ? 'all of it back' : formatMinor(refund.amount) + ' back of ' + formatMinor(remaining) + ' not yet refunded') +
+        '; ' + (days === 0 ? 'same day' : days + ' day(s) after the purchase'),
+      REFUND,
+      refund.id + ' ' + purchase.id,
     ]);
   }
   for (const group of plan.groups) {
@@ -136,8 +162,8 @@ export function readReview(text) {
     const kind = cell(cells, 'row');
     const direction = cell(cells, 'direction');
     const ids = cell(cells, 'ids').split(/\s+/).filter((id) => id !== '');
-    if (kind !== 'transfer' && kind !== 'group') {
-      problems.push({ line, reason: 'row is "' + kind + '", neither transfer nor group' });
+    if (kind !== 'transfer' && kind !== 'refund' && kind !== 'group') {
+      problems.push({ line, reason: 'row is "' + kind + '", not transfer, refund or group' });
       continue;
     }
     if (kind === 'group' && direction !== 'in' && direction !== 'out') {

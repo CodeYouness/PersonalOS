@@ -8,7 +8,8 @@
  *
  * Proposes, writing nothing to your data: transfers between your own
  * accounts (opposite amounts on two cash accounts within the window, 2 days
- * by default), then a category learned from the movements already
+ * by default), then refunds paired with a purchase of the same merchant
+ * (ADR 0081), then a category learned from the movements already
  * categorised under the same merchant key, then -- only with --model, and
  * only when a key is set -- the model's pick for the keys still without one.
  * It writes the review file at <file.csv>, which must not exist yet, and
@@ -19,12 +20,13 @@
  *
  * Reads the reviewed file, checks every decision -- a category that does not
  * exist blocks, with its line -- and resolves each row against the data now:
- * a transfer row to its two movements, a group row to every open movement of
- * its key and direction, those imported since included. A dry run by
+ * a transfer row to its two movements, a refund row to its refund and
+ * purchase, a group row to every open movement of its key and direction,
+ * those imported since included. A dry run by
  * default: what would be filled, what was categorised since and is left
  * alone, and the totals before and after. With --write, after a backup, it
- * fills exactly that -- the category and the not-counted flag, only where
- * empty -- and a second run changes nothing and takes no backup.
+ * fills exactly that -- the refund pairs, the category and the not-counted
+ * flag, only where empty -- and a second run changes nothing and takes no backup.
  *
  * Proposing reads the data and may run beside `npm run serve`. Stop `serve`
  * (and `dev`, if running) before --write: like every data script it does not
@@ -39,13 +41,14 @@ import '../lib/config/env.js';
 import { access, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-import { getAccounts, getProfile, getTransactions } from '../lib/store.js';
+import { getAccounts, getLinks, getProfile, getTransactions } from '../lib/store.js';
 import { bankCategoryOf, maskDigits } from './categorise/key.js';
 import { proposeByModel } from './categorise/model.js';
 import {
   DEFAULT_WINDOW_DAYS,
   MAX_WINDOW_DAYS,
   NOT_COUNTED,
+  REFUND,
   TRANSFER,
   categoryPath,
   planApply,
@@ -79,9 +82,9 @@ const MAX_BLOCKING_SHOWN = 10;
  */
 export async function proposeCategories({ path, model = false, window = DEFAULT_WINDOW_DAYS, print = (line) => console.log(line) }) {
   if (await exists(path)) throw new Error(path + ' already exists: it may hold your decisions. Name another file, or delete it first');
-  const [accounts, transactions, profile] = await Promise.all([getAccounts(), getTransactions(), getProfile()]);
+  const [accounts, transactions, profile, links] = await Promise.all([getAccounts(), getTransactions(), getProfile(), getLinks({ rel: 'refund_of' })]);
   const categories = profile.financeCategories;
-  const plan = planProposals({ transactions, accounts, categories, window });
+  const plan = planProposals({ transactions, accounts, categories, window, links });
 
   /** @type {import('./categorise/model.js').ModelResult | { outcome: 'off' }} */
   let asked = { outcome: 'off' };
@@ -118,7 +121,7 @@ export async function proposeCategories({ path, model = false, window = DEFAULT_
   }
 
   await writeFile(path, formatReview(plan, categories, accounts), { flag: 'wx' });
-  const totals = totalsBeforeAfter(transactions, categories, plan.open, proposedPatches(plan));
+  const totals = totalsBeforeAfter(transactions, categories, plan.open, proposedPatches(plan), { links, pairs: plan.refunds });
   for (const line of describeProposals(plan, asked, totals, categories, accounts, path, againstDirection)) print(line);
   return { plan, model: asked, againstDirection };
 }
@@ -163,6 +166,18 @@ export function describeProposals(plan, asked, totals, categories, accounts, pat
     lines.push('    ' + transaction.date + '  ' + formatMinor(transaction.amount).padStart(12) + '  ' + accountName(transaction.accountId) + '  "' + transaction.description + '"');
   }
   if (plan.ambiguous.length > MAX_LISTED) lines.push('    and ' + (plan.ambiguous.length - MAX_LISTED) + ' more');
+
+  // Refunds.
+  lines.push(
+    '',
+    'Refunds paired with a purchase of the same merchant: ' + plan.refunds.length + ' proposed, ' +
+      plan.refunds.filter((pair) => pair.remaining === pair.refund.amount).length + ' of them giving all of it back'
+  );
+  lines.push('  two equally good purchases, none proposed: ' + plan.refundTies.length);
+  for (const transaction of plan.refundTies.slice(0, MAX_LISTED)) {
+    lines.push('    ' + transaction.date + '  ' + formatMinor(transaction.amount).padStart(12) + '  ' + accountName(transaction.accountId) + '  "' + transaction.description + '"');
+  }
+  if (plan.refundTies.length > MAX_LISTED) lines.push('    and ' + (plan.refundTies.length - MAX_LISTED) + ' more');
 
   // Groups by source.
   /** @param {import('./categorise/plan.js').Group[]} groups */
@@ -210,7 +225,7 @@ export function describeProposals(plan, asked, totals, categories, accounts, pat
     '',
     'Review written to ' + path + '.',
     'Edit its decision column: keep the proposal, write another category as "Parent > Child" or "Parent", add " (' + NOT_COUNTED + ')" to one, ' +
-      'write "' + NOT_COUNTED + '" alone, or empty it to skip the row; a transfer row takes "' + TRANSFER + '" or nothing. Then:',
+      'write "' + NOT_COUNTED + '" alone, or empty it to skip the row; a transfer row takes "' + TRANSFER + '" or nothing, a refund row "' + REFUND + '" or nothing. Then:',
     '  npm run data:categorise -- --apply ' + path + '            (a dry run)',
     '  npm run data:categorise -- --apply ' + path + ' --write'
   );
@@ -240,11 +255,12 @@ function describeTotals(lines, totals, afterLabel) {
  */
 export async function applyReview({ path, write = false, print = (line) => console.log(line) }) {
   const review = readReview(await readFile(path, 'utf8'));
-  const [transactions, profile] = await Promise.all([getTransactions(), getProfile()]);
+  const [transactions, profile, accounts, links] = await Promise.all([getTransactions(), getProfile(), getAccounts(), getLinks({ rel: 'refund_of' })]);
   const categories = profile.financeCategories;
-  const plan = planApply({ review, transactions, categories });
+  const plan = planApply({ review, transactions, categories, accounts, links });
   const patches = new Map(plan.changes.map((change) => [change.transaction.id, change.patch]));
-  const totals = totalsBeforeAfter(transactions, categories, plan.changes.map((change) => change.transaction), patches);
+  const covered = [...plan.changes.map((change) => change.transaction), ...plan.pairs.map((pair) => pair.refund)];
+  const totals = totalsBeforeAfter(transactions, categories, covered, patches, { links, pairs: plan.pairs });
 
   if (!write) {
     for (const line of describeApply(plan, totals, 'dry run: nothing was written.')) print(line);
@@ -254,7 +270,7 @@ export async function applyReview({ path, write = false, print = (line) => conso
   if (backupPath !== undefined) {
     for (const line of describeApply(plan, totals, 'written.')) print(line);
     print('');
-    print('Filled ' + written + ' movement(s).');
+    print('Filled ' + written + ' movement(s), paired ' + plan.pairs.length + ' refund(s).');
   }
   return { plan, blocking: plan.blocking, backupPath };
 }
@@ -269,17 +285,20 @@ export async function applyReview({ path, write = false, print = (line) => conso
  */
 export function describeApply(plan, totals, outcome) {
   const lines = ['Categorise, apply -- ' + outcome, ''];
-  const { transfers, groups } = plan;
+  const { transfers, refunds, groups } = plan;
   lines.push(
     'Transfer rows: ' + transfers.accepted + ' accepted, ' + transfers.rejected + ' rejected (decision emptied), ' + transfers.skipped.length + ' skipped.'
   );
   for (const skipped of transfers.skipped) lines.push('  line ' + skipped.line + ': ' + skipped.reason);
+  lines.push('Refund rows: ' + refunds.accepted + ' accepted, ' + refunds.rejected + ' rejected (decision emptied), ' + refunds.skipped.length + ' skipped.');
+  for (const skipped of refunds.skipped) lines.push('  line ' + skipped.line + ': ' + skipped.reason);
   lines.push('Group rows: ' + groups.decided + ' decided, ' + groups.skipped + ' skipped (decision empty).');
 
   const category = plan.changes.filter((change) => change.patch.categoryId !== undefined).length;
   const notCounted = plan.changes.filter((change) => change.patch.notCounted === true).length;
   lines.push(
     '',
+    'Refunds to pair: ' + plan.pairs.length + '.',
     'Movements to fill: ' + plan.changes.length + ' -- a category on ' + category + ', not counted on ' + notCounted + '.',
     '  not listed in their row -- imported since the review, or a transfer you rejected: ' + plan.newSince,
     '  listed, but categorised, made a transfer or not counted since -- left alone: ' + plan.leftAlone,
@@ -296,7 +315,7 @@ export function describeApply(plan, totals, outcome) {
   lines.push(
     '',
     plan.blocking.length > 0 ? 'The apply would be refused: ' + plan.blocking.length + ' problem(s).' :
-      plan.changes.length === 0 ? 'Nothing to change: the review is already applied.' :
+      plan.changes.length === 0 && plan.pairs.length === 0 ? 'Nothing to change: the review is already applied.' :
       'Nothing blocks the apply.'
   );
   return lines;
