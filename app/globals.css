@@ -1895,3 +1895,15 @@ a.cite { text-decoration: none; }
 .search-result-kind { font-size: 13px; font-weight: var(--w-label); color: var(--ink-subtle); }
 .search-result-text { font-size: 16px; line-height: 1.5; }
 .search-result-text mark { background: var(--surface-3); color: var(--ink); border-radius: 2px; }
+
+/* Experiments on the Review screen (ADR 0089). */
+.experiment-list { list-style: none; margin: 0; padding: 0; }
+.experiment-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-xs) var(--s-sm);
+  padding: var(--s-sm) 0; border-top: 1px solid var(--hairline); }
+.experiment-row:first-child { border-top: none; padding-top: 0; }
+.experiment-what { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 220px; }
+.experiment-change, .experiment-note { margin: 0; font-size: 16px; }
+.experiment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-xs); }
+.experiment-close, .experiment-declare { display: flex; flex-direction: column; gap: var(--s-xs); flex-basis: 100%; }
+.experiment-declare { margin-top: var(--s-md); }
+.experiment-declare .experiment-actions label { display: inline-flex; align-items: center; gap: 6px; }

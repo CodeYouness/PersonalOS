@@ -475,6 +475,10 @@ as a failed sync.
 `review.completed` is written once, when a review is first completed; its
 subject is the review (see Review).
 
+`experiment.declared` and `experiment.closed` are written once each, when an
+experiment is declared and when a review closes it; their subject is the
+experiment, and `experiment.closed` carries its verdict (see Experiment).
+
 `date` is stored alongside `at` so a timeline can be queried by day without
 every reader re-deriving it — and re-deriving it in the wrong timezone.
 
@@ -2661,7 +2665,38 @@ a name of its own on screen, so the two never share one.
 **Is** a change you declare for a fixed stretch -- "this, for two weeks" --
 so that the days inside it can be compared with the days outside. A review
 closes it. It is the only ground on which the system says a change did
-something.
+something (ADR 0089).
+
+**Has** `change` (what you do differently, one line), `measure` (what you
+will look at to tell, one line, possibly empty), `from` and `to` (its first
+and last day, both counted), `closedOn`, `verdict` and `note` (what the
+review made of it), and the usual `id`, `createdAt`, `updatedAt`.
+
+**Declared before it runs**: `from` is today or later, at most
+`limits.experimentStartWithinDays` ahead, and the stretch is
+`limits.experimentMinDays` to `limits.experimentMaxDays` days. A stretch
+named after it began could be called an experiment once it looked good.
+**One at a time**: no day is shared with another experiment -- a closed one
+by the days it ran -- because two together could not say which change did
+what. While open, the change and the measure may be corrected, the last day
+moved (never before today) and the first day moved until it starts.
+
+**Where it stands is derived** (`lib/domain/derive/experiments.js`), never
+stored: `planned` before `from`, `running` through `to`, `due` once its days
+are over and no review has closed it, `closed` once one has.
+
+**Closing** is the review's: a `verdict` from `EXPERIMENT_VERDICTS` --
+`keep`, `drop`, `unclear` -- and an optional `note`, on a day it has
+started; `closedOn` is that day, and `experiment.closed` is written once,
+with the verdict. Closed before `to`, it **ended early**: its days end on
+`closedOn`. Once closed, its change and days are history and only the
+verdict and note are corrected. One that has not started is deleted, not
+closed. **Deleting** removes it; its events stay.
+
+*Where it is shown*: the Review screen, under the week -- every open one,
+and each closed one that ran in the week or was closed in it or the week
+after, when the week is usually reviewed -- with Close,
+Delete, and the form to declare the next while none is open.
 
 ---
 
@@ -2675,6 +2710,7 @@ something.
 | people | health averages, day totals |
 | goals, including horizonSetOn | goal progress when metric-backed, slipped and its period, a passed target date |
 | reviews (answers, lever, completedAt) | a review's week figures: habits, intake, spending, what was closed |
+| experiments (change, measure, from, to, closedOn, verdict, note) | whether an experiment is planned, running, due or closed; which of its days today is; the days it ran |
 | action records (name, params, day, origin, recordRef, before, status, error, the receipt line's text) | whether a receipt line can be undone now |
 | journal entries | the month's flows (income, spending, what is left, per category with share and change), the savings rate, fixed vs variable, what was invested (from the trades) and kept, a line's average month in a year -- transfers and not-counted transactions excluded, a paired refund in its purchase's category; whether a transaction is a transfer; what is left of a purchase after its refunds; whether a movement is interest and an account's month of it as one row |
 | memory entries | current net worth, an account's value between balances, a holding's units held and value, its cost basis, profit or loss, realised, change since the last price day and year to date, the monthly history and the 30-day and 1-year changes |

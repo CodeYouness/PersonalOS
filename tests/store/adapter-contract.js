@@ -2874,6 +2874,96 @@ export function runAdapterContract(label, load) {
       });
     });
 
+    describe('experiments (ADR 0089)', () => {
+      const todayKey = () => today();
+      /** A two-week experiment starting `offset` days from today. */
+      const twoWeeks = (offset = 0, extra = {}) => ({
+        change: 'Phone out of the bedroom',
+        measure: 'Energy',
+        from: shiftDayKey(todayKey(), offset),
+        to: shiftDayKey(todayKey(), offset + 13),
+        ...extra,
+      });
+
+      it('declares one, open, with an event, and lists them by first day', async () => {
+        const later = await store.declareExperiment(twoWeeks(14));
+        const first = await store.declareExperiment(twoWeeks(0, { change: '  No coffee after noon ' }));
+
+        expect(first).toMatchObject({ change: 'No coffee after noon', measure: 'Energy', closedOn: null, verdict: null, note: '' });
+        expect(first.id.startsWith('experiment_')).toBe(true);
+        expect((await store.getExperiments()).map((e) => e.id)).toEqual([first.id, later.id]);
+        expect(await store.getExperiment(first.id)).toEqual(first);
+        expect((await store.getEvents()).some((e) => e.type === 'experiment.declared' && e.subject === first.id)).toBe(true);
+      });
+
+      it.each([
+        ['a blank change', () => ({ change: '  ' })],
+        ['an over-long change', () => ({ change: 'x'.repeat(limits.experimentLineMaxLength + 1) })],
+        ['a first day already gone', () => ({ from: shiftDayKey(today(), -1) })],
+        ['a first day too far ahead', () => ({ from: shiftDayKey(today(), limits.experimentStartWithinDays + 1), to: shiftDayKey(today(), limits.experimentStartWithinDays + 14) })],
+        ['too short a stretch', () => ({ to: shiftDayKey(today(), limits.experimentMinDays - 2) })],
+        ['too long a stretch', () => ({ to: shiftDayKey(today(), limits.experimentMaxDays) })],
+        ['a last day before the first', () => ({ to: shiftDayKey(today(), -3) })],
+        ['an unknown field', () => ({ verdict: 'keep' })],
+      ])('refuses %s and writes nothing', async (_label, extra) => {
+        await expect(store.declareExperiment(twoWeeks(0, extra()))).rejects.toThrow();
+        expect(await store.getExperiments()).toEqual([]);
+      });
+
+      it('refuses one that shares a day with another', async () => {
+        await store.declareExperiment(twoWeeks(0));
+        await expect(store.declareExperiment(twoWeeks(13))).rejects.toThrow(/one at a time/);
+        await expect(store.declareExperiment(twoWeeks(14))).resolves.toBeTruthy();
+      });
+
+      it('corrects an open one: the change, the measure, the last day; the first day only before it starts', async () => {
+        const running = await store.declareExperiment(twoWeeks(0));
+        const fixed = await store.updateExperiment(running.id, { change: 'Phone in the kitchen', measure: '', to: shiftDayKey(todayKey(), 5) });
+        expect(fixed).toMatchObject({ change: 'Phone in the kitchen', measure: '', to: shiftDayKey(todayKey(), 5) });
+        await expect(store.updateExperiment(running.id, { from: shiftDayKey(todayKey(), 1) })).rejects.toThrow(/keeps its first day/);
+        await expect(store.updateExperiment(running.id, { to: shiftDayKey(todayKey(), -1) })).rejects.toThrow();
+        await expect(store.updateExperiment(running.id, { verdict: 'keep' })).rejects.toThrow(/unknown field/);
+
+        const planned = await store.declareExperiment(twoWeeks(0, { from: shiftDayKey(todayKey(), 8), to: shiftDayKey(todayKey(), 16) }));
+        const moved = await store.updateExperiment(planned.id, { from: shiftDayKey(todayKey(), 7) });
+        expect(moved.from).toBe(shiftDayKey(todayKey(), 7));
+        await expect(store.updateExperiment(planned.id, { from: shiftDayKey(todayKey(), 5) })).rejects.toThrow(/one at a time/);
+      });
+
+      it('closes one that has started with a verdict, once, ending it early', async () => {
+        const experiment = await store.declareExperiment(twoWeeks(0));
+        const closed = await store.closeExperiment(experiment.id, { verdict: 'keep', note: 'Slept better' });
+
+        expect(closed).toMatchObject({ closedOn: todayKey(), verdict: 'keep', note: 'Slept better', to: experiment.to });
+        expect((await store.getEvents()).find((e) => e.type === 'experiment.closed' && e.subject === experiment.id)?.payload).toEqual({ verdict: 'keep' });
+        await expect(store.closeExperiment(experiment.id, { verdict: 'drop' })).rejects.toThrow(/closed on/);
+        // Ended early: its days are over, so the next one may start tomorrow.
+        await expect(store.declareExperiment(twoWeeks(1))).resolves.toBeTruthy();
+      });
+
+      it('refuses to close one that has not started, or with an unknown verdict', async () => {
+        const planned = await store.declareExperiment(twoWeeks(3));
+        await expect(store.closeExperiment(planned.id, { verdict: 'keep' })).rejects.toThrow(/delete it instead/);
+        const running = await store.declareExperiment(twoWeeks(0, { to: shiftDayKey(todayKey(), 2) }));
+        await expect(store.closeExperiment(running.id, { verdict: 'maybe' })).rejects.toThrow(/verdict/);
+        await expect(store.closeExperiment('experiment_missing', { verdict: 'keep' })).rejects.toThrow(/no experiment/);
+      });
+
+      it('keeps a closed one\'s change and days, and lets its verdict and note be corrected', async () => {
+        const experiment = await store.declareExperiment(twoWeeks(0));
+        await store.closeExperiment(experiment.id, { verdict: 'unclear' });
+        await expect(store.updateExperiment(experiment.id, { change: 'Other' })).rejects.toThrow(/unknown field/);
+        expect(await store.updateExperiment(experiment.id, { verdict: 'drop', note: 'No difference' })).toMatchObject({ verdict: 'drop', note: 'No difference' });
+      });
+
+      it('deletes one, whatever its state', async () => {
+        const experiment = await store.declareExperiment(twoWeeks(0));
+        expect(await store.deleteExperiment(experiment.id)).toBe(true);
+        expect(await store.getExperiment(experiment.id)).toBeNull();
+        expect(await store.deleteExperiment(experiment.id)).toBe(false);
+      });
+    });
+
     describe('action records (ADR 0037)', () => {
       /** A record as the registry writes it after an action ran. */
       const done = (/** @type {Record<string, unknown>} */ overrides = {}) => ({
