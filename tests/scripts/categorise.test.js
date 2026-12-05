@@ -233,7 +233,8 @@ describe('rules learned from what is already categorised', () => {
     ];
     const open = [
       fakeMovement({ account: 'card', date: '2026-02-03', amount: -260, detail: CARD_PAYMENT('COFFEE*BAR 999') }),
-      fakeMovement({ account: 'card', date: '2026-02-04', amount: 260, detail: { type: 'Rimborso', merchant: 'COFFEE*BAR 999' } }),
+      // More than any purchase of the key: no refund to propose, so it stays a group.
+      fakeMovement({ account: 'card', date: '2026-02-04', amount: 500, detail: { type: 'Rimborso', merchant: 'COFFEE*BAR 999' } }),
       fakeMovement({ account: 'bank', date: '2026-02-15', amount: -30000, description: 'Broker Uno deposit 0002' }),
     ];
     const { groups } = plan.planProposals({ transactions: [...rows, ...open], accounts, categories, window: 2 });
@@ -269,6 +270,113 @@ describe('rules learned from what is already categorised', () => {
     const [group] = plan.planProposals({ transactions: rows, accounts, categories, window: 2 }).groups;
     expect(group.proposal).toBeNull();
     expect(group.why).toMatch(/Old habits, which is archived/);
+  });
+});
+
+describe('refunds paired with their purchase (ADR 0082)', () => {
+  const accounts = [fakeAccount('card'), fakeAccount('bank'), fakeAccount('broker', 'investment')];
+  /** @param {import('@/lib/domain/types.js').Transaction[]} transactions @param {{ from: string, to: string, rel: string }[]} [links] */
+  const proposals = (transactions, links = []) => plan.planProposals({ transactions, accounts, categories: [], window: 2, links });
+  /** @param {ReturnType<typeof proposals>} result */
+  const pairsOf = (result) => result.refunds.map((pair) => [pair.refund.id, pair.purchase.id]);
+
+  it('proposes the purchase of the same merchant it gives back for, and takes the refund out of its group', () => {
+    const purchase = fakeMovement({ account: 'card', date: '2026-02-03', amount: -4197, description: 'Shoe Shop 12', categoryId: 'cat_groceries' });
+    const refund = fakeMovement({ account: 'bank', date: '2026-02-20', amount: 4197, description: 'SHOE SHOP 99' });
+    const result = proposals([purchase, refund]);
+    expect(pairsOf(result)).toEqual([[refund.id, purchase.id]]);
+    expect(result.refunds[0]).toMatchObject({ remaining: 4197, days: 17 });
+    expect(result.groups.flatMap((group) => group.movements)).toEqual([]);
+  });
+
+  it('prefers the purchase that comes back whole, then the nearest day; a tie pairs nothing and is listed', () => {
+    const bigger = fakeMovement({ account: 'card', date: '2026-02-10', amount: -5000, description: 'Shoe Shop' });
+    const whole = fakeMovement({ account: 'card', date: '2026-02-01', amount: -2000, description: 'Shoe Shop' });
+    const refund = fakeMovement({ account: 'card', date: '2026-02-12', amount: 2000, description: 'Shoe Shop' });
+    expect(pairsOf(proposals([bigger, whole, refund]))).toEqual([[refund.id, whole.id]]);
+
+    const near = fakeMovement({ account: 'card', date: '2026-03-10', amount: -3000, description: 'Book Shop' });
+    const far = fakeMovement({ account: 'card', date: '2026-03-01', amount: -3000, description: 'Book Shop' });
+    const partly = fakeMovement({ account: 'card', date: '2026-03-12', amount: 1000, description: 'Book Shop' });
+    expect(pairsOf(proposals([near, far, partly]))).toEqual([[partly.id, near.id]]);
+
+    const twin = fakeMovement({ account: 'bank', date: '2026-03-10', amount: -3000, description: 'Book Shop' });
+    const tied = proposals([near, twin, partly]);
+    expect(tied.refunds).toEqual([]);
+    expect(tied.refundTies.map((row) => row.id)).toEqual([partly.id]);
+    expect(tied.groups.flatMap((group) => group.movements.map((row) => row.id))).toContain(partly.id);
+  });
+
+  it('never gives back more than a purchase cost, counting what is paired and what it proposes', () => {
+    const purchase = fakeMovement({ account: 'card', date: '2026-02-01', amount: -3000, description: 'Shoe Shop' });
+    const paired = fakeMovement({ account: 'card', date: '2026-02-02', amount: 1000, description: 'Shoe Shop', categoryId: 'cat_groceries' });
+    const first = fakeMovement({ account: 'card', date: '2026-02-03', amount: 1500, description: 'Shoe Shop' });
+    const second = fakeMovement({ account: 'card', date: '2026-02-04', amount: 1000, description: 'Shoe Shop' });
+    const result = proposals([purchase, paired, first, second], [{ from: paired.id, to: purchase.id, rel: 'refund_of' }]);
+    expect(pairsOf(result)).toEqual([[first.id, purchase.id]]);
+  });
+
+  it('proposes nothing for another merchant, a purchase after it or past the window, a transfer, or money in off a cash account', () => {
+    const other = fakeMovement({ account: 'card', date: '2026-02-01', amount: -1000, description: 'Book Shop' });
+    const after = fakeMovement({ account: 'card', date: '2026-02-20', amount: -1000, description: 'Shoe Shop' });
+    const old = fakeMovement({ account: 'card', date: '2025-10-01', amount: -1000, description: 'Shoe Shop' });
+    const transfer = { ...fakeMovement({ account: 'card', date: '2026-02-02', amount: -1000, description: 'Shoe Shop' }), counterAccountId: 'bank' };
+    const refund = fakeMovement({ account: 'card', date: '2026-02-10', amount: 1000, description: 'Shoe Shop' });
+    const onBroker = fakeMovement({ account: 'broker', date: '2026-02-21', amount: 1000, description: 'Shoe Shop' });
+    expect(proposals([other, after, old, transfer, refund, onBroker]).refunds).toEqual([]);
+  });
+
+  it('leaves a refund already paired out of every group: it is not waiting for a category', () => {
+    const purchase = fakeMovement({ account: 'card', date: '2026-02-01', amount: -1000, description: 'Shoe Shop' });
+    const refund = fakeMovement({ account: 'card', date: '2026-02-02', amount: 1000, description: 'Shoe Shop' });
+    const result = proposals([purchase, refund], [{ from: refund.id, to: purchase.id, rel: 'refund_of' }]);
+    expect(result.refunds).toEqual([]);
+    expect(result.open.map((row) => row.id)).toEqual([purchase.id]);
+  });
+
+  it('writes a refund row, pairs it on --write, and counts the refund through its purchase', async () => {
+    await book.move({ account: 'Conto', date: '2026-01-10', amount: -1800, description: 'Shoe Shop', categoryId: 'cat_groceries' });
+    const purchase = await book.move({ account: 'Carta', date: '2026-02-03', amount: -4000, description: 'Shoe Shop 12' });
+    const refund = await book.move({ account: 'Conto', date: '2026-02-20', amount: 4000, description: 'SHOE SHOP 99' });
+
+    const { csv, read, at, report } = await propose();
+    expect(csv.split('\r\n')[1]).toBe(
+      'refund,shoe shop,,SHOE SHOP 99 / Shoe Shop 12,2,40.00,2026-02-03,2026-02-20,Carta -> Conto,,refund,refund,' +
+        'same merchant; all of it back; 17 day(s) after the purchase,refund,' + refund.id + ' ' + purchase.id
+    );
+    expect(read.rows[0]).toMatchObject({ row: 'refund', decision: 'refund', ids: [refund.id, purchase.id] });
+    expect(report).toMatch(/Refunds paired with a purchase of the same merchant: 1 proposed, 1 of them giving all of it back/);
+
+    const dry = await apply(at);
+    expect(dry.report).toMatch(/Refund rows: 1 accepted, 0 rejected \(decision emptied\), 0 skipped/);
+    expect(dry.report).toMatch(/Refunds to pair: 1\./);
+    expect(await store.getLinks({ rel: 'refund_of' })).toEqual([]);
+
+    const written = await apply(at, { write: true });
+    expect(written.report).toMatch(/paired 1 refund\(s\)/);
+    expect(await store.getLinks({ rel: 'refund_of' })).toMatchObject([{ from: refund.id, to: purchase.id }]);
+    expect(await transaction(refund.id)).toMatchObject({ categoryId: null, notCounted: false });
+
+    const again = await apply(at, { write: true });
+    expect(again.report).toBe('Nothing to change: the review is already applied.');
+  });
+
+  it('rejects a refund row whose decision is emptied, and skips one the store would refuse now', async () => {
+    const purchase = await book.move({ account: 'Carta', date: '2026-02-03', amount: -4000, description: 'Shoe Shop' });
+    const refund = await book.move({ account: 'Conto', date: '2026-02-20', amount: 4000, description: 'Shoe Shop' });
+    const purchase2 = await book.move({ account: 'Carta', date: '2026-02-25', amount: -1000, description: 'Book Shop' });
+    const refund2 = await book.move({ account: 'Conto', date: '2026-03-05', amount: 1000, description: 'Book Shop' });
+    const { at } = await propose();
+    await editDecisions(at, (row) => (row[0] === 'refund' && row[14].startsWith(refund.id) ? '' : undefined));
+    // Another refund of the second purchase, paired by hand since: the row would give back more than it cost.
+    const other = await book.move({ account: 'Conto', date: '2026-03-04', amount: 500, description: 'Book Shop' });
+    await store.pairRefund(other.id, purchase2.id);
+
+    const { report } = await apply(at);
+    expect(report).toMatch(/Refund rows: 0 accepted, 1 rejected \(decision emptied\), 1 skipped/);
+    expect(report).toMatch(/may not come to more than it cost/);
+    expect((await store.getLinks({ rel: 'refund_of' })).map((link) => link.from)).toEqual([other.id]);
+    for (const row of [purchase, refund, refund2]) expect(await transaction(row.id)).toMatchObject({ categoryId: null });
   });
 });
 

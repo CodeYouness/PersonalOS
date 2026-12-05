@@ -1593,16 +1593,23 @@ decides. The model, when asked, only proposes.
   account -- the representation of a transfer whose two ends are statement
   rows (Ledger, ADR 0042). A false transfer hides real spending, so a doubt
   pairs nothing.
+- **A refund** is proposed for an open movement of money in on a cash
+  account (ADR 0082): the purchase of the same merchant key, money out, not
+  a transfer, within 90 days before it, with at least its amount not
+  refunded yet; the one it gives back whole first, then the nearest day, a
+  tie proposing nothing. Accepted, the two are paired (Refund, ADR 0055);
+  a paired refund is not open, since it counts through its purchase.
 - **A rule** is what the movements already categorised say about a key:
   when every one of them has the same category, it is proposed for the key's
   open movements, in either direction, and "not counted" with it when every
   one of them is. A key whose categorised movements disagree proposes
   nothing and is listed with its categories.
-- **The review file** is a CSV, one row per proposed transfer and per group,
-  with what the row is, the proposal and where it came from (`transfer`,
-  `rule`, `model` or nothing), and a `decision` you edit: a category path
+- **The review file** is a CSV, one row per proposed transfer, refund and
+  group, with what the row is, the proposal and where it came from
+  (`transfer`, `refund`, `rule`, `model` or nothing), and a `decision` you edit: a category path
   (`Parent > Child`), the same with ` (not counted)`, `not counted`, or
-  nothing to skip; a transfer row takes `transfer` or nothing. Applying needs
+  nothing to skip; a transfer row takes `transfer` or nothing, a refund row
+  `refund` or nothing. Applying needs
   only the file and the data: a group row fills every open movement of its
   key and direction now, those imported after the file was made included.
 
@@ -1745,6 +1752,9 @@ its share of the month (the change from the previous month is the question
 context's alone, ADR 0057). Uncategorised money is a line of its own.
 Transfers and not-counted transactions are left out everywhere. All of it is
 derived (`monthFlows`, `yearFlows`, `savingsRate`), never stored.
+With no month in the address it **opens on the last whole month**, the one
+before today's (`openingMonth`, ADR 0081) -- today's only when nothing was
+tracked before it; the running month stays on offer.
 
 **A savings rate is shown only where a percent says something**
 (`savingsReading`, ADR 0059): the rate when there was income and, as

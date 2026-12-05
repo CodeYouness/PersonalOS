@@ -26,6 +26,7 @@ import {
   meetsSavingsTarget,
   monthFlows,
   monthsWith,
+  openingMonth,
   movementLines,
   netWorthOn,
   ownLine,
@@ -935,6 +936,18 @@ describe('the months the section offers (#137)', () => {
   it('offers today\'s month alone when nothing is recorded, and never a future month', () => {
     expect(flowMonths([], '2026-02-10')).toEqual(['2026-02']);
     expect(flowMonths([transaction({ date: '2026-05-01' })], '2026-02-10')).toEqual(['2026-02']);
+  });
+});
+
+describe('the month the section opens on', () => {
+  it('opens on the last whole month, not the one still running', () => {
+    expect(openingMonth(['2026-12', '2026-11', '2026-10'], '2026-12-05')).toBe('2026-11');
+    expect(openingMonth(['2027-01', '2026-12'], '2027-01-03')).toBe('2026-12');
+  });
+
+  it('opens on today\'s month when the month before is not on offer', () => {
+    expect(openingMonth(['2026-12'], '2026-12-05')).toBe('2026-12');
+    expect(openingMonth(flowMonths([], '2026-12-05', '2026-12-01'), '2026-12-05')).toBe('2026-12');
   });
 });
 
