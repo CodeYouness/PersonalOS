@@ -1287,3 +1287,29 @@ describe('migration v28 to v29', () => {
     expect(migrate(once)).toEqual(once);
   });
 });
+
+describe('migration v29 to v30', () => {
+  /** A v29 document: no reading was ever kept. */
+  const v29Document = () => {
+    const { insights, ...migrated } = migrate(v12Document());
+    void insights;
+    return { ...migrated, schemaVersion: 29 };
+  };
+
+  it('adds an empty list of insights (ADR 0091) and changes nothing else', () => {
+    const before = v29Document();
+    const migrated = migrate(before);
+
+    expect(migrated.insights).toEqual([]);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    const { insights, ...rest } = migrated;
+    void insights;
+    expect({ ...rest, schemaVersion: 0 }).toEqual({ ...before, schemaVersion: 0 });
+  });
+
+  it('keeps insights already there, and is idempotent', () => {
+    expect(migrate({ ...v29Document(), insights: [{ id: 'insight_1' }] }).insights).toEqual([{ id: 'insight_1' }]);
+    const once = migrate(v29Document());
+    expect(migrate(once)).toEqual(once);
+  });
+});
