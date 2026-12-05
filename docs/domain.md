@@ -2148,13 +2148,25 @@ double counting.
 declare time, add a journal entry -- with the params it takes, a **risk
 class** and how it is undone (ADR 0037). A capture, an answer to a check-in
 question and, later, Telegram and the skills all write through actions, so
-one sentence may produce several. The registry is `lib/actions/registry.js`;
+one sentence may produce several. A capture's record is one `capture.*` action,
+made under the origin `capture` with the capture's id, on the day it was
+said; the capture itself and its memory entry are written outside the
+registry, before and after it, since they are never undone. The registry is `lib/actions/registry.js`;
 each action is a definition in `lib/actions/definitions/` that wraps a write
 the store already has and adds no rule of its own.
 
 An action is either **reversible**, and made at once, or a **proposal** you
-accept. Proposals are not built: one asked for is refused and nothing is
-written. No action reaches outside the system.
+accept (ADR 0080). Which requests are proposed is the caller's decision:
+money the small model reads off a check-in note (`expense.record`) or off a
+capture (`capture.expense` on the `model` route) is proposed. Nothing else
+is. A proposal is checked as if it would be made, then kept as an action
+record `proposed` that has written nothing. **Accept** checks it again
+against the store as it is now and makes it, and from then on it is a line
+like any other that can be undone. **Discard** marks it `discarded` and
+writes nothing. Undoing a note discards the proposals still waiting under
+it. Home lists every proposal waiting under "To accept"
+(`POST /api/actions/[id]/accept`, `/discard`). No action reaches outside the
+system.
 
 **Has** a `name`; a JSON Schema for its params, which is also what a model is
 given as the tool's input schema; whether a model may ask for it at all
@@ -2172,7 +2184,9 @@ store: an action it refuses is filed as **failed** and writes nothing.
 | `energy.set` | `value`, 1 to 5 | the day's energy | **no** | the energy before, or unset |
 | `time.set` | `area`, `minutes` | the area's minutes for the day, declaring the day | yes | the area's minutes before, and the day back to not declared if it was not and nothing else was declared since; a kept one on `study`, an area no more (ADR 0039), is locked |
 | `time.none` | -- | the day declared as nothing, when it was not declared | yes | the day back to not declared, if it was not; a day already declared was left as it was |
-| `journal.add` | `text` | a journal entry on the day, word for word | yes | the entry deleted |
+| `journal.add` | `text`, `about` (an appointment's id, optional) | a journal entry on the day, word for word; with `about`, an `about` link from the entry to the appointment -- the check-in's note on how it went | yes | the entry deleted, its links with it |
+| `appointment.none` | `appointmentId` | nothing but its record: the check-in's "nothing to note" about a past appointment, which answers its question | **no** | nothing to restore; the question is asked again |
+| `capture.task`, `capture.goal`, `capture.appointment`, `capture.meal`, `capture.weight`, `capture.expense` | `captureId`, `fields` (what the classifier read, already checked) | a capture's record, by the store's own way of filing a capture -- the same as Refile -- with the `about` link from the capture and the person named; one per destination that files a record (`task` and `people` file a task). Refused, writing nothing, for an appointment with no day or time, a weight not read, money with no amount or no account to land on | **no** | the record deleted, its links with it |
 | `task.create` | `title`, `band` (`week` unless given) | a plain task -- no person, no goal | yes | the task deleted |
 | `expense.record` | `amount` in cents, `account`, `categoryId`, `note` | spending as a transaction, by a finance capture's rule (ADR 0026): on the account named when it is yours, else the default; with neither, refused. `note` is its description, and ends its receipt line | yes | the transaction deleted |
 
@@ -2362,7 +2376,8 @@ Then **one question at a time**: the first one left, in a card -- a check
 habit's one Yes and its skip reasons as the "no, because"; a counter's
 stepper and Save, then the reasons; five taps for mood and for energy; the
 time stepped per area in half hours and saved as one answer, or "Nothing to
-declare" -- an area some habit is counted from says so under its name
+declare"; a past appointment's time, a line on how it went and Save, or
+"Nothing to note" -- an area some habit is counted from says so under its name
 ("Counts as Gym"). Each answer is POSTed as it is given, the panel is redrawn from
 what the server answers, never from what it sent, and the card moves on;
 then the rest of Home is re-read, so its sections and tiles follow. Back goes to
@@ -2391,6 +2406,7 @@ this order:
 | Question | `id` | Asked when | Answered when |
 | --- | --- | --- | --- |
 | a habit | `habit:<habitId>` | the habit is scheduled that day -- a day off, a habit not active, or one counted from a time area (the time answers it, ADR 0039) is not asked | complete (a check ticked, a counter at that day's target) or given a skip reason (`openHabits`) |
+| a past appointment | `appointment:<appointmentId>` | an appointment of that day still in its calendar has started -- every one on a day gone by, those whose start is not after now today -- in the order of its start (`pastAppointments`): "How did *it* go?" | the day's check-in kept a note about it or said there was nothing to note, and that line is not undone |
 | mood | `mood` | always | the day has a mood |
 | energy | `energy` | always | the day has an energy |
 | time | `time` | there is an area in `TIME_AREAS` | the day is declared, nothing included (`time !== null`) |
@@ -2399,8 +2415,9 @@ this order:
 A question the day already answers is still listed, marked answered, so a
 screen can show it done; what is left to ask is `openQuestions` -- the
 unanswered ones and the open one. A habit question also says what it takes:
-`habitType`, and a counter's target that day. An appointment that has passed
-is not asked yet.
+`habitType`, and a counter's target that day; an appointment question its
+`startTime`. Whether an appointment was answered is read off the day's
+check-in records, not its links, so undoing the answer asks it again.
 
 **Is answered** by a closed answer, turned into actions by rules
 (`lib/checkin/closed.js`), never by a model: a habit takes `{ done: true }`
@@ -2409,7 +2426,10 @@ any habit `{ skip: reason }` (`habit.skip`; on a check ticked that day,
 `habit.set` `false` first, since a reason is never kept beside a habit kept --
 a counter at its target is lowered by a `{ value }` first); mood and energy `{ value }`;
 time `{ areas: { <area>: minutes } }` (a `time.set` per area) or
-`{ none: true }` (`time.none`); the open question `{ text }`. A habit counted
+`{ none: true }` (`time.none`); a past appointment `{ text }` -- a journal
+entry, word for word, with an `about` link to the appointment (`journal.add`
+with `about`) -- or `{ none: true }` (`appointment.none`, which writes nothing
+but its record); the open question `{ text }`. A habit counted
 from a time area is not a question but is answered by its `habit:<habitId>`
 with `{ skip: reason }` only (`actionsForCounted`); `{ done }` is refused with
 the sentence that says its day is the time's. The values are
@@ -2420,7 +2440,7 @@ and the other answers are filed all the same.
 **The open answer is a journal entry first**, word for word (`journal.add`),
 kept before anything reads it (rule 2). Then the small model reads it for
 the records it names (`lib/checkin/interpret.js`, ADR 0037's second tier):
-"ho fatto palestra e speso 18 euro di pranzo" records the expense, and the
+"ho fatto palestra e speso 18 euro di pranzo" proposes the expense, and the
 gym's time when the sentence says how long -- the gym being counted from
 Training -- or ticks a habit ticked by hand. The model is offered every action a model may ask for but
 `journal.add` -- the entry is never filed twice -- and is told the day, the
@@ -2438,9 +2458,12 @@ filed. Each action is made under the origin `checkin` with the entry as its
 id, so it is on the same receipt as the entry and is undone with it; each
 record one writes -- a task, a transaction -- gets a `derived_from` link to
 the entry (rule 7). A sentence with nothing to file files nothing more. With
-no key nothing is called; a model that errors, times out, is cut off at its
+no key nothing is called. An expense read off it is proposed, not spent
+(ADR 0080): it waits under the note with Accept and Discard. A model that errors, times out, is cut off at its
 ceiling or answers junk files nothing more either -- the entry is kept and
-the answer succeeds. Mood and energy are never read off it.
+the answer succeeds. Mood and energy are never read off it. A note about a
+past appointment is a journal entry too, and is read the same way: "dentista,
+pagato 80" proposes the expense.
 
 ---
 

@@ -213,6 +213,28 @@ describe('today, partly answered', () => {
   });
 });
 
+describe('a past appointment', () => {
+  const dentist = { id: 'appointment:appointment_1', kind: 'appointment', subjectId: 'appointment_1', label: 'Dentist', answered: false, startTime: '09:30' };
+  const asked = [...questions(ALL).slice(0, 2), dentist, ...questions(ALL).slice(2)];
+
+  it('asks how it went, when it was, a line kept in the journal, "Nothing to note" and Save', () => {
+    const html = view({ questions: asked });
+    expect(html).toMatch(/id="checkin-question"[^>]*>How did Dentist go\?</);
+    expect(html).toContain('At 09:30');
+    expect(html).toContain('A line on how it went');
+    expect(html).toMatch(/<button type="button" class="btn-ghost"[^>]*>Nothing to note</);
+    // Nothing to save until a line is typed.
+    expect(html).toMatch(/aria-label="Save how Dentist went" disabled=""/);
+    expect(filled(html)).toBe(1);
+  });
+
+  it('keeps the line typed, and Save takes it', () => {
+    const html = view({ questions: asked }, (state) => checkinReducer(state, { type: 'draft', questionId: dentist.id, text: 'Fine' }));
+    expect(html).toContain('>Fine</textarea>');
+    expect(html).not.toMatch(/aria-label="Save how Dentist went" disabled=""/);
+  });
+});
+
 describe('yesterday not filled', () => {
   it('is offered from today, quietly, with what is left', () => {
     const html = view({ week: week({ [YESTERDAY]: 'empty', [TODAY]: 'empty' }) });
@@ -378,6 +400,21 @@ describe("the lines filed from a note", () => {
     const html = receipt([line('a1', 'Read ticked'), line('a2', 'Mood 4')]);
     expect(html).toContain('Filed from your note');
     expect(html.indexOf('Read ticked')).toBeLessThan(html.indexOf('Mood 4'));
+  });
+
+  it('offers Accept and Discard on a proposed expense, and no Undo (ADR 0080)', () => {
+    const html = receipt([line('a3', 'Spent 12.50 — lunch', { name: 'expense.record', status: 'proposed', undoable: false })]);
+    expect(html).toContain('Proposed');
+    expect(html).toContain('aria-label="Accept Spent 12.50 — lunch"');
+    expect(html).toContain('aria-label="Discard Spent 12.50 — lunch"');
+    expect(html).not.toContain('>Undo<');
+  });
+
+  it('strikes a discarded proposal through, with nothing to press', () => {
+    const html = receipt([line('a3', 'Spent 12.50 — lunch', { name: 'expense.record', status: 'discarded', undoable: false })]);
+    expect(html).toContain('<s>Spent 12.50 — lunch</s>');
+    expect(html).toContain('Discarded');
+    expect(html).not.toContain('<button');
   });
 
   it('offers Undo on a done line that can still be undone, naming it', () => {

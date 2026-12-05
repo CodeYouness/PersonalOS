@@ -71,6 +71,8 @@ export function questionText(question, day, today) {
       return 'How much energy did ' + about + ' have?';
     case 'time':
       return 'Where did ' + about + "'s time go?";
+    case 'appointment':
+      return 'How did ' + question.label + ' go?';
     case 'open':
       return 'Anything worth noting?';
     default:
