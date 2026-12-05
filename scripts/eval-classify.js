@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run eval:classify [-- --suite <classify|checkin|categorise>] [-- --model <id> ...]`
+ * `npm run eval:classify [-- --suite <classify|checkin|categorise|coach|answer>] [-- --show] [-- --model <id> ...]`
  * (#197): runs a fixed set of made-up sentences on each model and prints how
  * well each did and what it cost -- so a cheaper model is chosen on a
  * result, not a hunch. Two suites:
@@ -12,6 +12,13 @@
  * - `categorise`: proposes a category for bank merchant keys (ADR 0043,
  *   scripts/categorise/model.js), scored right, declined or wrong against
  *   an invented category tree.
+ * - `coach`: a first draft of the coach's weekly reading (ADR 0037, stage
+ *   6, scripts/eval-coach/prompt.js) on invented weeks, each item checked
+ *   for the coach's rules by text; `--show` prints every reading.
+ * - `answer`: questions asked of an invented archive (ADR 0028,
+ *   lib/answer.js), each twice -- in the capture bar and, brief, in the
+ *   Telegram chat (ADR 0071) -- scored on what the answer must say, cite
+ *   and leave alone; `--show` prints every answer.
  *
  * It calls the real API with your key and spends money, so it is run on
  * purpose and never by `npm run verify` or CI; with no key it says so and
@@ -29,9 +36,13 @@ import { CASES as CHECKIN_CASES, CONTEXT as CHECKIN_CONTEXT } from './eval-check
 import { summarise as summariseCheckin } from './eval-checkin/score.js';
 import { CASES as CATEGORISE_CASES, CATEGORIES as CATEGORISE_CATEGORIES } from './eval-categorise/cases.js';
 import { summariseRun as summariseCategorise } from './eval-categorise/score.js';
+import { CASES as COACH_CASES } from './eval-coach/cases.js';
+import { scoreReading } from './eval-coach/score.js';
+import { CASES as ANSWER_CASES, CONTEXT as ANSWER_CONTEXT } from './eval-answer/cases.js';
+import { scoreAnswer } from './eval-answer/score.js';
 
 /** The suites, the first the default. */
-const SUITES = ['classify', 'checkin', 'categorise'];
+const SUITES = ['classify', 'checkin', 'categorise', 'coach', 'answer'];
 
 /**
  * Compared when no --model is given: Haiku 5.5, the default since #198, and
@@ -127,6 +138,10 @@ if (readModelSettings(combinedEnv).anthropicApiKey === null) {
   await runCheckin();
 } else if (suite === 'categorise') {
   await runCategorise();
+} else if (suite === 'coach') {
+  await runCoach();
+} else if (suite === 'answer') {
+  await runAnswer();
 } else {
   await runClassify();
 }
@@ -253,5 +268,113 @@ async function runCategorise() {
     for (const miss of misses) {
       console.log('  ' + miss.outcome.padEnd(9) + miss.key + ' (' + miss.direction + ') -- got ' + miss.got + ', accepted ' + JSON.stringify(miss.accept));
     }
+  }
+}
+
+async function runCoach() {
+  const { callTool } = await import('../lib/ai/provider.js');
+  const { READING_TOOL, SYSTEM_PROMPT, weekMessage } = await import('./eval-coach/prompt.js');
+  const show = args.includes('--show');
+
+  console.log('\n' + COACH_CASES.length + ' weeks; prices read ' + PRICES_READ);
+  for (const model of models) {
+    process.stderr.write(model + ' ');
+    const usage = { inputTokens: 0, outputTokens: 0 };
+    let passed = 0;
+    let answered = 0;
+    /** @type {string[]} */
+    const lines = [];
+    for (const week of COACH_CASES) {
+      /** @type {import('./eval-coach/score.js').Item[] | null} */
+      let items = null;
+      let error = '';
+      try {
+        const reply = await callTool({ model, maxTokens: 2048, system: SYSTEM_PROMPT, tool: READING_TOOL, messages: [{ role: 'user', content: weekMessage(week) }] });
+        usage.inputTokens += reply.usage?.inputTokens ?? 0;
+        usage.outputTokens += reply.usage?.outputTokens ?? 0;
+        const raw = /** @type {{ items?: unknown }} */ (reply.input ?? {}).items;
+        if (reply.stopReason === 'max_tokens') error = 'cut off at max_tokens';
+        else if (Array.isArray(raw)) items = /** @type {import('./eval-coach/score.js').Item[]} */ (raw);
+        else error = 'no items';
+        answered += 1;
+        process.stderr.write('.');
+      } catch (caught) {
+        error = caught instanceof Error ? caught.message : String(caught);
+        process.stderr.write('x');
+      }
+      const score = scoreReading(week, items);
+      if (score.passed) passed += 1;
+      if (!score.passed) lines.push('  wrong: ' + week.name + (error === '' ? '' : ' -- ' + error), ...score.faults.map((fault) => '    ' + fault));
+      else if (show) lines.push('  right: ' + week.name);
+      if (show || !score.passed) {
+        for (const item of items ?? []) lines.push('    [' + item.kind + '] ' + item.text + '  ' + JSON.stringify(item.cites));
+      }
+    }
+    process.stderr.write('\n');
+    if (answered === 0) {
+      console.log('\n' + model + ' -- every call failed, nothing scored.');
+      process.exitCode = 1;
+      continue;
+    }
+    console.log('\n' + model + ' -- ' + passed + ' / ' + COACH_CASES.length + ' readings keep every rule');
+    console.log('  tokens      ' + usage.inputTokens + ' in, ' + usage.outputTokens + ' out');
+    const micros = microsFor(model, usage);
+    console.log('  cost        ' + (micros === null ? 'no price for this model' : formatMicros(micros) + ' the run'));
+    for (const line of lines) console.log(line);
+  }
+}
+
+async function runAnswer() {
+  const { callTool } = await import('../lib/ai/provider.js');
+  const { answerRequest } = await import('../lib/answer.js');
+  const show = args.includes('--show');
+  const sent = new Set(ANSWER_CONTEXT.items.map((item) => item.id));
+
+  console.log('\n' + ANSWER_CASES.length + ' questions, each in the capture bar and in the chat; prices read ' + PRICES_READ);
+  for (const model of models) {
+    process.stderr.write(model + ' ');
+    const usage = { inputTokens: 0, outputTokens: 0 };
+    const passed = { bar: 0, chat: 0 };
+    let answered = 0;
+    /** @type {string[]} */
+    const lines = [];
+    for (const testCase of ANSWER_CASES) {
+      for (const brief of [false, true]) {
+        /** @type {unknown} */
+        let input = null;
+        let error = '';
+        try {
+          const reply = await callTool(answerRequest(testCase.question, ANSWER_CONTEXT, model, { brief }));
+          usage.inputTokens += reply.usage?.inputTokens ?? 0;
+          usage.outputTokens += reply.usage?.outputTokens ?? 0;
+          if (reply.stopReason === 'max_tokens') error = 'cut off at max_tokens';
+          else input = reply.input;
+          answered += 1;
+          process.stderr.write('.');
+        } catch (caught) {
+          error = caught instanceof Error ? caught.message : String(caught);
+          process.stderr.write('x');
+        }
+        const score = scoreAnswer(testCase, input, sent, brief);
+        const where = brief ? 'chat' : 'bar';
+        if (score.passed) passed[where] += 1;
+        if (!score.passed || show) {
+          lines.push('  ' + (score.passed ? 'right' : 'wrong') + ' (' + where + '): ' + testCase.question + (error === '' ? '' : ' -- ' + error));
+          for (const fault of score.faults) lines.push('    ' + fault);
+          for (const statement of score.statements) lines.push('    > ' + statement.text + '  ' + JSON.stringify(statement.citations));
+        }
+      }
+    }
+    process.stderr.write('\n');
+    if (answered === 0) {
+      console.log('\n' + model + ' -- every call failed, nothing scored.');
+      process.exitCode = 1;
+      continue;
+    }
+    console.log('\n' + model + ' -- capture bar ' + passed.bar + ' / ' + ANSWER_CASES.length + ', chat ' + passed.chat + ' / ' + ANSWER_CASES.length + ' answered right');
+    console.log('  tokens      ' + usage.inputTokens + ' in, ' + usage.outputTokens + ' out');
+    const micros = microsFor(model, usage);
+    console.log('  cost        ' + (micros === null ? 'no price for this model' : formatMicros(micros) + ' the run'));
+    for (const line of lines) console.log(line);
   }
 }
