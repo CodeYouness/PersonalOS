@@ -25,6 +25,7 @@
     "data:reset": "node scripts/reset-data.js",
     "data:move": "node scripts/move-data.js",
     "data:convert-storage": "node scripts/convert-storage.js",
+    "journal:mirror": "node scripts/mirror-journal.js",
     "data:remove-demo-finance": "node scripts/remove-demo-finance.js",
     "data:import-ledger": "node scripts/import-ledger.js",
     "data:import-degiro": "node scripts/import-degiro.js",
