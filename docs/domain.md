@@ -2165,7 +2165,8 @@ store: an action it refuses is filed as **failed** and writes nothing.
 | `energy.set` | `value`, 1 to 5 | the day's energy | **no** | the energy before, or unset |
 | `time.set` | `area`, `minutes` | the area's minutes for the day, declaring the day | yes | the area's minutes before, and the day back to not declared if it was not and nothing else was declared since; a kept one on `study`, an area no more (ADR 0039), is locked |
 | `time.none` | -- | the day declared as nothing, when it was not declared | yes | the day back to not declared, if it was not; a day already declared was left as it was |
-| `journal.add` | `text` | a journal entry on the day, word for word | yes | the entry deleted |
+| `journal.add` | `text`, `about` (an appointment's id, optional) | a journal entry on the day, word for word; with `about`, an `about` link from the entry to the appointment -- the check-in's note on how it went | yes | the entry deleted, its links with it |
+| `appointment.none` | `appointmentId` | nothing but its record: the check-in's "nothing to note" about a past appointment, which answers its question | **no** | nothing to restore; the question is asked again |
 | `task.create` | `title`, `band` (`week` unless given) | a plain task -- no person, no goal | yes | the task deleted |
 | `expense.record` | `amount` in cents, `account`, `categoryId`, `note` | spending as a transaction, by a finance capture's rule (ADR 0026): on the account named when it is yours, else the default; with neither, refused. `note` is its description, and ends its receipt line | yes | the transaction deleted |
 
@@ -2355,7 +2356,8 @@ Then **one question at a time**: the first one left, in a card -- a check
 habit's one Yes and its skip reasons as the "no, because"; a counter's
 stepper and Save, then the reasons; five taps for mood and for energy; the
 time stepped per area in half hours and saved as one answer, or "Nothing to
-declare" -- an area some habit is counted from says so under its name
+declare"; a past appointment's time, a line on how it went and Save, or
+"Nothing to note" -- an area some habit is counted from says so under its name
 ("Counts as Gym"). Each answer is POSTed as it is given, the panel is redrawn from
 what the server answers, never from what it sent, and the card moves on;
 then the rest of Home is re-read, so its sections and tiles follow. Back goes to
@@ -2384,6 +2386,7 @@ this order:
 | Question | `id` | Asked when | Answered when |
 | --- | --- | --- | --- |
 | a habit | `habit:<habitId>` | the habit is scheduled that day -- a day off, a habit not active, or one counted from a time area (the time answers it, ADR 0039) is not asked | complete (a check ticked, a counter at that day's target) or given a skip reason (`openHabits`) |
+| a past appointment | `appointment:<appointmentId>` | an appointment of that day still in its calendar has started -- every one on a day gone by, those whose start is not after now today -- in the order of its start (`pastAppointments`): "How did *it* go?" | the day's check-in kept a note about it or said there was nothing to note, and that line is not undone |
 | mood | `mood` | always | the day has a mood |
 | energy | `energy` | always | the day has an energy |
 | time | `time` | there is an area in `TIME_AREAS` | the day is declared, nothing included (`time !== null`) |
@@ -2392,8 +2395,9 @@ this order:
 A question the day already answers is still listed, marked answered, so a
 screen can show it done; what is left to ask is `openQuestions` -- the
 unanswered ones and the open one. A habit question also says what it takes:
-`habitType`, and a counter's target that day. An appointment that has passed
-is not asked yet.
+`habitType`, and a counter's target that day; an appointment question its
+`startTime`. Whether an appointment was answered is read off the day's
+check-in records, not its links, so undoing the answer asks it again.
 
 **Is answered** by a closed answer, turned into actions by rules
 (`lib/checkin/closed.js`), never by a model: a habit takes `{ done: true }`
@@ -2402,7 +2406,10 @@ any habit `{ skip: reason }` (`habit.skip`; on a check ticked that day,
 `habit.set` `false` first, since a reason is never kept beside a habit kept --
 a counter at its target is lowered by a `{ value }` first); mood and energy `{ value }`;
 time `{ areas: { <area>: minutes } }` (a `time.set` per area) or
-`{ none: true }` (`time.none`); the open question `{ text }`. A habit counted
+`{ none: true }` (`time.none`); a past appointment `{ text }` -- a journal
+entry, word for word, with an `about` link to the appointment (`journal.add`
+with `about`) -- or `{ none: true }` (`appointment.none`, which writes nothing
+but its record); the open question `{ text }`. A habit counted
 from a time area is not a question but is answered by its `habit:<habitId>`
 with `{ skip: reason }` only (`actionsForCounted`); `{ done }` is refused with
 the sentence that says its day is the time's. The values are
@@ -2433,7 +2440,9 @@ record one writes -- a task, a transaction -- gets a `derived_from` link to
 the entry (rule 7). A sentence with nothing to file files nothing more. With
 no key nothing is called; a model that errors, times out, is cut off at its
 ceiling or answers junk files nothing more either -- the entry is kept and
-the answer succeeds. Mood and energy are never read off it.
+the answer succeeds. Mood and energy are never read off it. A note about a
+past appointment is a journal entry too, and is read the same way: "dentista,
+pagato 80" records the expense.
 
 ---
 

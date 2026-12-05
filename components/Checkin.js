@@ -40,6 +40,7 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  *   onCount: (questionId: string, value: number) => void,
  *   onTime: (area: string, minutes: number) => void,
  *   onType: (text: string) => void,
+ *   onDraft?: (questionId: string, text: string) => void,
  *   onUndo: (actionId: string) => void,
  *   onBack: () => void,
  *   onNext: () => void,
@@ -49,7 +50,7 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  */
 export function CheckinView(props) {
   const { state, openText, switching, areas, step, max, scale, skipReasons } = props;
-  const { onPick, onAnswer, onCount, onTime, onType, onUndo, onBack, onNext, onOpenSheet, onCloseSheet } = props;
+  const { onPick, onAnswer, onCount, onTime, onType, onDraft, onUndo, onBack, onNext, onOpenSheet, onCloseSheet } = props;
   const today = todayOf(state);
   const busy = state.pending !== null || switching;
   const counted = progress(state);
@@ -87,7 +88,7 @@ export function CheckinView(props) {
           />
         ) : shown !== null ? (
           <>
-            <QuestionCard question={shown} state={state} today={today} {...settings} onAnswer={onAnswer} onCount={onCount} onTime={onTime} onBack={onBack} onNext={onNext} />
+            <QuestionCard question={shown} state={state} today={today} {...settings} onAnswer={onAnswer} onCount={onCount} onTime={onTime} onDraft={onDraft} onBack={onBack} onNext={onNext} />
             <p className="checkin-more">
               <button type="button" className="link-btn" disabled={busy} onClick={onOpenSheet}>
                 See and change every answer
@@ -257,6 +258,7 @@ export default function Checkin({ server, areas, step, max, scale, skipReasons }
       onCount={(questionId, value) => dispatch({ type: 'count', questionId, value })}
       onTime={(area, minutes) => dispatch({ type: 'time', area, minutes })}
       onType={(text) => dispatch({ type: 'type', text })}
+      onDraft={(questionId, text) => dispatch({ type: 'draft', questionId, text })}
       onUndo={undo}
       onBack={() => dispatch({ type: 'back' })}
       onNext={() => dispatch({ type: 'next' })}
