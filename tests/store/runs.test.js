@@ -143,7 +143,7 @@ describe('a v25 data file', () => {
 
     expect(await readFile(working + '.v25.backup', 'utf8')).toBe(before);
     const migrated = JSON.parse(await readFile(working, 'utf8'));
-    expect(migrated.schemaVersion).toBe(26);
+    expect(migrated.schemaVersion).toBe(27);
     expect(migrated.runs).toEqual([]);
     expect((await readdir(sandbox)).filter((name) => name.endsWith('.backup'))).toContain('personalos.json.v25.backup');
   });

@@ -372,6 +372,20 @@ describe('holdings', () => {
     expect((await response.json()).message).toMatch(/valuation/);
   });
 
+  it("sets a holding's tax class, and refuses one on an account that is not an investment (ADR 0083)", async () => {
+    expect((await account(ETF, { taxClass: 'government_bonds' })).status).toBe(200);
+    expect((await store.getAccount(ETF))?.taxClass).toBe('government_bonds');
+
+    const unknown = await account(ETF, { taxClass: 'crypto' });
+    expect(unknown.status).toBe(400);
+
+    const { account: wallet } = await (await addAccount({ name: 'Wallet', kind: 'cash' })).json();
+    expect(wallet.taxClass).toBe('standard');
+    const refused = await account(wallet.id, { taxClass: 'government_bonds' });
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).message).toMatch(/only an investment/);
+  });
+
   it('deletes a holding with its trades', async () => {
     expect((await account(ETF)).status).toBe(200);
     expect(await store.getTrades({ accountId: ETF })).toEqual([]);

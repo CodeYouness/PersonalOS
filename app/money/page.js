@@ -266,7 +266,7 @@ export default async function FinancesScreen({ searchParams }) {
               balances={ofSelected(observations)}
               trades={ofSelected(trades)}
               prices={ofSelected(prices)}
-              position={earned === undefined ? null : { row: earned, since: investments.since, taxPercent: investments.taxPercent }}
+              position={earned === undefined ? null : { row: earned, since: investments.since }}
               todayKey={todayKey}
               place={place}
             />

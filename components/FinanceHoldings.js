@@ -14,12 +14,12 @@ import { TRADE_DIRECTIONS } from '@/personalos.config.js';
 
 /**
  * What a holding earned, as its panel shows it (ADR 0051): its row of
- * investmentReturns, the day the change is measured from and the tax rate.
+ * investmentReturns -- its tax rate on it (ADR 0083) -- and the day the
+ * change is measured from.
  *
  * @typedef {{
  *   row: import('@/lib/domain/derive/investments.js').HoldingReturn,
  *   since: string | null,
- *   taxPercent: number,
  * }} Position
  */
 
@@ -119,7 +119,7 @@ export default function FinanceHoldings({ account, trades, prices, position = nu
     <>
       {position !== null && trades.length > 0 && (
         <>
-          <HoldingPosition row={position.row} since={position.since} taxPercent={position.taxPercent} todayKey={todayKey} />
+          <HoldingPosition row={position.row} since={position.since} todayKey={todayKey} />
           <div className="divider" />
         </>
       )}

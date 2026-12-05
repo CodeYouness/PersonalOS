@@ -36,6 +36,14 @@ describe('FinanceAccountDetail', () => {
     expect(html).toContain('>Delete<');
   });
 
+  it("offers a holding's tax class, the one it has pressed, and none on an account valued by balance (ADR 0083)", () => {
+    const html = render({ taxClass: 'government_bonds' });
+    expect(html).toContain('Gain taxed as');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Government bonds, 12.5%</);
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Standard, 26%</);
+    expect(render({ kind: 'cash', valuation: 'balance' })).not.toContain('Gain taxed as');
+  });
+
   it('offers Archive but no Delete on a synced account', () => {
     const html = render({ origin: { source: 'scalable', externalId: 'XX0000000001', syncedAt: '2026-05-01T00:00:00.000Z', sourceUpdatedAt: null } });
     expect(html).toContain('>Archive<');
