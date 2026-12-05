@@ -70,7 +70,7 @@ docs/              architecture, domain, development, roadmap, decisions
   links belong to the user and survive a re-import.
 - Validate at the boundary. Model output, request bodies and env values are
   untrusted until checked.
-- Do not edit `data/personalos.json` or `.env.local` -- they are the user's.
+- Do not edit `<DATA_DIR>/personalos.json` (`data/` until it is moved, ADR 0085) or `.env.local` -- they are the user's.
 
 The judgement calls a review checks -- where a refusal lives, selection by
 id, re-reading after a failed write, how numbers look -- are in
@@ -105,7 +105,7 @@ git command without saying first what will be lost.
 
 **The GitHub repository is public.** Secrets live only in `.env.local`; no key
 ever gets a `NEXT_PUBLIC_` prefix, which ships it to the browser. Personal data
-lives only in `data/personalos.json`, which is ignored. `npm run check:secrets`
+lives only in the data directory -- `DATA_DIR` in `.env.local`, outside the repository once `npm run data:move` has run (ADR 0085), `data/` (ignored) until then. `npm run check:secrets`
 before pushing. Git history does not forget.
 
 ## Traps already paid for
