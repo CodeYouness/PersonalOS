@@ -17,7 +17,7 @@
  *      distance, a movement with more than one partner pairs with none, and
  *      neither do its partners: they are listed as ambiguous. A false
  *      transfer hides real spending, so a doubt pairs nothing.
- *   2. Refunds paired with their purchase (ADR 0081). An open movement of
+ *   2. Refunds paired with their purchase (ADR 0082). An open movement of
  *      money in on a cash account, not paired yet, and a purchase of the
  *      same merchant key -- money out, not a transfer, in its currency,
  *      dated at most `limits.financeRefundWindowDays` before it and not

@@ -273,7 +273,7 @@ describe('rules learned from what is already categorised', () => {
   });
 });
 
-describe('refunds paired with their purchase (ADR 0081)', () => {
+describe('refunds paired with their purchase (ADR 0082)', () => {
   const accounts = [fakeAccount('card'), fakeAccount('bank'), fakeAccount('broker', 'investment')];
   /** @param {import('@/lib/domain/types.js').Transaction[]} transactions @param {{ from: string, to: string, rel: string }[]} [links] */
   const proposals = (transactions, links = []) => plan.planProposals({ transactions, accounts, categories: [], window: 2, links });

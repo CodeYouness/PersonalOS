@@ -1587,7 +1587,7 @@ decides. The model, when asked, only proposes.
   rows (Ledger, ADR 0042). A false transfer hides real spending, so a doubt
   pairs nothing.
 - **A refund** is proposed for an open movement of money in on a cash
-  account (ADR 0081): the purchase of the same merchant key, money out, not
+  account (ADR 0082): the purchase of the same merchant key, money out, not
   a transfer, within 90 days before it, with at least its amount not
   refunded yet; the one it gives back whole first, then the nearest day, a
   tie proposing nothing. Accepted, the two are paired (Refund, ADR 0055);

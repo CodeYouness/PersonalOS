@@ -3,7 +3,7 @@
  * and edit in a spreadsheet, and the only thing `--apply` reads besides the
  * data. One row per proposed transfer pair, then one per group of open
  * movements -- a merchant key and a direction; between them, one per refund
- * proposed with its purchase (ADR 0081).
+ * proposed with its purchase (ADR 0082).
  *
  * Columns, in order:
  *

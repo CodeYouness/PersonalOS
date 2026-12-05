@@ -9,7 +9,7 @@
  * Proposes, writing nothing to your data: transfers between your own
  * accounts (opposite amounts on two cash accounts within the window, 2 days
  * by default), then refunds paired with a purchase of the same merchant
- * (ADR 0081), then a category learned from the movements already
+ * (ADR 0082), then a category learned from the movements already
  * categorised under the same merchant key, then -- only with --model, and
  * only when a key is set -- the model's pick for the keys still without one.
  * It writes the review file at <file.csv>, which must not exist yet, and

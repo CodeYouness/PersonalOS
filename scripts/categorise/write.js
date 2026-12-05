@@ -4,7 +4,7 @@
  * checked before the backup and the first write, so a refused run writes
  * nothing; a run with nothing to change takes no backup either.
  *
- * The refund pairs go first, each one `pairRefund` (ADR 0081): the store
+ * The refund pairs go first, each one `pairRefund` (ADR 0082): the store
  * checks the pair by the rule the plan already checked. Each change is one
  * `updateTransaction` with only the fields that were
  * empty when the plan was made -- the category, the not-counted flag -- on a

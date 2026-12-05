@@ -4,7 +4,7 @@
   [0058](0058-the-transactions-card-reads-a-month-and-searches.md): in the
   Transactions card the quiet line is part of one service line ("5 refunded
   movements hidden — show: refunded"), and the movement open in the panel is
-  never left out; and by [0081](0081-categorise-proposes-refunds.md):
+  never left out; and by [0082](0082-categorise-proposes-refunds.md):
   `data:categorise` proposes pairs for the user to accept
 - **Date** 2026-11-19
 - **Amends** [0023](0023-transactions-are-signed.md) (what decides where a

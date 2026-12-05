@@ -79,7 +79,7 @@ begins.
    - Rules learned from the user's categorised movements come first: that
      is what keeps new spending consistent with old.
    - `refund` rows pair money back with a purchase of the same shop (ADR
-     0081). Check the two descriptions belong together; empty the decision
+     0082). Check the two descriptions belong together; empty the decision
      of one that does not.
    - Read the review file yourself before showing it. Fix what the notes'
      conventions settle (a payment to the broker, a top-up of the user's
