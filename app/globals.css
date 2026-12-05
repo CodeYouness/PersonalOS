@@ -1875,3 +1875,7 @@ a.cite { text-decoration: none; }
 @media (max-width: 480px) {
   .finance-accounts-table .finance-stale { display: none; }
 }
+
+/* A proposal waiting on Home (ADR 0080): its line, then Accept and Discard. */
+.proposal-row { flex-wrap: wrap; }
+.proposal-actions { display: flex; align-items: center; gap: var(--s-xs); margin-left: auto; }

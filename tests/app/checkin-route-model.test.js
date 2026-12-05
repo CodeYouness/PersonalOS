@@ -97,7 +97,7 @@ describe('POST /api/checkin, the open answer with a model', () => {
     const expected = [
       ['journal.add', 'done'],
       ['habit.set', 'done'],
-      ['expense.record', 'done'],
+      ['expense.record', 'proposed'],
     ];
     expect(namesOf(body.receipt)).toEqual(expected);
     expect(namesOf(body.dayReceipt)).toEqual(expected);
@@ -114,7 +114,8 @@ describe('POST /api/checkin, the open answer with a model', () => {
     expect(body.notes[0]).toMatchObject({ text: SENTENCE, actionId: body.receipt.lines[0].actionId, undoable: true });
     expect(body.notes[0].filed.map((/** @type {{ name: string, undoable: boolean }} */ line) => [line.name, line.undoable])).toEqual([
       ['habit.set', true],
-      ['expense.record', true],
+      // Proposed (ADR 0080): accepted or discarded, not undone.
+      ['expense.record', false],
     ]);
 
     // One undo, on the entry's line, takes the whole answer back.
@@ -128,7 +129,7 @@ describe('POST /api/checkin, the open answer with a model', () => {
     expect(namesOf((await after.json()).receipt)).toEqual([
       ['journal.add', 'undone'],
       ['habit.set', 'undone'],
-      ['expense.record', 'undone'],
+      ['expense.record', 'discarded'],
     ]);
   });
 
