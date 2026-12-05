@@ -23,6 +23,7 @@ import {
   monthFlows,
   monthsWith,
   movementLines,
+  openingMonth,
   periodInvested,
   quietAccounts,
   tagFlows,
@@ -55,8 +56,9 @@ export const dynamic = 'force-dynamic';
  *
  * The address holds where you are, each by id or key so a capture landing
  * never moves it: `?account=<id>` opens an account's panel (#114);
- * `?month=YYYY-MM` is the month whose transactions are listed, today's when
- * absent or not a month; `?transaction=<id>` opens a transaction's panel
+ * `?month=YYYY-MM` is the month whose transactions are listed -- when
+ * absent or not a month, the last whole month (`openingMonth`), or today's
+ * when nothing was tracked before it; `?transaction=<id>` opens a transaction's panel
  * (#134). An id that no longer exists selects nothing. With no account
  * selected, the Net worth card takes the whole row; with no transaction
  * selected, the panel beside the list records a movement. The monthly
@@ -69,7 +71,7 @@ export const dynamic = 'force-dynamic';
  * month's transactions it counts; one that no longer exists selects
  * nothing. The month is one the section offers -- from "tracked since" or
  * the first transaction to today's, and the month of the selected
- * transaction -- and today's otherwise. The Settings
+ * transaction -- and the opening month otherwise. The Settings
  * card (#138) sets "tracked since".
  *
  * `?period=year` has the section read the month's calendar year to date
@@ -175,7 +177,7 @@ export default async function FinancesScreen({ searchParams }) {
     flowMonths(transactions, todayKey, finance.trackedSince),
     selectedTransaction === null ? null : monthOf(selectedTransaction.date)
   );
-  const month = isMonthKey(monthParam) && months.includes(/** @type {string} */ (monthParam)) ? /** @type {string} */ (monthParam) : monthOf(todayKey);
+  const month = isMonthKey(monthParam) && months.includes(/** @type {string} */ (monthParam)) ? /** @type {string} */ (monthParam) : openingMonth(months, todayKey);
   const category = typeof categoryParam === 'string' && lineName(categoryParam, categories) !== null ? categoryParam : null;
   /** @type {'month' | 'year'} */
   const period = periodParam === 'year' ? 'year' : 'month';
