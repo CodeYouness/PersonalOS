@@ -1,4 +1,4 @@
-# 0080. Income & spending opens on the last whole month
+# 0081. Income & spending opens on the last whole month
 
 - **Status** accepted
 - **Date** 2026-12-05
