@@ -11,6 +11,8 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { CURRENT_SCHEMA_VERSION } from '@/lib/adapters/json/migrations.js';
+
 /** @type {string} */
 let sandbox;
 /** @type {typeof import('@/lib/store.js')} */
@@ -143,7 +145,7 @@ describe('a v25 data file', () => {
 
     expect(await readFile(working + '.v25.backup', 'utf8')).toBe(before);
     const migrated = JSON.parse(await readFile(working, 'utf8'));
-    expect(migrated.schemaVersion).toBe(27);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(migrated.runs).toEqual([]);
     expect((await readdir(sandbox)).filter((name) => name.endsWith('.backup'))).toContain('personalos.json.v25.backup');
   });

@@ -45,6 +45,7 @@ export const ENTITY_TYPES = Object.freeze([
   'review',
   'action',
   'run',
+  'experiment',
 ]);
 
 /**
@@ -345,6 +346,8 @@ export const EVENT_TYPES = Object.freeze([
   'appointment.created',
   'appointment.synced',
   'review.completed',
+  'experiment.declared',
+  'experiment.closed',
 ]);
 
 /**
@@ -391,6 +394,20 @@ export const GOAL_KINDS = Object.freeze(['objective', 'project']);
  * @type {readonly string[]}
  */
 export const REVIEW_PERIODS = Object.freeze(['week']);
+
+/**
+ * What a review decides about an experiment when it closes it (ADR 0089),
+ * each with the label the Review screen shows, in the order it offers them.
+ * Closed: a verdict is added here, and documented in docs/domain.md, never
+ * accepted as a free string.
+ *
+ * @type {Readonly<Record<string, string>>}
+ */
+export const EXPERIMENT_VERDICTS = Object.freeze({
+  keep: 'Keep it',
+  drop: 'Drop it',
+  unclear: 'Not clear',
+});
 
 /**
  * The three questions a review asks, in order, each with the key its answer is
@@ -562,6 +579,15 @@ export const limits = Object.freeze({
   reviewAnswerMaxLength: 2000,
   /** The longest lever -- one sentence for next week, not a plan. */
   reviewLeverMaxLength: 300,
+  /** The longest change an experiment declares, or what it watches -- one line each (ADR 0089). */
+  experimentLineMaxLength: 200,
+  /** The longest note a review closes an experiment with. */
+  experimentNoteMaxLength: 2000,
+  /** The shortest and longest stretch an experiment may declare, in days, both counted. */
+  experimentMinDays: 3,
+  experimentMaxDays: 90,
+  /** How far ahead an experiment may be declared to start: it is declared before it runs, never after. */
+  experimentStartWithinDays: 14,
   /**
    * Home's "Needs you" (ADR 0040): how many of the tasks overdue or due today
    * it lists, most urgent first, before "and N more" sends you to the CRM.

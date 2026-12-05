@@ -1,18 +1,21 @@
 import HabitsHistory from '@/components/HabitsHistory.js';
 import HabitsManager from '@/components/HabitsManager.js';
 import HabitsSummary from '@/components/HabitsSummary.js';
+import ReviewExperiments from '@/components/ReviewExperiments.js';
 import ReviewFigures from '@/components/ReviewFigures.js';
 import ReviewReread from '@/components/ReviewReread.js';
 import ReviewWeekNav from '@/components/ReviewWeekNav.js';
 import ReviewWrite from '@/components/ReviewWrite.js';
 import { dayKeysEndingAt, shiftDayKey, today } from '@/lib/domain/dates.js';
 import { HABITS_WINDOW_DAYS, historyRows, STREAK_WINDOW_DAYS, streak, windowSummary } from '@/lib/domain/derive/habits.js';
+import { experimentsForWeek } from '@/lib/domain/derive/experiments.js';
 import { leverOf } from '@/lib/domain/derive/review.js';
 import { BASELINE_WEEKS, weekFigures } from '@/lib/domain/derive/week.js';
 import { resolveReviewWeek } from '@/lib/domain/review-week.js';
 import {
   getCaptures,
   getDailyLogs,
+  getExperiments,
   getGoals,
   getJournalEntries,
   getProfile,
@@ -34,7 +37,11 @@ export const dynamic = 'force-dynamic';
  * week before on any other day (`resolveReviewWeek`). "Today" is today in
  * USER_TIMEZONE (rule 4).
  *
- * Under the week, the habits are read (ADR 0076, the five places of ADR
+ * Under the week, the experiments (ADR 0089): every one still open and those
+ * that ran in the week, closed here by a verdict, and the form to declare
+ * the next.
+ *
+ * Under them, the habits are read (ADR 0076, the five places of ADR
  * 0037: ticked in Today, read in Review): the summary strip, the list of
  * habits with their schedules, and the heatmap where a missed day takes its
  * reason -- the cards the Habits screen held, over the same windows, ending
@@ -52,7 +59,7 @@ export default async function ReviewScreen({ searchParams }) {
 
   const lastDay = shiftDayKey(week.from, 6);
   const streakStart = dayKeysEndingAt(STREAK_WINDOW_DAYS, todayKey)[0];
-  const [profile, dailyLogs, tasks, goals, journalEntries, transactions, captures, review, previousReview, refunds] = await Promise.all([
+  const [profile, dailyLogs, tasks, goals, journalEntries, transactions, captures, review, previousReview, refunds, experiments] = await Promise.all([
     getProfile(),
     // The week before is read for the habits' "before" figure.
     getDailyLogs(shiftDayKey(week.from, -7), lastDay),
@@ -67,6 +74,7 @@ export default async function ReviewScreen({ searchParams }) {
     // Over all the movements: a purchase can be months older than the week
     // its refund lands in (ADR 0055).
     getRefundPairs(),
+    getExperiments(),
   ]);
   // The habits' windows end today, read once over the streak's longer one
   // and sliced, so the streak here is the number Home's would be.
@@ -104,6 +112,7 @@ export default async function ReviewScreen({ searchParams }) {
             <ReviewWrite key={week.from} period="week" from={week.from} review={review} previousLever={previousLever} />
           </div>
         </article>
+        <ReviewExperiments experiments={experimentsForWeek(experiments, { from: week.from, to: lastDay })} todayKey={todayKey} />
         <h2 id="habits" className="subhead span-12 review-habits-head">Habits</h2>
         <HabitsSummary summary={windowSummary(profile.habits, windowLogs)} streakDays={streak(profile.habits, streakLogs, todayKey)} />
         <HabitsManager habits={profile.habits} todayKey={todayKey} />

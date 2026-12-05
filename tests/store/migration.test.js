@@ -1233,3 +1233,31 @@ describe('migration v26 to v27', () => {
     expect(migrate(once)).toEqual(once);
   });
 });
+
+describe('migration v27 to v28', () => {
+  /** A v27 document: there is no experiment yet. */
+  const v27Document = () => {
+    const { experiments, ...migrated } = migrate(v12Document());
+    void experiments;
+    return { ...migrated, schemaVersion: 27 };
+  };
+
+  it('adds an empty list of experiments (ADR 0089) and changes nothing else', () => {
+    const before = v27Document();
+    const migrated = migrate(before);
+
+    expect(migrated.experiments).toEqual([]);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    const { experiments, ...rest } = migrated;
+    void experiments;
+    expect({ ...rest, schemaVersion: 0 }).toEqual({ ...before, schemaVersion: 0 });
+  });
+
+  it('keeps experiments already there, and is idempotent', () => {
+    const kept = migrate({ ...v27Document(), experiments: [{ id: 'experiment_1' }] });
+    expect(kept.experiments).toEqual([{ id: 'experiment_1' }]);
+
+    const once = migrate(v27Document());
+    expect(migrate(once)).toEqual(once);
+  });
+});
