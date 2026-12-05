@@ -14,6 +14,9 @@ export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs') return;
   const { startScheduler } = await import('./lib/scheduler/start.js');
   startScheduler();
+  // The journal's Markdown mirror (ADR 0088), by the same test as the scheduler.
+  const { startJournalMirror } = await import('./lib/journal-mirror.js');
+  startJournalMirror();
   const { startTelegramChannel } = await import('./lib/telegram/start.js');
   void startTelegramChannel().catch((error) => {
     console.error('[telegram] could not start: ' + errorMessage(error));

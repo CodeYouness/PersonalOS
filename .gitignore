@@ -54,6 +54,7 @@ next-env.d.ts
 /data/personalos.sqlite*
 /data/moved.json
 /data/converted.json
+/data/journal/
 
 # Reference material that is not ours to redistribute.
 # The original guide by Giuseppe Castagna stays on disk, out of version control.
