@@ -569,6 +569,8 @@ export const limits = Object.freeze({
   homeTaskCount: 5,
   /** How far back the Journal's "Written lately" lists the days with an entry (ADR 0078). */
   journalRecentDays: 60,
+  /** The most results a search lists, newest first (ADR 0087). */
+  searchResults: 50,
   /** Home's "Worth noting" says at most this many sentences (ADR 0040). */
   homeNotesMax: 3,
   /**

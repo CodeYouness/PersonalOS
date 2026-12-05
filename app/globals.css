@@ -1879,3 +1879,19 @@ a.cite { text-decoration: none; }
 /* A proposal waiting on Home (ADR 0080): its line, then Accept and Discard. */
 .proposal-row { flex-wrap: wrap; }
 .proposal-actions { display: flex; align-items: center; gap: var(--s-xs); margin-left: auto; }
+
+/* Search (ADR 0087): the field and its button, then one row per record found. */
+.search-form { display: flex; gap: var(--s-xs); margin-bottom: var(--s-md); }
+.search-form .input { flex: 1; }
+.search-results { display: flex; flex-direction: column; margin-top: var(--s-xs); }
+.search-results li + li { border-top: 1px solid var(--hairline); }
+.search-result {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: var(--s-xs); color: var(--ink); text-decoration: none; border-radius: var(--r-xs);
+  transition: background-color var(--m-out) var(--ease);
+}
+.search-result.is-link:hover { background: var(--surface-2); transition-duration: var(--m-in); }
+.search-result-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-xs); }
+.search-result-kind { font-size: 13px; font-weight: var(--w-label); color: var(--ink-subtle); }
+.search-result-text { font-size: 16px; line-height: 1.5; }
+.search-result-text mark { background: var(--surface-3); color: var(--ink); border-radius: 2px; }

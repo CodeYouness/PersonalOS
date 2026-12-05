@@ -7,7 +7,8 @@ import { journalHref } from '@/components/journal.js';
  * The Journal's recent days (ADR 0078): every day in the window with
  * something written, newest first -- its date, how many entries, how its
  * first entry opens -- each a link to that day. The day open is marked. With
- * nothing written in the window, one quiet line.
+ * nothing written in the window, one quiet line. Above them, a field that
+ * searches everything you wrote and said (ADR 0087) on the Search screen.
  *
  * @param {{
  *   days: import('@/lib/domain/derive/journal.js').JournalDay[],
@@ -23,6 +24,12 @@ export default function JournalDays({ days, dayKey, windowDays }) {
         <span className="caption">Last {windowDays} days</span>
       </div>
       <div className="card-body">
+        <form className="search-form" action="/search" method="get" role="search">
+          <input className="input" type="search" name="q" placeholder="Search everything you wrote" aria-label="Search everything you wrote" maxLength={200} />
+          <button type="submit" className="visually-hidden">
+            Search
+          </button>
+        </form>
         {days.length === 0 ? (
           <p className="caption">Nothing written in the last {windowDays} days</p>
         ) : (

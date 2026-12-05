@@ -448,6 +448,20 @@ nothing to refuse: that answer is no-model, first.
 
 ---
 
+## Search
+
+Finding again what you wrote or said (ADR 0087): the journal, memories,
+captures, tasks, reviews, goals, appointments and people. A **query** is
+words; each must **begin** a word of the record, capitals and accents aside
+("caffe" finds "Caffè", "corn" finds "cornetto"), all of them, in any
+order. What a record says is fixed per kind in `lib/domain/search.js`: a
+task's title and note, a person's name, organisation and note, a review's
+three answers and its lever. Results are listed **newest day first** --
+the day an entry is for, a capture was said, a review's week began, any
+other record was made -- at most `limits.searchResults`. Nothing is stored
+for it but the SQLite index, which is rebuilt from the records. Movements
+have their own search on Money (ADR 0058).
+
 ## Event
 
 **Is** something that happened, at a time. The timeline is a query over these.
