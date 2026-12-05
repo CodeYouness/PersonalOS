@@ -30,6 +30,7 @@ import { dayTimeTotal } from '@/lib/domain/derive/time.js';
  * @property {(questionId: string, value: unknown) => void} onAnswer
  * @property {(questionId: string, value: number) => void} onCount
  * @property {(area: string, minutes: number) => void} onTime
+ * @property {(questionId: string, text: string) => void} [onDraft]
  */
 
 /** What the two readings are called, where a tap group needs a name. */
@@ -168,6 +169,43 @@ function HabitBody({ question, state, busy, when, skipReasons, onAnswer, onCount
 }
 
 /**
+ * The body of an appointment's card: when it was, a line on how it went --
+ * kept word for word in the journal, about the appointment -- and "Nothing
+ * to note" for one that needs none.
+ *
+ * @param {{ question: Question, state: CheckinState, busy: boolean, onAnswer: AnswerHandlers['onAnswer'], onDraft: (questionId: string, text: string) => void }} props
+ */
+function AppointmentBody({ question, state, busy, onAnswer, onDraft }) {
+  const text = state.drafts[question.id] ?? '';
+  const inputId = 'checkin-appointment-' + question.id.replace(/[^a-z0-9_-]/gi, '-');
+  return (
+    <>
+      {question.startTime !== undefined && <p className="checkin-sub num">At {question.startTime}</p>}
+      <form
+        className="checkin-open"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (text.trim() !== '') onAnswer(question.id, { text });
+        }}
+      >
+        <label className="checkin-label" htmlFor={inputId}>
+          A line on how it went
+        </label>
+        <ProseBox id={inputId} rows={2} placeholder="Kept word for word in the journal." value={text} onChange={(event) => onDraft(question.id, event.target.value)} />
+        <div className="checkin-actions">
+          <button type="button" className="btn-ghost" disabled={busy || question.answered} onClick={() => onAnswer(question.id, { none: true })}>
+            Nothing to note
+          </button>
+          <button type="submit" className="btn-primary" aria-label={'Save how ' + question.label + ' went'} disabled={busy || text.trim() === ''}>
+            Save
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+/**
  * The body of the time card: a stepper per area in half hours, each saying
  * which habits its time counts as (ADR 0039), then "Nothing to declare" on
  * a day not declared, and Save.
@@ -223,7 +261,7 @@ export function TimeBody({ question, state, busy, filled, areas, step, max, onAn
  *   onNext: () => void,
  * } & CheckinSettings & AnswerHandlers} props
  */
-export function QuestionCard({ question, state, today, areas, step, max, scale, skipReasons, onAnswer, onCount, onTime, onBack, onNext }) {
+export function QuestionCard({ question, state, today, areas, step, max, scale, skipReasons, onAnswer, onCount, onTime, onDraft = () => {}, onBack, onNext }) {
   const busy = state.pending !== null;
   const closed = closedQuestions(state);
   const when = whenSaid(state.day, today);
@@ -249,6 +287,7 @@ export function QuestionCard({ question, state, today, areas, step, max, scale, 
           </span>
         </div>
       )}
+      {kind === 'appointment' && <AppointmentBody question={question} state={state} busy={busy} onAnswer={onAnswer} onDraft={onDraft} />}
       {kind === 'time' && (
         <TimeBody question={question} state={state} busy={busy} filled areas={areas} step={step} max={max} onAnswer={onAnswer} onTime={onTime} />
       )}

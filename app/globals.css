@@ -499,6 +499,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .checkin-label { font-size: 16px; color: var(--ink); min-width: 0; }
 .checkin-open { display: flex; flex-direction: column; gap: var(--s-xs); }
 .checkin-open textarea.input { min-height: 72px; }
+.checkin-card .checkin-open { width: 100%; }
 .checkin-notes { display: flex; flex-direction: column; gap: var(--s-md); }
 .checkin-note { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-xs); }
 .checkin-note-text {
@@ -1874,3 +1875,7 @@ a.cite { text-decoration: none; }
 @media (max-width: 480px) {
   .finance-accounts-table .finance-stale { display: none; }
 }
+
+/* A proposal waiting on Home (ADR 0080): its line, then Accept and Discard. */
+.proposal-row { flex-wrap: wrap; }
+.proposal-actions { display: flex; align-items: center; gap: var(--s-xs); margin-left: auto; }
