@@ -42,6 +42,8 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  *   onType: (text: string) => void,
  *   onDraft?: (questionId: string, text: string) => void,
  *   onUndo: (actionId: string) => void,
+ *   onAccept?: (actionId: string) => void,
+ *   onDiscard?: (actionId: string) => void,
  *   onBack: () => void,
  *   onNext: () => void,
  *   onOpenSheet: () => void,
@@ -50,7 +52,7 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  */
 export function CheckinView(props) {
   const { state, openText, switching, areas, step, max, scale, skipReasons } = props;
-  const { onPick, onAnswer, onCount, onTime, onType, onDraft, onUndo, onBack, onNext, onOpenSheet, onCloseSheet } = props;
+  const { onPick, onAnswer, onCount, onTime, onType, onDraft, onUndo, onAccept, onDiscard, onBack, onNext, onOpenSheet, onCloseSheet } = props;
   const today = todayOf(state);
   const busy = state.pending !== null || switching;
   const counted = progress(state);
@@ -84,6 +86,8 @@ export function CheckinView(props) {
             onTime={onTime}
             onType={onType}
             onUndo={onUndo}
+            onAccept={onAccept}
+            onDiscard={onDiscard}
             onClose={onCloseSheet}
           />
         ) : shown !== null ? (
@@ -97,7 +101,7 @@ export function CheckinView(props) {
           </>
         ) : (
           <CheckinSummary state={state} name={name} areas={areas} scale={scale} skipReasons={skipReasons}>
-            <CheckinNotes notes={state.notes} problems={state.noteProblems} lineErrors={state.lineErrors} pending={state.pending} removable={false} onUndo={onUndo} />
+            <CheckinNotes notes={state.notes} problems={state.noteProblems} lineErrors={state.lineErrors} pending={state.pending} removable={false} onUndo={onUndo} onAccept={onAccept} onDiscard={onDiscard} />
             <NoteBox
               label={state.notes.length === 0 ? 'Anything worth noting?' : 'Anything else worth noting?'}
               text={openText}
@@ -221,14 +225,20 @@ export default function Checkin({ server, areas, step, max, scale, skipReasons }
     reread();
   }
 
-  /** @param {string} actionId */
-  async function undo(actionId) {
+  /**
+   * Undoes a line, or accepts or discards a proposal (ADR 0080): the same
+   * request, then the day read again.
+   *
+   * @param {string} actionId
+   * @param {'undo' | 'accept' | 'discard'} [verb]
+   */
+  async function undo(actionId, verb = 'undo') {
     if (state.pending !== null) return;
     dispatch({ type: 'undoStart', actionId });
     /** @type {string | null} */
     let error = null;
     try {
-      await request('/api/actions/' + encodeURIComponent(actionId) + '/undo', { method: 'POST' });
+      await request('/api/actions/' + encodeURIComponent(actionId) + '/' + verb, { method: 'POST' });
     } catch (caught) {
       error = messageOf(caught);
     }
@@ -260,6 +270,8 @@ export default function Checkin({ server, areas, step, max, scale, skipReasons }
       onType={(text) => dispatch({ type: 'type', text })}
       onDraft={(questionId, text) => dispatch({ type: 'draft', questionId, text })}
       onUndo={undo}
+      onAccept={(actionId) => undo(actionId, 'accept')}
+      onDiscard={(actionId) => undo(actionId, 'discard')}
       onBack={() => dispatch({ type: 'back' })}
       onNext={() => dispatch({ type: 'next' })}
       onOpenSheet={() => dispatch({ type: 'openSheet' })}

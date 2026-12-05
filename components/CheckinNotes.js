@@ -14,10 +14,12 @@ import { CheckinReceipt } from '@/components/CheckinReceipt.js';
  *   pending: string | null,
  *   removable: boolean,
  *   onUndo: (actionId: string) => void,
+ *   onAccept?: (actionId: string) => void,
+ *   onDiscard?: (actionId: string) => void,
  * }} props `problems` the last note's lines not filed; `removable` whether
  *   each note offers Remove
  */
-export function CheckinNotes({ notes, problems, lineErrors, pending, removable, onUndo }) {
+export function CheckinNotes({ notes, problems, lineErrors, pending, removable, onUndo, onAccept, onDiscard }) {
   if (notes.length === 0 && problems.length === 0) return null;
   return (
     <div className="checkin-notes">
@@ -42,7 +44,7 @@ export function CheckinNotes({ notes, problems, lineErrors, pending, removable, 
                 {refused}
               </p>
             )}
-            {note.filed.length > 0 && <CheckinReceipt lines={note.filed} errors={lineErrors} pending={pending} onUndo={onUndo} />}
+            {note.filed.length > 0 && <CheckinReceipt lines={note.filed} errors={lineErrors} pending={pending} onUndo={onUndo} onAccept={onAccept} onDiscard={onDiscard} />}
           </figure>
         );
       })}

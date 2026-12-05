@@ -402,6 +402,21 @@ describe("the lines filed from a note", () => {
     expect(html.indexOf('Read ticked')).toBeLessThan(html.indexOf('Mood 4'));
   });
 
+  it('offers Accept and Discard on a proposed expense, and no Undo (ADR 0080)', () => {
+    const html = receipt([line('a3', 'Spent 12.50 — lunch', { name: 'expense.record', status: 'proposed', undoable: false })]);
+    expect(html).toContain('Proposed');
+    expect(html).toContain('aria-label="Accept Spent 12.50 — lunch"');
+    expect(html).toContain('aria-label="Discard Spent 12.50 — lunch"');
+    expect(html).not.toContain('>Undo<');
+  });
+
+  it('strikes a discarded proposal through, with nothing to press', () => {
+    const html = receipt([line('a3', 'Spent 12.50 — lunch', { name: 'expense.record', status: 'discarded', undoable: false })]);
+    expect(html).toContain('<s>Spent 12.50 — lunch</s>');
+    expect(html).toContain('Discarded');
+    expect(html).not.toContain('<button');
+  });
+
   it('offers Undo on a done line that can still be undone, naming it', () => {
     const html = receipt([line('a1', 'Read ticked'), line('a2', 'Work 1h', { undoable: false })]);
     expect(html).toContain('aria-label="Undo Read ticked"');
