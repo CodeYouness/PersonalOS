@@ -12,9 +12,13 @@ its own CSV export (`--format revolut`), which the user downloads from the app.
 
 This repository is public. Account numbers, client ids and anything the
 pages show stay out of this file, commits and PRs; the user's accounts and
-the command each takes are in `data/finance/agent-notes.md`.
+the command each takes are in `<DATA_DIR>/finance/agent-notes.md`.
 
 ## Before you start
+
+`<DATA_DIR>` is the directory `DATA_DIR` names in the main checkout's
+`.env.local` -- outside the repository once `npm run data:move` has run
+(ADR 0085), `data/` until then. Scripts read it from `.env.local` themselves.
 
 - **Months**: `--from YYYY-MM --to YYYY-MM`, both included. "This month" is
   the month of `today()` in `USER_TIMEZONE`. Ask only if the user named none.
@@ -28,7 +32,7 @@ the command each takes are in `data/finance/agent-notes.md`.
   that refuses to return such data is right, do not work around it.
 - **Saving**: the dump is downloaded by the page (a blob link) to the
   browser's download folder; downloading the user's own data is what they
-  asked for. Then move it into `data/finance/` of the main checkout,
+  asked for. Then move it into `<DATA_DIR>/finance/` of the main checkout,
   unchanged.
 
 ## The recipe, for every source
@@ -43,8 +47,8 @@ the command each takes are in `data/finance/agent-notes.md`.
    first and last day, the months covered.
 5. Download `{ "source": "<source>", "fetchedAt": "<ISO now>", "records": [...] }`
    as `<source>_<from>_<to>.json`.
-6. `npm run data:convert-dump -- data/finance/<dump> --from <m> --to <m>`:
-   read the dry run, then again with `--out data/finance/<name>`. A problem
+6. `npm run data:convert-dump -- <DATA_DIR>/finance/<dump> --from <m> --to <m>`:
+   read the dry run, then again with `--out <DATA_DIR>/finance/<name>`. A problem
    writes nothing: report it, do not edit the dump.
 7. Continue with `update-finances` from step 2 (find where the data stops),
    with the account's command from the notes.

@@ -10,16 +10,21 @@ app is where they read the result and type cash movements. Investments are
 not handed over: the broker is synced (`npm run sync:scalable`).
 
 This repository is public. The user's accounts, categories, merchants and
-the command each account takes are in **`data/finance/agent-notes.md`**
+the command each account takes are in **`<DATA_DIR>/finance/agent-notes.md`**
 (git-ignored). Read it first, and update it when something changes. Nothing
 personal goes in this file, a commit, a PR or a test.
 
 ## Where things run
 
+`<DATA_DIR>` is the directory `DATA_DIR` names in the main checkout's
+`.env.local` -- outside the repository once `npm run data:move` has run
+(ADR 0085), `data/` until then. Scripts read it from `.env.local` themselves.
+
 - Scripts that read or write the real data run from the **main checkout**
   (the folder the `personalos.serve` service runs from), on `main`.
-- A dry run is done on a **copy**: copy `data/personalos.json` and
-  `data/seed.json` to a scratch folder, run with `DATA_DIR=<copy>` and
+- A dry run is done on a **copy**: copy `<DATA_DIR>/personalos.json` to a
+  scratch folder (the repository's `data/seed.json` is read when the copy
+  has none), run with `DATA_DIR=<copy>` and
   `USER_TIMEZONE` as in the notes, delete the copy afterwards.
 - Before any `--write`: `launchctl bootout gui/$(id -u)/personalos.serve`.
   After: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/personalos.serve.plist`,
@@ -36,7 +41,7 @@ When the user asks for months instead of handing files over, run
 `fetch-statements` first: it saves and converts them, and ends where step 2
 begins.
 
-1. **Keep the original.** Copy what the user gave into `data/finance/`
+1. **Keep the original.** Copy what the user gave into `<DATA_DIR>/finance/`
    unchanged.
 2. **Find where the data stops.** For the account, read the last movements
    in the data and compare them with the export's: the overlap must agree.
@@ -44,7 +49,7 @@ begins.
 3. **Convert** to the statement shape the account's format reads
    (`scripts/statement-import/formats/`; the header and the vocabulary of
    each are in the file's comment). Save the converted CSV in
-   `data/finance/` beside the original.
+   `<DATA_DIR>/finance/` beside the original.
 
    **A Bybit card's JSON is converted by the script**, not by hand:
    `npm run data:convert-bybit -- <file.json> --known <earlier.csv> ...`
@@ -95,7 +100,7 @@ begins.
 7. **Report**, short: what was imported per account, what was categorised
    and how (rule, model, by hand), what is still open and why, the month's
    spending and income after, and anything left out of the import.
-8. **Write down what you learned** in `data/finance/agent-notes.md`: a new
+8. **Write down what you learned** in `<DATA_DIR>/finance/agent-notes.md`: a new
    merchant convention, a quirk of a source, a row to watch.
 
 ## What not to do

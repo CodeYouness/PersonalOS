@@ -23,6 +23,7 @@
     "verify": "npm run lint && npm run typecheck && npm run test && npm run build",
     "check:secrets": "node scripts/check-secrets.js",
     "data:reset": "node scripts/reset-data.js",
+    "data:move": "node scripts/move-data.js",
     "data:remove-demo-finance": "node scripts/remove-demo-finance.js",
     "data:import-ledger": "node scripts/import-ledger.js",
     "data:import-degiro": "node scripts/import-degiro.js",

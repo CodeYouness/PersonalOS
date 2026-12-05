@@ -34,9 +34,7 @@
  * amounts: keep it out of the repository.
  */
 
-// First: the key in .env.local must be in the environment before
-// lib/config/env.js reads it.
-import './categorise/env-files.js';
+// First: lib/config/env.js reads .env.local, so the key is there (ADR 0085).
 import '../lib/config/env.js';
 import { access, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';

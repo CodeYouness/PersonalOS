@@ -34,7 +34,7 @@ Two files, and the difference matters:
 | File | What it is |
 | --- | --- |
 | `data/seed.json` | The starting state. Versioned, demo content, never written to. |
-| `data/personalos.json` | Your life. Git-ignored, regenerated from the seed when missing. |
+| `data/personalos.json` | Your life, until `npm run data:move` puts it outside the repository (ADR 0085). Git-ignored, regenerated from the seed when missing. |
 
 Deleting the second one restores the first -- a destructive factory reset
 back to the demo content, not an undo of your last change. `npm run
