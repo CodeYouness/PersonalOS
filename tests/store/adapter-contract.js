@@ -2964,6 +2964,61 @@ export function runAdapterContract(label, load) {
       });
     });
 
+    describe('if-then commitments (ADR 0090)', () => {
+      const ifThen = (/** @type {string} */ goalId, extra = {}) => ({ when: 'I miss a session', action: 'I book Saturday', goalId, ...extra });
+
+      it('makes one on a goal, linked protects in the same write', async () => {
+        const goal = await store.createGoal({ name: 'Run 10k', horizon: 'month' });
+        const commitment = await store.createCommitment(ifThen(goal.id, { when: '  I skip a run ' }));
+
+        expect(commitment).toMatchObject({ when: 'I skip a run', action: 'I book Saturday', droppedOn: null });
+        expect(commitment.id.startsWith('commitment_')).toBe(true);
+        expect(await store.getLinks({ from: commitment.id, rel: 'protects' })).toMatchObject([{ to: goal.id }]);
+        expect(await store.getCommitment(commitment.id)).toEqual(commitment);
+        expect((await store.getCommitments()).map((c) => c.id)).toEqual([commitment.id]);
+      });
+
+      it('refuses a blank half, an unknown or done goal, an unknown field, and a protects link made by hand', async () => {
+        const goal = await store.createGoal({ name: 'Run 10k', horizon: 'month' });
+        await expect(store.createCommitment(ifThen(goal.id, { when: ' ' }))).rejects.toThrow(/when/);
+        await expect(store.createCommitment(ifThen(goal.id, { action: 'x'.repeat(limits.commitmentLineMaxLength + 1) }))).rejects.toThrow(/action/);
+        await expect(store.createCommitment(ifThen('goal_missing'))).rejects.toThrow(/no goal/);
+        await expect(store.createCommitment(ifThen('task_1'))).rejects.toThrow(/goal/);
+        await expect(store.createCommitment(ifThen(goal.id, { droppedOn: null }))).rejects.toThrow(/unknown field/);
+        const done = await store.createGoal({ name: 'Old', horizon: 'week' });
+        await store.updateGoal(done.id, { done: true });
+        await expect(store.createCommitment(ifThen(done.id))).rejects.toThrow(/done goal/);
+        expect(await store.getCommitments()).toEqual([]);
+
+        const task = await store.createTask({ title: 'x' });
+        await expect(store.createLink({ from: task.id, to: goal.id, rel: 'protects' })).rejects.toThrow(/createCommitment/);
+      });
+
+      it('corrects one, drops it once, then refuses corrections', async () => {
+        const goal = await store.createGoal({ name: 'Run 10k', horizon: 'month' });
+        const commitment = await store.createCommitment(ifThen(goal.id));
+        expect(await store.updateCommitment(commitment.id, { action: 'I run Sunday' })).toMatchObject({ action: 'I run Sunday' });
+
+        const dropped = await store.dropCommitment(commitment.id);
+        expect(dropped.droppedOn).toBe(today());
+        await expect(store.dropCommitment(commitment.id)).rejects.toThrow(/dropped on/);
+        await expect(store.updateCommitment(commitment.id, { when: 'x' })).rejects.toThrow(/dropped on/);
+      });
+
+      it('deletes one with its link, and goes with its goal', async () => {
+        const goal = await store.createGoal({ name: 'Run 10k', horizon: 'month' });
+        const first = await store.createCommitment(ifThen(goal.id));
+        expect(await store.deleteCommitment(first.id)).toBe(true);
+        expect(await store.getLinks({ from: first.id })).toEqual([]);
+        expect(await store.deleteCommitment(first.id)).toBe(false);
+
+        const second = await store.createCommitment(ifThen(goal.id));
+        await store.deleteGoal(goal.id);
+        expect(await store.getCommitment(second.id)).toBeNull();
+        expect(await store.getLinks({ from: second.id })).toEqual([]);
+      });
+    });
+
     describe('action records (ADR 0037)', () => {
       /** A record as the registry writes it after an action ran. */
       const done = (/** @type {Record<string, unknown>} */ overrides = {}) => ({

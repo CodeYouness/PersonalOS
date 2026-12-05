@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 28,
+  "schemaVersion": 29,
   "profile": {
     "name": "Sam Rivers",
     "role": "Independent consultant",
@@ -1040,5 +1040,6 @@
       "createdAt": "2026-11-20T09:15:00.008Z"
     }
   ],
-  "experiments": []
+  "experiments": [],
+  "commitments": []
 }

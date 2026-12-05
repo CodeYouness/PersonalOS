@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 import FinanceWorthChart from '@/components/FinanceWorthChart.js';
 import OpenCaptureLog from '@/components/OpenCaptureLog.js';
-import { ageTitle, dayLabel, formatEuro, formatMoneyChange, formatPercentChange, monthLabel, percent, shortDate } from '@/components/format.js';
+import { ageTitle, dayLabel, formatEuro, formatMoneyChange, formatPercentChange, monthLabel, percent, shortDate, slippedLabel } from '@/components/format.js';
 
 /**
  * Home's sections under the check-in (ADR 0040, 0074): what needs you, the
@@ -145,7 +145,7 @@ export function WorthNoting({ notes }) {
       <h2 id="home-notes" className="subhead">Worth noting</h2>
       <ul className="home-rows">
         {notes.map((note) => (
-          <li key={note.kind + (note.kind === 'missed' ? ':' + note.label : '')}>
+          <li key={note.kind + (note.kind === 'missed' ? ':' + note.label : note.kind === 'commitment' ? ':' + note.id : '')}>
             <Link className="home-row" href={note.href}>
               <span className="home-row-text">{noteSentence(note)}</span>
             </Link>
@@ -167,6 +167,11 @@ export function noteSentence(note) {
   switch (note.kind) {
     case 'lever':
       return 'This week’s lever: ' + note.lever;
+    case 'commitment':
+      return (
+        note.goal + ' slipped' + (note.slipped === null ? ' past its target date' : ' (' + slippedLabel(note.slipped, /** @type {'week' | 'month'} */ (note.horizon)) + ')') +
+        '. You said: if ' + note.when + ', then ' + note.action + '.'
+      );
     case 'missed':
       return note.label + ' not kept on its last ' + note.days + ' scheduled days.';
     case 'kept':

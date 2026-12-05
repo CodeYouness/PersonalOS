@@ -1907,3 +1907,14 @@ a.cite { text-decoration: none; }
 .experiment-close, .experiment-declare { display: flex; flex-direction: column; gap: var(--s-xs); flex-basis: 100%; }
 .experiment-declare { margin-top: var(--s-md); }
 .experiment-declare .experiment-actions label { display: inline-flex; align-items: center; gap: 6px; }
+
+/* If-then commitments in the Goals panel (ADR 0090). */
+.goal-commitments { margin-top: var(--s-lg); padding-top: var(--s-md); border-top: 1px solid var(--hairline); }
+.goal-commitments > h3 { margin: 0 0 var(--s-xs); font-weight: var(--w-label); }
+.commitment-list { list-style: none; margin: 0 0 var(--s-sm); padding: 0; }
+.commitment-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-xs); padding: var(--s-xs) 0; }
+.commitment-row.is-dropped .commitment-text { color: var(--ink-subtle); }
+.commitment-text { margin: 0; font-size: 16px; flex-basis: 100%; }
+.commitment-actions { display: flex; gap: var(--s-xs); margin-left: auto; }
+.commitment-form { display: flex; flex-direction: column; gap: var(--s-xs); }
+.commitment-form .btn-ghost { align-self: flex-start; }

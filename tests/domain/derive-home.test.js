@@ -256,6 +256,26 @@ describe('worthNoting', () => {
     ]);
   });
 
+  it('notes each if-then commitment whose goal slipped, after the lever (ADR 0090)', () => {
+    const goal = { id: 'goal_a', name: 'Ship the course', horizon: 'week' };
+    const commitment = { id: 'commitment_a', when: 'I miss a session', action: 'I book Saturday' };
+    expect(
+      notes({ lastWeek: { ...reviewed, lever: 'Pricing page first' }, commitments: [{ commitment, goal, slipped: 2, targetPassed: false }] })
+    ).toEqual([
+      { kind: 'lever', lever: 'Pricing page first', href: '/review?week=' + LAST_MONDAY },
+      {
+        kind: 'commitment',
+        id: 'commitment_a',
+        goal: 'Ship the course',
+        when: 'I miss a session',
+        action: 'I book Saturday',
+        slipped: 2,
+        horizon: 'week',
+        href: '/goals?goal=goal_a',
+      },
+    ]);
+  });
+
   describe('the habits kept this week against the four weeks before', () => {
     // Baseline: four weeks, one habit every day, kept on `baselineKept` of 28 days.
     // This week: Monday and Tuesday, two habits, all kept or not.
