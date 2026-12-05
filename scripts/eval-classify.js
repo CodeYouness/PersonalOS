@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `npm run eval:classify [-- --suite <classify|checkin>] [-- --model <id> ...]`
+ * `npm run eval:classify [-- --suite <classify|checkin|categorise>] [-- --model <id> ...]`
  * (#197): runs a fixed set of made-up sentences on each model and prints how
  * well each did and what it cost -- so a cheaper model is chosen on a
  * result, not a hunch. Two suites:
@@ -9,6 +9,9 @@
  * - `checkin`: reads check-in open answers for the actions they name (ADR
  *   0037, lib/checkin/interpret.js), scored action by action against
  *   invented habits, categories and accounts.
+ * - `categorise`: proposes a category for bank merchant keys (ADR 0043,
+ *   scripts/categorise/model.js), scored right, declined or wrong against
+ *   an invented category tree.
  *
  * It calls the real API with your key and spends money, so it is run on
  * purpose and never by `npm run verify` or CI; with no key it says so and
@@ -24,9 +27,11 @@ import { CASES, CATEGORIES } from './eval-classify/cases.js';
 import { formatMicros, summarise } from './eval-classify/score.js';
 import { CASES as CHECKIN_CASES, CONTEXT as CHECKIN_CONTEXT } from './eval-checkin/cases.js';
 import { summarise as summariseCheckin } from './eval-checkin/score.js';
+import { CASES as CATEGORISE_CASES, CATEGORIES as CATEGORISE_CATEGORIES } from './eval-categorise/cases.js';
+import { summariseRun as summariseCategorise } from './eval-categorise/score.js';
 
 /** The suites, the first the default. */
-const SUITES = ['classify', 'checkin'];
+const SUITES = ['classify', 'checkin', 'categorise'];
 
 /**
  * Compared when no --model is given: Haiku 5.5, the default since #198, and
@@ -120,6 +125,8 @@ if (readModelSettings(combinedEnv).anthropicApiKey === null) {
   process.exitCode = 1;
 } else if (suite === 'checkin') {
   await runCheckin();
+} else if (suite === 'categorise') {
+  await runCategorise();
 } else {
   await runClassify();
 }
@@ -218,6 +225,33 @@ async function runCheckin() {
       if (miss.missed.length > 0) console.log('    missed   ' + JSON.stringify(miss.missed));
       if (miss.extra.length > 0) console.log('    extra    ' + JSON.stringify(miss.extra));
       if (miss.got === null) console.log('    got      nothing: ' + miss.error);
+    }
+  }
+}
+
+async function runCategorise() {
+  const { proposeByModel } = await import('./categorise/model.js');
+  const items = CATEGORISE_CASES.map((testCase) => testCase.item);
+
+  console.log('\n' + CATEGORISE_CASES.length + ' merchant keys; prices read ' + PRICES_READ);
+  for (const model of models) {
+    process.stderr.write(model + '\n');
+    // One call with every key, as `data:categorise --model` sends a batch.
+    const asked = await proposeByModel(items, CATEGORISE_CATEGORIES, { model, batchSize: items.length });
+    if (asked.outcome !== 'asked') throw new Error('no model access');
+    if (asked.failedCalls === asked.calls) {
+      console.log('\n' + model + ' -- every call failed, nothing scored. The first: ' + asked.errors[0]);
+      process.exitCode = 1;
+      continue;
+    }
+    const { counts, misses } = summariseCategorise(CATEGORISE_CASES, asked.answers);
+    console.log('\n' + model + ' -- ' + counts.right + ' / ' + CATEGORISE_CASES.length + ' right, ' + counts.declined + ' declined, ' + counts.wrong + ' wrong');
+    if (asked.dropped > 0) console.log('  dropped     ' + asked.dropped + ' answers naming no key sent or no category offered');
+    console.log('  tokens      ' + asked.usage.inputTokens + ' in, ' + asked.usage.outputTokens + ' out');
+    const micros = microsFor(model, asked.usage);
+    console.log('  cost        ' + (micros === null ? 'no price for this model' : formatMicros(micros) + ' the run'));
+    for (const miss of misses) {
+      console.log('  ' + miss.outcome.padEnd(9) + miss.key + ' (' + miss.direction + ') -- got ' + miss.got + ', accepted ' + JSON.stringify(miss.accept));
     }
   }
 }

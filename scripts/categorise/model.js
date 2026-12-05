@@ -40,21 +40,24 @@ import { categoryPath, isArchived } from './plan.js';
  *   declined: number,
  *   dropped: number,
  *   errors: string[],
+ *   usage: { inputTokens: number, outputTokens: number },
  * }} ModelResult answers by the item's index in the list given
  */
 
 /**
  * @param {ModelItem[]} items
  * @param {import('../../lib/domain/types.js').FinanceCategory[]} categories
- * @param {{ batchSize?: number }} [options]
+ * @param {{ batchSize?: number, model?: string }} [options] `model` for the
+ *   eval (`npm run eval:classify -- --suite categorise`); the call type's own
+ *   model otherwise
  * @returns {Promise<ModelResult>}
  */
-export async function proposeByModel(items, categories, { batchSize = limits.categoriseBatchKeys } = {}) {
+export async function proposeByModel(items, categories, { batchSize = limits.categoriseBatchKeys, model = env.models.categorise } = {}) {
   if (!hasModelAccess()) return { outcome: 'no-model' };
   const offered = offeredCategories(categories);
   const ids = new Set(offered.map((category) => category.id));
   /** @type {Extract<ModelResult, { outcome: 'asked' }>} */
-  const result = { outcome: 'asked', keys: items.length, answers: new Map(), calls: 0, failedCalls: 0, failedItems: 0, declined: 0, dropped: 0, errors: [] };
+  const result = { outcome: 'asked', keys: items.length, answers: new Map(), calls: 0, failedCalls: 0, failedItems: 0, declined: 0, dropped: 0, errors: [], usage: { inputTokens: 0, outputTokens: 0 } };
   if (items.length === 0 || offered.length === 0) return result;
 
   for (let start = 0; start < items.length; start += batchSize) {
@@ -62,7 +65,7 @@ export async function proposeByModel(items, categories, { batchSize = limits.cat
     result.calls += 1;
     let input;
     try {
-      input = await ask(batch, offered);
+      input = await ask(batch, offered, model, result.usage);
     } catch (error) {
       result.failedCalls += 1;
       result.failedItems += batch.length;
@@ -108,9 +111,11 @@ function offeredCategories(categories) {
 /**
  * @param {{ ref: string, item: ModelItem }[]} batch
  * @param {{ id: string, path: string, kind: string }[]} offered
+ * @param {string} model
+ * @param {{ inputTokens: number, outputTokens: number }} usage added to
  * @returns {Promise<unknown>} the tool call's input, unchecked
  */
-async function ask(batch, offered) {
+async function ask(batch, offered, model, usage) {
   const movements = batch.map(({ ref, item }) => ({
     ref,
     key: item.key,
@@ -119,12 +124,14 @@ async function ask(batch, offered) {
     ...(item.bankCategory === '' ? {} : { bankCategory: item.bankCategory }),
   }));
   const reply = await callTool({
-    model: env.models.categorise,
+    model,
     maxTokens: limits.categoriseMaxTokens,
     system: SYSTEM_PROMPT,
     tool: PROPOSE_TOOL,
     messages: [{ role: 'user', content: JSON.stringify({ categories: offered, movements }) }],
   });
+  usage.inputTokens += reply.usage?.inputTokens ?? 0;
+  usage.outputTokens += reply.usage?.outputTokens ?? 0;
   // A reply cut off at the ceiling is missing its last answers: a failure,
   // never a shorter answer.
   if (reply.stopReason === 'max_tokens') throw new Error('the reply was cut off at max_tokens');
