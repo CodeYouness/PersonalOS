@@ -123,6 +123,12 @@ export const CASES = Object.freeze([
   { text: 'Ho fatto yoga stamattina', expected: [], optional: [{ action: 'time.set', params: { area: 'training' } }] },
   { text: 'Went swimming after work', expected: [], optional: [{ action: 'time.set', params: { area: 'training' } }] },
 
+  // A habit done a little is done; one only planned is a task, not done.
+  { text: 'Letto due pagine prima di dormire', expected: [READ] },
+  { text: 'Meditated for barely five minutes', expected: [MEDITATE] },
+  { text: 'Domani devo leggere il capitolo tre', expected: [{ action: 'task.create' }] },
+  { text: 'Un gelato da 4 euro in centro', expected: [spent(400)] },
+
   // Ambiguous: "the usual" is not a habit named.
   { text: 'Fatto il solito, poi pizza con gli amici per 14 euro', expected: [spent(1400, 'cat_restaurants')] },
 ]);

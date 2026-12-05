@@ -78,9 +78,9 @@ describe('the cases', () => {
   const categories = new Set(CONTEXT.categories.map((category) => category.id));
   const all = CASES.flatMap((testCase) => [...testCase.expected, ...(testCase.optional ?? [])]);
 
-  it('number between twenty and thirty, and include answers with nothing to file', () => {
+  it('number between twenty and forty, and include answers with nothing to file', () => {
     expect(CASES.length).toBeGreaterThanOrEqual(20);
-    expect(CASES.length).toBeLessThanOrEqual(30);
+    expect(CASES.length).toBeLessThanOrEqual(40);
     expect(CASES.some((testCase) => testCase.expected.length === 0)).toBe(true);
   });
 
