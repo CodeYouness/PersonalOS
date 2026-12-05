@@ -1,6 +1,7 @@
 # 0061. A bank's own API is saved by the browser and converted by a script
 
-- **Status** accepted
+- **Status** accepted; amended by [0084](0084-no-open-banking-the-browser-stays.md):
+  open banking is no longer the next step
 - **Date** 2026-11-19
 
 ## Context
