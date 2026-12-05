@@ -95,6 +95,7 @@ describe('the registry', () => {
       'time.set',
       'time.none',
       'journal.add',
+      'appointment.none',
       'task.create',
       'expense.record',
     ]);
@@ -109,7 +110,7 @@ describe('the registry', () => {
     expect(callable).not.toContain('mood.set');
     expect(callable).not.toContain('energy.set');
     expect(callable).toContain('habit.set');
-    expect(registry.listActions({ modelCallable: false }).map((action) => action.name)).toEqual(['mood.set', 'energy.set']);
+    expect(registry.listActions({ modelCallable: false }).map((action) => action.name)).toEqual(['mood.set', 'energy.set', 'appointment.none']);
   });
 
   it('finds an action by name, or null', () => {
