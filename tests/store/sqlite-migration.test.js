@@ -49,3 +49,17 @@ it('starts from the seed when the database is new, and rolls back a refused chan
   ).rejects.toThrow('refused');
   expect(await sqlite.readState()).toStrictEqual(before);
 });
+
+it('builds the search index for a database written before it existed', async () => {
+  await sqlite.resetState();
+  await sqlite.updateState((state) => {
+    state.journal.push(/** @type {any} */ ({ id: 'journal_old', date: '2026-01-01', text: 'Ippopotamo al lago', tags: [] }));
+  });
+  const { DatabaseSync } = await import('node:sqlite');
+  sqlite.closeDatabase();
+  const raw = new DatabaseSync(sqlite.workingPath());
+  raw.exec("DELETE FROM search_index; DELETE FROM meta WHERE key = 'searchIndex';");
+  raw.close();
+
+  expect(await sqlite.searchIds(['ippopot'])).toEqual([{ kind: 'journal', id: 'journal_old' }]);
+});

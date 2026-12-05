@@ -727,6 +727,46 @@ export function runAdapterContract(label, load) {
       });
     });
 
+    describe('search (ADR 0087)', () => {
+      it('finds every word as the start of a word, ignoring case and accents, newest day first', async () => {
+        const older = await store.createJournalEntry({ date: '2026-04-01', text: 'Caffè e cornetto al bar con Marta.' });
+        const newer = await store.createJournalEntry({ date: '2026-04-03', text: 'Ancora un CAFFE, poi la palestra.' });
+        await store.createJournalEntry({ date: '2026-04-02', text: 'Niente di speciale.' });
+
+        const hits = await store.search('caffe');
+        const journal = hits.filter((hit) => hit.kind === 'journal');
+
+        expect(journal.map((hit) => hit.id)).toEqual([newer.id, older.id]);
+        expect(journal[0]).toEqual({ kind: 'journal', id: newer.id, day: '2026-04-03', text: 'Ancora un CAFFE, poi la palestra.' });
+        expect((await store.search('corn MARTA')).map((hit) => hit.id)).toEqual([older.id]);
+        expect(await store.search('cornetto palestra')).toEqual([]);
+      });
+
+      it('reads tasks, people and a change made after they were written, and forgets what was deleted', async () => {
+        const task = await store.createTask({ title: 'Chiamare il commercialista' });
+        const person = await store.createPerson({ name: 'Giulia Verdi', organization: 'Studio Zeta', note: '' });
+
+        expect((await store.search('commerc')).map((hit) => hit.id)).toContain(task.id);
+        expect((await store.search('zeta')).map((hit) => hit.id)).toEqual([person.id]);
+
+        await store.updateTask(task.id, { title: 'Pagare la bolletta' });
+        expect((await store.search('commerc')).map((hit) => hit.id)).not.toContain(task.id);
+        expect((await store.search('bollet')).map((hit) => hit.id)).toContain(task.id);
+
+        await store.deleteTask(task.id);
+        expect((await store.search('bollet')).map((hit) => hit.id)).not.toContain(task.id);
+      });
+
+      it('finds nothing for a query with no word, and caps the results', async () => {
+        for (const day of ['2026-04-01', '2026-04-02', '2026-04-03']) {
+          await store.createJournalEntry({ date: day, text: 'zanzara ' + day });
+        }
+        expect(await store.search('  ?! ')).toEqual([]);
+        expect(await store.search('zanzara', { limit: 2 })).toHaveLength(2);
+        await expect(store.search('zanzara', { limit: 0 })).rejects.toThrow();
+      });
+    });
+
     describe('journal and memory', () => {
       it('keeps several entries on the same day', async () => {
         // A morning thought and an evening one are two things, not a
