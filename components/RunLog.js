@@ -17,7 +17,7 @@ const OUTCOMES = { ok: 'OK', failed: 'Failed', skipped: 'Skipped' };
 const WAITS = { unlocked: 'When the Mac is unlocked' };
 
 /** The engine of a run, as the log words it. */
-const ENGINES = { script: 'Script', 'small-model': 'Model' };
+const ENGINES = { script: 'Script', 'small-model': 'Model', 'strong-model': 'Strong model' };
 
 /**
  * The run log (#289, ADR 0063): each configured schedule with its last run

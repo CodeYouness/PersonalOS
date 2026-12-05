@@ -3019,6 +3019,53 @@ export function runAdapterContract(label, load) {
       });
     });
 
+    describe('insights: the weekly reading kept or discarded (ADR 0091)', () => {
+      const MONDAY = '2026-11-23';
+      const item = (/** @type {Record<string, unknown>} */ extra = {}) => ({
+        week: MONDAY,
+        kind: 'observation',
+        text: 'Una settimana regolare.',
+        cites: ['figure:mood-avg:week', 'figure:mood-avg:week'],
+        status: 'kept',
+        ...extra,
+      });
+
+      it('keeps one for its week, its cites once each', async () => {
+        const kept = await store.saveInsight(item());
+        expect(kept).toMatchObject({ week: MONDAY, kind: 'observation', text: 'Una settimana regolare.', cites: ['figure:mood-avg:week'], status: 'kept' });
+        expect(kept.id.startsWith('insight_')).toBe(true);
+        expect(await store.getInsights({ week: MONDAY })).toEqual([kept]);
+        expect(await store.getInsights({ week: '2026-11-30' })).toEqual([]);
+      });
+
+      it('treats the same words for the same week as one item, whose status the latest save sets', async () => {
+        const first = await store.saveInsight(item({ status: 'discarded' }));
+        const again = await store.saveInsight(item({ status: 'kept' }));
+        expect(again.id).toBe(first.id);
+        expect((await store.getInsights()).map((i) => i.status)).toEqual(['kept']);
+      });
+
+      it.each([
+        ['a day that is not a Monday', { week: '2026-11-24' }],
+        ['an unknown kind', { kind: 'verdict' }],
+        ['a blank text', { text: ' ' }],
+        ['an over-long text', { text: 'x'.repeat(limits.insightTextMaxLength + 1) }],
+        ['no cites', { cites: [] }],
+        ['a blank cite', { cites: [' '] }],
+        ['an unknown status', { status: 'maybe' }],
+        ['an unknown field', { model: 'x' }],
+      ])('refuses %s and writes nothing', async (_label, extra) => {
+        await expect(store.saveInsight(item(extra))).rejects.toThrow();
+        expect(await store.getInsights()).toEqual([]);
+      });
+
+      it('deletes one', async () => {
+        const kept = await store.saveInsight(item());
+        expect(await store.deleteInsight(kept.id)).toBe(true);
+        expect(await store.deleteInsight(kept.id)).toBe(false);
+      });
+    });
+
     describe('action records (ADR 0037)', () => {
       /** A record as the registry writes it after an action ran. */
       const done = (/** @type {Record<string, unknown>} */ overrides = {}) => ({
