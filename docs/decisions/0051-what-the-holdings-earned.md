@@ -1,6 +1,7 @@
 # 0051. What the holdings earned
 
-- **Status** accepted
+- **Status** accepted; amended by [0083](0083-a-tax-rate-per-holding.md):
+  a holding's tax class sets its rate, 26% or 12.5% on government bonds
 - **Date** 2026-11-17
 
 ## Context

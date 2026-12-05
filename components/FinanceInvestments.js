@@ -196,14 +196,16 @@ export default function FinanceInvestments({ returns, todayKey, place, selectedI
       <ul className="finance-investments-lines">
         {totals.afterTax !== null && (
           <li>
-            After {returns.taxPercent}% tax <Signed amount={totals.afterTax} />
+            {returns.taxPercent === null ? 'After tax' : 'After ' + returns.taxPercent + '% tax'} <Signed amount={totals.afterTax} />
             {totals.afterTaxRatio !== null && (
               <>
                 {' ('}
                 <Share ratio={totals.afterTaxRatio} />)
               </>
             )}
-            <span className="caption"> each gain taxed on its own; a loss is not reduced</span>
+            <span className="caption">
+              {returns.taxPercent === null ? ' each gain taxed on its own, at its holding’s rate' : ' each gain taxed on its own'}; a loss is not reduced
+            </span>
           </li>
         )}
         {totals.realised !== null && (
@@ -273,11 +275,10 @@ export default function FinanceInvestments({ returns, todayKey, place, selectedI
  * @param {{
  *   row: HoldingReturn,
  *   since: string | null,
- *   taxPercent: number,
  *   todayKey: string,
- * }} props
+ * }} props the rate after tax is the holding's own (ADR 0083)
  */
-export function HoldingPosition({ row, since, taxPercent, todayKey }) {
+export function HoldingPosition({ row, since, todayKey }) {
   const open = row.account.archivedOn === null;
   /** @param {number} amount @param {number | null} ratio */
   const signed = (amount, ratio) => (
@@ -328,7 +329,7 @@ export function HoldingPosition({ row, since, taxPercent, todayKey }) {
             </tr>
             {row.afterTax !== null && (
               <tr>
-                <th scope="row">After {taxPercent}% tax</th>
+                <th scope="row">After {row.taxPercent}% tax</th>
                 <td className="num">{signed(row.afterTax, row.afterTaxRatio)}</td>
               </tr>
             )}

@@ -9,7 +9,7 @@ import FinanceHoldings from '@/components/FinanceHoldings.js';
 import { shortDate } from '@/components/format.js';
 import { messageOf, request } from '@/components/request.js';
 import { isSyncedAccount } from '@/lib/domain/origin.js';
-import { ACCOUNT_KINDS, ACCOUNT_VALUATIONS } from '@/personalos.config.js';
+import { ACCOUNT_KINDS, ACCOUNT_VALUATIONS, TAX_CLASSES, limits } from '@/personalos.config.js';
 
 /** @typedef {import('@/lib/domain/types.js').FinanceAccount} FinanceAccount */
 /** @typedef {import('@/lib/domain/types.js').FinanceObservation} FinanceObservation */
@@ -20,6 +20,13 @@ import { ACCOUNT_KINDS, ACCOUNT_VALUATIONS } from '@/personalos.config.js';
 /** @type {Record<FinanceAccount['kind'], string>} */
 const KIND_CHOICES = { cash: 'Cash', investment: 'Investment', asset: 'Asset', liability: 'Debt' };
 
+/** A holding's tax class as its panel offers it (ADR 0083), with its rate. */
+/** @type {Record<FinanceAccount['taxClass'], string>} */
+const TAX_CLASS_CHOICES = {
+  standard: 'Standard, ' + limits.financeCapitalGainsTaxPercent + '%',
+  government_bonds: 'Government bonds, ' + limits.financeGovernmentBondTaxPercent + '%',
+};
+
 /**
  * The Finances screen's account panel (#114), opened by `?account=<id>`:
  * what the account is worth, recorded the way it is valued -- balances
@@ -29,7 +36,8 @@ const KIND_CHOICES = { cash: 'Cash', investment: 'Investment', asset: 'Asset', l
  * and net worth show what was really saved.
  *
  * The rest of an account's life is here too (#115): the name saves when you
- * leave it; Archive takes a closed account out of the table, keeping its
+ * leave it; a holding's tax class -- the rate its gain is taxed at, ADR
+ * 0083 -- saves when you pick one; Archive takes a closed account out of the table, keeping its
  * data, and Restore puts it back; Delete asks first and removes the account
  * with everything recorded on it -- except a synced account, which the next
  * sync would create again: Archive only.
@@ -141,6 +149,30 @@ export default function FinanceAccountDetail({ account, balances, trades, prices
             }}
           />
         </div>
+        {account.valuation === 'units' && (
+          <div className="field">
+            <span className="caption">Gain taxed as</span>
+            <div className="segmented" role="group" aria-label="Gain taxed as">
+              {TAX_CLASSES.map((choice) => {
+                const on = (account.taxClass ?? 'standard') === choice;
+                return (
+                  <button
+                    key={choice}
+                    type="button"
+                    className={'seg' + (on ? ' is-on' : '')}
+                    aria-pressed={on}
+                    disabled={isSaving}
+                    onClick={() => {
+                      if (!on) patch(accountUrl(account.id), { taxClass: choice });
+                    }}
+                  >
+                    {TAX_CLASS_CHOICES[/** @type {FinanceAccount['taxClass']} */ (choice)]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         {account.archivedOn !== null && (
           <p className="caption finance-hint">
             Archived on {shortDate(account.archivedOn, todayKey)}. It still counts in the history before that day.

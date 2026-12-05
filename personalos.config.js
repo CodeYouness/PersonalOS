@@ -431,6 +431,18 @@ export const ACCOUNT_KINDS = Object.freeze(['cash', 'investment', 'asset', 'liab
 export const ACCOUNT_VALUATIONS = Object.freeze(['balance', 'units']);
 
 /**
+ * How the gain on an investment is taxed (ADR 0083), the rate its "after
+ * tax" is net of: `standard` at `limits.financeCapitalGainsTaxPercent` (26),
+ * `government_bonds` at `limits.financeGovernmentBondTaxPercent` (12.5) --
+ * BTP and the like. Every account has one, `standard` unless you say
+ * otherwise; only an investment may be anything else. Yours even on a
+ * synced account: no sync writes it.
+ *
+ * @type {readonly string[]}
+ */
+export const TAX_CLASSES = Object.freeze(['standard', 'government_bonds']);
+
+/**
  * What a finance category counts as (#136): money in, or money out. Stored
  * on a top-level category only; a subcategory takes its parent's. Fixed once
  * the category or a subcategory is in use, so last year's totals never flip.
@@ -674,14 +686,13 @@ export const limits = Object.freeze({
   financeStaleAccountDays: 35,
   /**
    * The tax on a capital gain, in percent, that a holding's profit "after
-   * tax" is shown net of (ADR 0051): Italy's 26%, applied to every holding.
-   * A loss is not reduced by it.
+   * tax" is shown net of (ADR 0051): Italy's 26%, for a holding of the
+   * `standard` tax class (ADR 0083). A loss is not reduced by it.
    */
   financeCapitalGainsTaxPercent: 26,
   /**
-   * Italy's rate on government bonds (BTP and the like), 12.5%. Claimed, not
-   * read: a holding cannot say yet that it is one, so every holding takes the
-   * rate above (ADR 0051 says what would be needed).
+   * Italy's rate on government bonds (BTP and the like), 12.5%: a holding of
+   * the `government_bonds` tax class (ADR 0083).
    */
   financeGovernmentBondTaxPercent: 12.5,
   /** How far back the Health card aggregates. */

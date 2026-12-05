@@ -160,6 +160,14 @@ describe('the Investments fold', () => {
     expect(html).toContain('Left out, value or cost unknown: Test New Fund.');
   });
 
+  it("says each gain is taxed at its holding's rate when the rates differ (ADR 0083)", () => {
+    const accounts = inputs.accounts.map((/** @type {any} */ row) => (row.id === 'account_bond' ? { ...row, taxClass: 'government_bonds' } : row));
+    const mixed = investmentReturns({ ...inputs, accounts }, TODAY);
+    const text = renderToStaticMarkup(createElement(FinanceInvestments, { returns: mixed, todayKey: TODAY, place: {}, selectedId: null }));
+    expect(text).toContain('After tax <span class="num up">');
+    expect(text).toContain("at its holding’s rate; a loss is not reduced");
+  });
+
   it('is absent with no holding at all', () => {
     const none = investmentReturns({ ...inputs, accounts: [inputs.accounts[4]] }, TODAY);
     expect(renderToStaticMarkup(createElement(FinanceInvestments, { returns: none, todayKey: TODAY, place: {}, selectedId: null }))).toBe('');

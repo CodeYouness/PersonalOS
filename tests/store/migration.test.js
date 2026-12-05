@@ -519,7 +519,8 @@ describe('migration v9 to v10', () => {
   it('changes nothing else about an account, and no other row', () => {
     const before = v9Document();
     const migrated = migrate(before);
-    const { archivedOn, valuation, ...rest } = migrated.accounts[0];
+    // taxClass is v27's (ADR 0083), not this migration's.
+    const { archivedOn, valuation, taxClass, ...rest } = migrated.accounts[0];
     const { archived, ...restBefore } = before.accounts[0];
 
     expect(rest).toEqual(restBefore);
@@ -561,7 +562,7 @@ describe('migration v10 to v11', () => {
     const before = v10Document();
     const migrated = migrate(before);
 
-    expect(migrated.accounts.map((/** @type {any} */ { valuation, ...rest }) => rest)).toEqual(before.accounts);
+    expect(migrated.accounts.map((/** @type {any} */ { valuation, taxClass, ...rest }) => rest)).toEqual(before.accounts);
     expect(migrated.observations).toEqual(before.observations);
   });
 
@@ -1189,6 +1190,46 @@ describe('migration v24 to v25', () => {
 
   it('is idempotent', () => {
     const once = migrate(v24Document());
+    expect(migrate(once)).toEqual(once);
+  });
+});
+
+describe('migration v26 to v27', () => {
+  /** A v26 document: accounts say nothing about how their gain is taxed. */
+  const v26Document = () => {
+    const migrated = migrate(v12Document());
+    return {
+      ...migrated,
+      schemaVersion: 26,
+      accounts: migrated.accounts.map((/** @type {any} */ account) => {
+        const { taxClass, ...rest } = account;
+        return rest;
+      }),
+    };
+  };
+
+  it('makes every account standard, the 26% every holding was taxed at before (ADR 0083)', () => {
+    const before = v26Document();
+    const migrated = migrate(before);
+
+    expect(before.accounts.length).toBeGreaterThan(0);
+    expect(migrated.accounts.every((/** @type {any} */ account) => account.taxClass === 'standard')).toBe(true);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+  });
+
+  it('changes nothing else, and keeps a class already there', () => {
+    const before = v26Document();
+    const migrated = migrate(before);
+    expect({ ...migrated, accounts: [], schemaVersion: 0 }).toEqual({ ...before, accounts: [], schemaVersion: 0 });
+    expect(migrated.accounts.map((/** @type {any} */ { taxClass, ...rest }) => rest)).toEqual(before.accounts);
+
+    const [first, ...rest] = before.accounts;
+    const kept = migrate({ ...before, accounts: [{ ...first, taxClass: 'government_bonds' }, ...rest] });
+    expect(kept.accounts[0].taxClass).toBe('government_bonds');
+  });
+
+  it('is idempotent', () => {
+    const once = migrate(v26Document());
     expect(migrate(once)).toEqual(once);
   });
 });

@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { accountValueOn, periodInvested } from '@/lib/domain/derive/finance.js';
-import { averageCost, investmentReturns, netOfTax } from '@/lib/domain/derive/investments.js';
+import { averageCost, investmentReturns, netOfTax, taxPercentOf } from '@/lib/domain/derive/investments.js';
 import { limits } from '@/personalos.config.js';
 
 const TODAY = '2026-04-20';
@@ -242,6 +242,30 @@ describe('the year to date', () => {
     const future = investmentReturns(inputsOf({ trades: [...ETF_TRADES, ...BOND_TRADES, trade('account_bond', '2026-04-25', 'buy', 10, 900)] }), TODAY);
     expect(row(future, 'account_bond').ytd).toBe(-10000);
     expect(row(future, 'account_bond').units).toBe(100 * UNIT);
+  });
+});
+
+describe('a holding taxed by its class (ADR 0083)', () => {
+  const bonds = holding('account_bond', { taxClass: 'government_bonds' });
+  const mixed = investmentReturns(inputsOf({ accounts: [holding('account_etf'), bonds] }), TODAY);
+  const etf = row(mixed, 'account_etf');
+  const bond = row(mixed, 'account_bond');
+
+  it("nets each holding's gain of its own rate", () => {
+    expect(taxPercentOf(bonds)).toBe(limits.financeGovernmentBondTaxPercent);
+    expect(taxPercentOf(holding('x'))).toBe(limits.financeCapitalGainsTaxPercent);
+    expect(etf.taxPercent).toBe(26);
+    expect(bond.taxPercent).toBe(12.5);
+    expect(etf.afterTax).toBe(netOfTax(etf.gain, 26));
+    expect(bond.afterTax).toBe(netOfTax(bond.gain, 12.5));
+    expect(mixed.totals.afterTax).toBe(etf.afterTax + bond.afterTax);
+  });
+
+  it('names one rate for all of them only when they share it', () => {
+    expect(mixed.taxPercent).toBeNull();
+    const allBonds = investmentReturns(inputsOf({ accounts: [holding('account_etf', { taxClass: 'government_bonds' }), bonds] }), TODAY);
+    expect(allBonds.taxPercent).toBe(12.5);
+    expect(investmentReturns(inputsOf({ accounts: [] }), TODAY).taxPercent).toBe(26);
   });
 });
 

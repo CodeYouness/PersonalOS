@@ -1155,6 +1155,13 @@ is created (`ACCOUNT_VALUATIONS`):
   price on or before it, rounded half up to the cent once for the holding.
   Derived, never stored. Before its first trade it is unknown.
 
+**Tax class** says how a holding's gain is taxed (`TAX_CLASSES`, ADR 0083):
+`standard`, at 26%, or `government_bonds` -- BTP and the like -- at 12.5%.
+Every account has one, `standard` by default; only an investment may be
+anything else. It is set from the holding's panel and is yours even on a
+synced account: no sync writes it. A holding's "after tax" is net of its
+own rate; the totals say one rate only when every holding shares it.
+
 Only an investment chooses; cash, an asset and a debt are always `balance`.
 The choice is fixed once the account has a balance, a trade, a price or a
 transaction, so its history never changes meaning underneath it -- and so is
