@@ -75,8 +75,15 @@ never asks for links with rel `involves`.
 
 `lib/adapters/contract.js` lists the operations an adapter must provide, in
 the language of the domain. `tests/store/adapter-contract.js` is a suite
-parameterised by adapter: the JSON one runs it today, and a database one will
-run the same file. That is why the contract is a file and not a comment.
+parameterised by adapter: it runs on the adapter with its document in the
+JSON file and in SQLite (`PERSONALOS_STORAGE`, ADR 0086), and a database
+adapter written query by query would run the same file. That is why the
+contract is a file and not a comment.
+
+The adapter in `lib/adapters/json/index.js` holds every domain rule once and
+reaches its document through `lib/adapters/json/backend.js`: the JSON file
+(`file.js`) or SQLite (`lib/adapters/sqlite/database.js`), one row per
+record, every mutation one transaction.
 
 ## Schema versions
 
@@ -405,7 +412,9 @@ personal install is an environment variable, never a code change.
   promise chain and gives each temporary file a unique name. Within a process
   that is enough. Across two processes it is not, and neither would a lock
   file be worth its failure modes: the day you write from a phone and a laptop
-  at once is the day to move to a database. See
+  at once is the day to move to a database -- and SQLite storage
+  (`PERSONALOS_STORAGE=sqlite`, ADR 0086) makes each write one transaction
+  that another process waits for. See
   [0011](decisions/0011-writes-are-serialised-in-process.md).
 - **An in-memory link scan rather than an index.** At this volume a filter
   over an array is instant. When it stops being instant, the adapter builds a
