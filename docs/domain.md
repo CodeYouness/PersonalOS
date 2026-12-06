@@ -191,6 +191,19 @@ Each correction is its own event — `capture.undone`, `capture.refiled`,
 `capture.deleted` — so nothing about it is silent. See
 [ADR-0013](decisions/0013-a-capture-can-be-corrected-after-filing.md).
 
+### Voice note
+
+A capture said aloud (ADR 0093): the audio, kept under
+`<DATA_DIR>/voice/YYYY/YYYY-MM-DD/`, and a `voiceNotes` record of it -- its
+file, media type (`VOICE_AUDIO_TYPES`), origin, `clientId`, when it was said,
+when it was filed (`filedAt`) and why the last try did not (`failure`).
+
+It is transcribed on the machine by whisper.cpp and its words filed as a
+capture, which links to it `derived_from`; the words are that capture's text
+and nowhere else. A note not filed -- no model set, a failed or empty
+transcription -- stays **waiting**, with its audio, until `npm run voice:file`
+files it. A note is never deleted by the system.
+
 ---
 
 ## Journal Entry

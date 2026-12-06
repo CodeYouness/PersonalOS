@@ -49,6 +49,7 @@ export const ENTITY_TYPES = Object.freeze([
   'commitment',
   'insight',
   'wellbeing',
+  'voice',
 ]);
 
 /**
@@ -97,6 +98,25 @@ export const CONTEXT_PARTS = Object.freeze(/** @type {const} */ (['life', 'money
  * @type {readonly string[]}
  */
 export const CAPTURE_ORIGINS = Object.freeze(['bar', 'shortcut', 'telegram']);
+
+/**
+ * The kinds of audio a voice note may arrive as (ADR 0093), by media type,
+ * each with the extension its kept file takes. What a browser records --
+ * WebM in Chrome and Firefox, MP4 in Safari -- what Telegram sends (Ogg
+ * Opus) and what a phone saves. Anything else is refused before it is kept:
+ * the file name is made from this table, never from what the client said.
+ * A parameter after the type (`audio/webm;codecs=opus`) is ignored.
+ */
+export const VOICE_AUDIO_TYPES = Object.freeze({
+  'audio/webm': 'webm',
+  'audio/ogg': 'ogg',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/aac': 'aac',
+  'audio/mpeg': 'mp3',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+});
 
 /**
  * Who decided a capture's destination: the model, the keyword rules, or
@@ -309,7 +329,8 @@ export const LINK_RELS = Object.freeze([
   'about',
   /**
    * provenance: memory -> journal | capture, task -> capture, and a task or
-   * a transaction read off a check-in's open answer -> its journal entry
+   * a transaction read off a check-in's open answer -> its journal entry,
+   * and a capture -> the voice note it was transcribed from (ADR 0093)
    */
   'derived_from',
   /** money aimed at something: transaction -> goal */
@@ -666,6 +687,19 @@ export const limits = Object.freeze({
   homeTaskCount: 5,
   /** How far back the Journal's "Written lately" lists the days with an entry (ADR 0078). */
   journalRecentDays: 60,
+  /**
+   * The largest voice note taken, in bytes (ADR 0093): ten minutes of
+   * compressed speech is a few megabytes, so this refuses a wrong file, not
+   * a long thought.
+   */
+  voiceMaxBytes: 25 * 1024 * 1024,
+  /** Only this many seconds of a voice note are transcribed. */
+  voiceMaxSeconds: 10 * 60,
+  /**
+   * How long one transcription may run before it is given up, conversion
+   * and the model together. The note stays kept and can be filed again.
+   */
+  voiceTranscribeTimeoutMs: 5 * 60 * 1000,
   /** The most results a search lists, newest first (ADR 0087). */
   searchResults: 50,
   /** Home's "Worth noting" says at most this many sentences (ADR 0040). */

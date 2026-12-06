@@ -3098,6 +3098,50 @@ export function runAdapterContract(label, load) {
       });
     });
 
+    describe('voice notes (ADR 0093)', () => {
+      const note = (/** @type {Record<string, unknown>} */ extra = {}) => ({
+        file: '2026/2026-12-06/abc-123.webm',
+        mediaType: 'audio/webm',
+        origin: 'bar',
+        clientId: null,
+        saidAt: '2026-12-06T09:30:00.000Z',
+        ...extra,
+      });
+
+      it('keeps a note waiting, once per origin and clientId', async () => {
+        const { note: kept, created } = await store.keepVoiceNote(note({ clientId: 'rec-1' }));
+        expect(created).toBe(true);
+        expect(kept).toMatchObject({ file: '2026/2026-12-06/abc-123.webm', filedAt: null, failure: null, clientId: 'rec-1' });
+        expect(kept.id.startsWith('voice_')).toBe(true);
+        const again = await store.keepVoiceNote(note({ clientId: 'rec-1', file: '2026/2026-12-06/other.webm' }));
+        expect(again).toMatchObject({ created: false, note: { id: kept.id } });
+        await store.keepVoiceNote(note({ saidAt: '2026-12-05T09:30:00.000Z' }));
+        expect((await store.getVoiceNotes()).map((entry) => entry.saidAt)).toEqual(['2026-12-05T09:30:00.000Z', '2026-12-06T09:30:00.000Z']);
+        expect(await store.getVoiceNote(kept.id)).toMatchObject({ id: kept.id });
+        expect(await store.getVoiceNote('voice_none')).toBeNull();
+      });
+
+      it('marks a note filed, or why it was not', async () => {
+        const { note: kept } = await store.keepVoiceNote(note());
+        expect(await store.updateVoiceNote(kept.id, { failure: 'ffmpeg failed' })).toMatchObject({ failure: 'ffmpeg failed', filedAt: null });
+        const filed = await store.updateVoiceNote(kept.id, { filedAt: '2026-12-06T09:31:00.000Z', failure: null });
+        expect(filed).toMatchObject({ failure: null, filedAt: '2026-12-06T09:31:00.000Z', file: kept.file });
+        await expect(store.updateVoiceNote(kept.id, /** @type {any} */ ({ file: 'x' }))).rejects.toThrow(/unknown field/);
+      });
+
+      it.each([
+        ['a path that climbs out', { file: '../personalos.json' }],
+        ['an absolute path', { file: '/etc/passwd' }],
+        ['an unknown media type', { mediaType: 'video/mp4' }],
+        ['an unknown origin', { origin: 'fax' }],
+        ['no saidAt', { saidAt: null }],
+        ['an unknown field', { text: 'hello' }],
+      ])('refuses %s and writes nothing', async (_label, extra) => {
+        await expect(store.keepVoiceNote(note(extra))).rejects.toThrow();
+        expect(await store.getVoiceNotes()).toEqual([]);
+      });
+    });
+
     describe('action records (ADR 0037)', () => {
       /** A record as the registry writes it after an action ran. */
       const done = (/** @type {Record<string, unknown>} */ overrides = {}) => ({
