@@ -180,8 +180,13 @@ yourself, then restart the server (`launchctl kickstart -k ...`, above).
 - **Any other text** from that chat is a capture, filed as the capture bar
   files it; the bot answers with where it went and nothing else. End it
   with a question mark and it is a question instead: the bot answers it and
-  files nothing (ADR 0069). A voice note, a photo or a file gets a line
-  pointing to the Shortcut. Anyone else gets no answer at all.
+  files nothing (ADR 0069). A photo or a file gets a line pointing to the
+  Shortcut. Anyone else gets no answer at all.
+- **A voice note** (ADR 0094) is downloaded, kept under `<DATA_DIR>/voice/`
+  and transcribed on the Mac (Voice, below), then filed like a text -- a
+  capture, or that day's open answer when it replies to the reminder. The bot
+  says back what it heard, then where it went. With no transcription set up
+  it is kept and filed later by `npm run voice:file`.
 - **A failing schedule** sends one message, the first time it fails, and no
   other until it has succeeded again. The error is in the run log
   (`/jarvis`), never in the message.

@@ -215,3 +215,20 @@ describe('the Telegram channel', () => {
     expect(polls).toBe(7);
   });
 });
+
+describe('a voice note on the channel (ADR 0094)', () => {
+  it('goes to the voice handler with its file id, media type and what it replies to', async () => {
+    const telegram = fakeTelegram([update(20, { voice: { file_id: 'v20', mime_type: 'audio/ogg', duration: 4 }, reply_to_message: { message_id: 5 } })]);
+    /** @type {any[]} */
+    const seen = [];
+    const channel = channelOn(telegram, {
+      handleVoice: async (/** @type {any} */ voice) => {
+        seen.push(voice);
+        return 'heard';
+      },
+    });
+    await channel.pollOnce();
+    expect(seen).toEqual([{ updateId: 20, fileId: 'v20', mediaType: 'audio/ogg', replyTo: 5 }]);
+    expect(telegram.sent).toEqual([{ chatId: MINE, text: 'heard' }]);
+  });
+});
