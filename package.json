@@ -26,6 +26,7 @@
     "data:move": "node scripts/move-data.js",
     "data:convert-storage": "node scripts/convert-storage.js",
     "journal:mirror": "node scripts/mirror-journal.js",
+    "voice:file": "node scripts/file-voice.js",
     "data:remove-demo-finance": "node scripts/remove-demo-finance.js",
     "data:import-ledger": "node scripts/import-ledger.js",
     "data:import-degiro": "node scripts/import-degiro.js",

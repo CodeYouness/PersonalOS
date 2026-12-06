@@ -1338,3 +1338,28 @@ describe('migration v30 to v31', () => {
     expect(migrate(once)).toEqual(once);
   });
 });
+
+describe('migration v31 to v32', () => {
+  /** A v31 document: no voice note was ever kept. */
+  const v31Document = () => {
+    const { voiceNotes, ...migrated } = migrate(v12Document());
+    void voiceNotes;
+    return { ...migrated, schemaVersion: 31 };
+  };
+
+  it('adds an empty voiceNotes list (ADR 0093) and changes nothing else', () => {
+    const before = v31Document();
+    const migrated = migrate(before);
+    expect(migrated.voiceNotes).toEqual([]);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    const { voiceNotes, ...rest } = migrated;
+    void voiceNotes;
+    expect({ ...rest, schemaVersion: 0 }).toEqual({ ...before, schemaVersion: 0 });
+  });
+
+  it('keeps notes already there, and is idempotent', () => {
+    expect(migrate({ ...v31Document(), voiceNotes: [{ id: 'voice_1' }] }).voiceNotes).toEqual([{ id: 'voice_1' }]);
+    const once = migrate(v31Document());
+    expect(migrate(once)).toEqual(once);
+  });
+});

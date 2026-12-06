@@ -42,11 +42,14 @@ beforeEach(async () => {
   await rm(path.join(dataDir, 'finance'), { recursive: true, force: true });
   await mkdir(path.join(dataDir, 'finance', 'dumps'), { recursive: true });
   await writeFile(path.join(dataDir, 'finance', 'dumps', 'march.json'), '{"month":"march"}');
+  await rm(path.join(dataDir, 'voice'), { recursive: true, force: true });
+  await mkdir(path.join(dataDir, 'voice', '2026', '2026-03-01'), { recursive: true });
+  await writeFile(path.join(dataDir, 'voice', '2026', '2026-03-01', 'note.webm'), 'audio');
   await store.getRuns(); // make sure the working document exists
 });
 
 describe('the nightly backup job', () => {
-  it('copies the data file and the finance folder to a folder named for the day', async () => {
+  it('copies the data file, the finance and the voice folders to a folder named for the day', async () => {
     const result = await backup.createBackupJob(() => destination)(context());
 
     expect(result).toMatchObject({ wrote: { backups: 1, backupsKept: 1, backupsRemoved: 0 } });
@@ -54,6 +57,7 @@ describe('the nightly backup job', () => {
     const copy = JSON.parse(await readFile(path.join(folder, 'personalos.json'), 'utf8'));
     expect(copy.schemaVersion).toBeTypeOf('number');
     expect(await readFile(path.join(folder, 'finance', 'dumps', 'march.json'), 'utf8')).toBe('{"month":"march"}');
+    expect(await readFile(path.join(folder, 'voice', '2026', '2026-03-01', 'note.webm'), 'utf8')).toBe('audio');
   });
 
   it('names the folder for the day in the timezone, not in UTC', async () => {
@@ -72,8 +76,9 @@ describe('the nightly backup job', () => {
     expect(await readdir(path.join(destination, 'personalos-backup-2026-11-21', 'finance', 'dumps'))).toEqual(['april.json', 'march.json']);
   });
 
-  it('works when there is no finance folder yet', async () => {
+  it('works when there is no finance or voice folder yet', async () => {
     await rm(path.join(dataDir, 'finance'), { recursive: true, force: true });
+    await rm(path.join(dataDir, 'voice'), { recursive: true, force: true });
     const result = await backup.createBackupJob(() => destination)(context());
 
     expect(result).not.toHaveProperty('outcome');
