@@ -66,3 +66,51 @@ describe('the Telegram transport', () => {
     await expect(makeTelegramTransport({ token: TOKEN, fetch }).getUpdates({ timeoutSeconds: 0 })).rejects.toThrow('Telegram getUpdates answered something that is not a list');
   });
 });
+
+describe('downloading a file (ADR 0094)', () => {
+  /** @param {Record<string, any>} answers by the end of the address */
+  function fakeFiles(answers) {
+    /** @type {string[]} */
+    const urls = [];
+    /** @type {any} */
+    const fetch = async (/** @type {string} */ url) => {
+      urls.push(url);
+      const key = Object.keys(answers).find((end) => url.endsWith(end));
+      const answer = key === undefined ? { status: 404, body: {} } : answers[key];
+      if (answer instanceof Error) throw answer;
+      return {
+        ok: (answer.status ?? 200) < 400,
+        status: answer.status ?? 200,
+        json: async () => answer.body,
+        arrayBuffer: async () => new Uint8Array(answer.bytes ?? []).buffer,
+      };
+    };
+    return { fetch, urls };
+  }
+
+  it('asks for the file path, then downloads it', async () => {
+    const { fetch, urls } = fakeFiles({
+      '/getFile': { body: { ok: true, result: { file_path: 'voice/file_1.oga', file_size: 3 } } },
+      '/voice/file_1.oga': { bytes: [1, 2, 3] },
+    });
+    const bytes = await makeTelegramTransport({ token: TOKEN, fetch }).downloadFile('abc', 100);
+    expect([...bytes]).toEqual([1, 2, 3]);
+    expect(urls).toEqual(['https://api.telegram.org/bot' + TOKEN + '/getFile', 'https://api.telegram.org/file/bot' + TOKEN + '/voice/file_1.oga']);
+  });
+
+  it('refuses a file larger than asked, before downloading it', async () => {
+    const { fetch, urls } = fakeFiles({ '/getFile': { body: { ok: true, result: { file_path: 'voice/big.oga', file_size: 500 } } } });
+    await expect(makeTelegramTransport({ token: TOKEN, fetch }).downloadFile('abc', 100)).rejects.toMatchObject({ status: 413 });
+    expect(urls).toHaveLength(1);
+  });
+
+  it('never says the address, which holds the token', async () => {
+    const { fetch } = fakeFiles({
+      '/getFile': { body: { ok: true, result: { file_path: 'voice/x.oga' } } },
+      '/voice/x.oga': new Error('connect ECONNREFUSED https://api.telegram.org/file/bot' + TOKEN),
+    });
+    const error = await makeTelegramTransport({ token: TOKEN, fetch }).downloadFile('abc', 100).catch((caught) => caught);
+    expect(error).toMatchObject({ status: null });
+    expect(String(error.message)).not.toContain(TOKEN);
+  });
+});

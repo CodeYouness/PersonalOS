@@ -2,6 +2,7 @@
 
 - **Status** accepted
 - **Date** 2026-11-27
+- **Superseded in part by** [0094](0094-a-voice-note-in-telegram-is-filed-and-said-back.md): a voice note is filed, not refused
 
 ## Context
 
