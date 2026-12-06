@@ -48,6 +48,7 @@ export const ENTITY_TYPES = Object.freeze([
   'experiment',
   'commitment',
   'insight',
+  'wellbeing',
 ]);
 
 /**
@@ -456,6 +457,34 @@ export const REVIEW_QUESTIONS = Object.freeze([
   Object.freeze({ key: /** @type {const} */ ('heldBack'), label: 'What held me back' }),
   Object.freeze({ key: /** @type {const} */ ('change'), label: 'What I change next week' }),
 ]);
+
+/**
+ * The monthly wellbeing scale (ADR 0037, ADR 0092): the WHO-5 Well-Being
+ * Index, five statements about the last two weeks, as the WHO publishes it
+ * (https://cdn.who.int/media/docs/default-source/mental-health/who-5_english-original4da539d6ed4b49389e3afe47cda2326a.pdf).
+ * A validated scale is used as written: its wording and its answers are not
+ * reworded, or it stops being the scale.
+ */
+export const WELLBEING_SCALE = Object.freeze({
+  name: 'WHO-5 Well-Being Index',
+  intro: 'Over the last two weeks…',
+  items: Object.freeze([
+    'I have felt cheerful and in good spirits',
+    'I have felt calm and relaxed',
+    'I have felt active and vigorous',
+    'I woke up feeling fresh and rested',
+    'My daily life has been filled with things that interest me',
+  ]),
+  /** Each answer's label, by its score, 5 down to 0. */
+  answers: Object.freeze([
+    Object.freeze({ score: 5, label: 'All of the time' }),
+    Object.freeze({ score: 4, label: 'Most of the time' }),
+    Object.freeze({ score: 3, label: 'More than half of the time' }),
+    Object.freeze({ score: 2, label: 'Less than half of the time' }),
+    Object.freeze({ score: 1, label: 'Some of the time' }),
+    Object.freeze({ score: 0, label: 'At no time' }),
+  ]),
+});
 
 /**
  * The period a goal was promised for -- a label, never an expiry. In this

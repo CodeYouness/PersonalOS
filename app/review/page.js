@@ -4,6 +4,7 @@ import HabitsSummary from '@/components/HabitsSummary.js';
 import ReviewExperiments from '@/components/ReviewExperiments.js';
 import ReviewFigures from '@/components/ReviewFigures.js';
 import ReviewReading from '@/components/ReviewReading.js';
+import ReviewWellbeing from '@/components/ReviewWellbeing.js';
 import ReviewReread from '@/components/ReviewReread.js';
 import ReviewWeekNav from '@/components/ReviewWeekNav.js';
 import ReviewWrite from '@/components/ReviewWrite.js';
@@ -11,6 +12,7 @@ import { dayKeysEndingAt, shiftDayKey, today } from '@/lib/domain/dates.js';
 import { HABITS_WINDOW_DAYS, historyRows, STREAK_WINDOW_DAYS, streak, windowSummary } from '@/lib/domain/derive/habits.js';
 import { experimentsForWeek } from '@/lib/domain/derive/experiments.js';
 import { leverOf } from '@/lib/domain/derive/review.js';
+import { wellbeingNow } from '@/lib/domain/derive/wellbeing.js';
 import { BASELINE_WEEKS, weekFigures } from '@/lib/domain/derive/week.js';
 import { resolveReviewWeek } from '@/lib/domain/review-week.js';
 import {
@@ -25,6 +27,7 @@ import {
   getRefundPairs,
   getTasks,
   getTransactions,
+  getWellbeingChecks,
 } from '@/lib/store.js';
 
 export const dynamic = 'force-dynamic';
@@ -44,6 +47,9 @@ export const dynamic = 'force-dynamic';
  * that ran in the week, closed here by a verdict, and the form to declare
  * the next.
  *
+ * Then this month's wellbeing scale, the WHO-5 (ADR 0092): asked while the
+ * month has no answers, its score once it has.
+ *
  * Under them, the habits are read (ADR 0076, the five places of ADR
  * 0037: ticked in Today, read in Review): the summary strip, the list of
  * habits with their schedules, and the heatmap where a missed day takes its
@@ -62,7 +68,7 @@ export default async function ReviewScreen({ searchParams }) {
 
   const lastDay = shiftDayKey(week.from, 6);
   const streakStart = dayKeysEndingAt(STREAK_WINDOW_DAYS, todayKey)[0];
-  const [profile, dailyLogs, tasks, goals, journalEntries, transactions, captures, review, previousReview, refunds, experiments, insights] = await Promise.all([
+  const [profile, dailyLogs, tasks, goals, journalEntries, transactions, captures, review, previousReview, refunds, experiments, insights, wellbeingChecks] = await Promise.all([
     getProfile(),
     // The week before is read for the habits' "before" figure.
     getDailyLogs(shiftDayKey(week.from, -7), lastDay),
@@ -79,7 +85,9 @@ export default async function ReviewScreen({ searchParams }) {
     getRefundPairs(),
     getExperiments(),
     getInsights({ week: week.from }),
+    getWellbeingChecks(),
   ]);
+  const wellbeing = wellbeingNow(wellbeingChecks, todayKey);
   // The habits' windows end today, read once over the streak's longer one
   // and sliced, so the streak here is the number Home's would be.
   const streakLogs = await getDailyLogs(streakStart, todayKey);
@@ -118,6 +126,7 @@ export default async function ReviewScreen({ searchParams }) {
         </article>
         <ReviewReading key={week.from} week={week.from} kept={insights.filter((insight) => insight.status === 'kept')} />
         <ReviewExperiments experiments={experimentsForWeek(experiments, { from: week.from, to: lastDay })} todayKey={todayKey} />
+        <ReviewWellbeing key={wellbeing.month + (wellbeing.current?.updatedAt ?? '')} {...wellbeing} />
         <h2 id="habits" className="subhead span-12 review-habits-head">Habits</h2>
         <HabitsSummary summary={windowSummary(profile.habits, windowLogs)} streakDays={streak(profile.habits, streakLogs, todayKey)} />
         <HabitsManager habits={profile.habits} todayKey={todayKey} />

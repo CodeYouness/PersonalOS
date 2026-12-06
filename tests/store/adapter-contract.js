@@ -12,7 +12,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ADAPTER_METHODS } from '@/lib/adapters/contract.js';
-import { shiftDayKey, shiftMonth, today, weekDayKeys, weekdayOf } from '@/lib/domain/dates.js';
+import { monthOf, shiftDayKey, shiftMonth, today, weekDayKeys, weekdayOf } from '@/lib/domain/dates.js';
 import { limits } from '@/personalos.config.js';
 import { isActiveOn } from '@/lib/domain/derive/habits.js';
 
@@ -3063,6 +3063,38 @@ export function runAdapterContract(label, load) {
         const kept = await store.saveInsight(item());
         expect(await store.deleteInsight(kept.id)).toBe(true);
         expect(await store.deleteInsight(kept.id)).toBe(false);
+      });
+    });
+
+    describe('the monthly wellbeing scale (ADR 0092)', () => {
+      const month = () => monthOf(today());
+
+      it('keeps a month\'s five answers, and answering again corrects it', async () => {
+        const first = await store.saveWellbeingCheck({ month: '2026-10', answers: [3, 3, 2, 4, 3] });
+        expect(first).toMatchObject({ month: '2026-10', answers: [3, 3, 2, 4, 3] });
+        expect(first.id.startsWith('wellbeing_')).toBe(true);
+        const again = await store.saveWellbeingCheck({ month: '2026-10', answers: [5, 5, 5, 5, 5] });
+        expect(again.id).toBe(first.id);
+        await store.saveWellbeingCheck({ month: '2026-09', answers: [0, 0, 0, 0, 0] });
+        expect((await store.getWellbeingChecks()).map((check) => check.month)).toEqual(['2026-09', '2026-10']);
+      });
+
+      it.each([
+        ['four answers', { answers: [1, 2, 3, 4] }],
+        ['an answer above 5', { answers: [1, 2, 3, 4, 6] }],
+        ['a fractional answer', { answers: [1, 2, 3, 4, 2.5] }],
+        ['a malformed month', { month: '2026-1' }],
+        ['an unknown field', { score: 60 }],
+      ])('refuses %s and writes nothing', async (_label, extra) => {
+        await expect(store.saveWellbeingCheck({ month: '2026-10', answers: [3, 3, 3, 3, 3], ...extra })).rejects.toThrow();
+        expect(await store.getWellbeingChecks()).toEqual([]);
+      });
+
+      it('accepts this month, refuses one to come, and deletes a month', async () => {
+        await expect(store.saveWellbeingCheck({ month: month(), answers: [3, 3, 3, 3, 3] })).resolves.toBeTruthy();
+        await expect(store.saveWellbeingCheck({ month: shiftMonth(month(), 1), answers: [3, 3, 3, 3, 3] })).rejects.toThrow(/not started/);
+        expect(await store.deleteWellbeingCheck(month())).toBe(true);
+        expect(await store.deleteWellbeingCheck(month())).toBe(false);
       });
     });
 

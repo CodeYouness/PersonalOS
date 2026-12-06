@@ -1927,3 +1927,11 @@ a.cite { text-decoration: none; }
 .reading-cites { list-style: none; margin: 0; padding: 0 0 0 var(--s-sm); border-left: 2px solid var(--hairline); }
 .reading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-xs); }
 .reading-actions .caption { margin-right: auto; }
+
+/* The monthly wellbeing scale on the Review screen (ADR 0092). */
+.wellbeing-items { margin: 0 0 var(--s-md); padding-left: var(--s-md); display: flex; flex-direction: column; gap: var(--s-sm); }
+.wellbeing-item { margin: 0 0 6px; font-size: 16px; }
+.wellbeing-answers { flex-wrap: wrap; }
+.wellbeing-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-sm); }
+.wellbeing-score p { margin: 0; }
+.wellbeing-number { font-size: 28px; font-weight: var(--w-display); }
