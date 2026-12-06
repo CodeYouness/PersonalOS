@@ -4,7 +4,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 
 import AnswerPanel from '@/components/AnswerPanel.js';
 import { applyAskGesture, captureBarReducer, INITIAL_STATE } from '@/components/captureBarReducer.js';
-import { questionProblem, submitCapture, submitQuestion, submitVoice } from '@/components/captureBarSubmit.js';
+import { questionProblem, submitCapture, submitQuestion, submitSpokenQuestion, submitVoice } from '@/components/captureBarSubmit.js';
 import { formatReceiptWhat } from '@/lib/domain/format.js';
 import { limits } from '@/personalos.config.js';
 
@@ -13,6 +13,15 @@ const AUTO_DISMISS_MS = 4000;
 
 /** What the recorder is asked for, first that the browser can make: all are VOICE_AUDIO_TYPES. */
 const RECORDING_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+
+/**
+ * @param {boolean} listening
+ * @param {boolean} asking
+ */
+function micLabel(listening, asking) {
+  if (asking) return listening ? 'Stop and ask the question' : 'Ask a question aloud';
+  return listening ? 'Stop and file the voice note' : 'Record a voice note';
+}
 
 /** @returns {string | undefined} */
 function recordingType() {
@@ -116,7 +125,9 @@ export default function CaptureBar() {
 
   async function startListening() {
     if (state.status === 'listening' || state.status === 'processing' || state.status === 'asking') return;
-    if (state.mode === 'ask' || state.unsent) return;
+    if (state.unsent) return;
+    // Decided when the recording starts: a question in Ask mode, else a note.
+    const asking = state.mode === 'ask';
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       dispatch({ type: 'requestFailed', error: 'This browser cannot record from the microphone.' });
       return;
@@ -149,11 +160,19 @@ export default function CaptureBar() {
         dispatch({ type: 'requestFailed', error: 'Nothing was recorded.' });
         return;
       }
-      void sendVoice({ audio, clientId: globalThis.crypto.randomUUID() });
+      if (asking) void askAloud(audio);
+      else void sendVoice({ audio, clientId: globalThis.crypto.randomUUID() });
     };
     recorder.current = rec;
     rec.start();
     dispatch({ type: 'startListening' });
+  }
+
+  /** A question asked aloud: heard, then asked as if typed (ADR 0095). */
+  async function askAloud(/** @type {Blob} */ audio) {
+    const heard = await submitSpokenQuestion(audio);
+    dispatch(heard);
+    if (heard.type === 'questionHeard') dispatch(await submitQuestion(heard.question.trim()));
   }
 
   function handleMic() {
@@ -226,13 +245,14 @@ export default function CaptureBar() {
       </div>
 
       <form className="capture-shell" onSubmit={handleSubmit}>
-        {/* Always there, like Ask. A voice note is a capture: off in Ask mode. */}
+        {/* Always there, like Ask. In Ask mode it records a question, whose
+            answer is read aloud; otherwise a voice note to file. */}
         <button
           type="button"
           className="mic"
-          aria-label={state.status === 'listening' ? 'Stop and file the voice note' : 'Record a voice note'}
+          aria-label={micLabel(state.status === 'listening', state.mode === 'ask')}
           aria-pressed={state.status === 'listening'}
-          disabled={state.mode === 'ask' || state.unsent || state.status === 'processing' || state.status === 'asking'}
+          disabled={state.unsent || state.status === 'processing' || state.status === 'asking'}
           onClick={handleMic}
         >
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -265,7 +285,7 @@ export default function CaptureBar() {
         </div>
         <div className="capture-status status-processing">
           <i className="spinner" />
-          Filing
+          {state.mode === 'ask' ? 'Hearing' : 'Filing'}
         </div>
         <div className="capture-status status-asking">
           <i className="spinner" />

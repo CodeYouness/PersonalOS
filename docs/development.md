@@ -225,6 +225,10 @@ launchd, `/opt/homebrew/bin` may not be.
   the nightly backup copies it.
 - **A note not filed** (no model yet, a failed transcription) waits. Stop
   `serve`, then `npm run voice:file` files every waiting note, once each.
+- **Asking aloud** (ADR 0095): in Ask mode the microphone records a
+  question; it is transcribed and asked, nothing is kept, and the answer is
+  read aloud. Reading uses the Mac's own voices only: add an Italian one in
+  System Settings › Accessibility › Spoken Content if none is there.
 - **Check it by hand:** `whisper-cli -m "$WHISPER_MODEL" -l auto -nt -f
   some.wav` prints the words.
 

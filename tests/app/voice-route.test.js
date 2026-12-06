@@ -19,6 +19,8 @@ let route;
 let store;
 /** @type {typeof import('@/lib/voice/notes.js')} */
 let notes;
+/** @type {typeof import('@/app/api/voice/question/route.js')} */
+let questionRoute;
 
 beforeAll(async () => {
   sandbox = await mkdtemp(path.join(tmpdir(), 'personalos-voice-'));
@@ -40,6 +42,7 @@ beforeAll(async () => {
   route = await import('@/app/api/voice/route.js');
   store = await import('@/lib/store.js');
   notes = await import('@/lib/voice/notes.js');
+  questionRoute = await import('@/app/api/voice/question/route.js');
 });
 
 afterAll(async () => {
@@ -122,5 +125,32 @@ describe('POST /api/voice', () => {
     expect((await post('x', { origin: 'fax' })).status).toBe(400);
     expect((await post('x', { saidAt: 'yesterday' })).status).toBe(400);
     expect(await store.getVoiceNotes()).toEqual([]);
+  });
+});
+
+describe('POST /api/voice/question (ADR 0095)', () => {
+  /** @param {string} words */
+  function ask(words, type = 'audio/mp4') {
+    const form = new FormData();
+    form.set('audio', new Blob([words], { type }), 'question');
+    return questionRoute.POST(new Request('http://localhost/api/voice/question', { method: 'POST', body: form }));
+  }
+
+  it('answers with the words heard, and keeps nothing', async () => {
+    const captures = (await store.getCaptures()).length;
+    const { readdir } = await import('node:fs/promises');
+    const kept = async () => (await readdir(path.join(sandbox, 'voice'), { recursive: true }).catch(() => [])).length;
+    const before = await kept();
+    const response = await ask('how much did I spend this week');
+    expect(await response.json()).toEqual({ text: 'how much did I spend this week' });
+    expect(await store.getVoiceNotes()).toEqual([]);
+    expect((await store.getCaptures()).length).toBe(captures);
+    expect(await kept()).toBe(before);
+  });
+
+  it('says why when nothing could be heard, and refuses what is not audio', async () => {
+    expect(await (await ask('FAIL')).json()).toMatchObject({ reason: 'failed' });
+    expect(await (await ask('  ')).json()).toMatchObject({ reason: 'empty' });
+    expect((await ask('x', 'text/plain')).status).toBe(415);
   });
 });

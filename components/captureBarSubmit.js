@@ -189,3 +189,31 @@ export function voiceKeptMessage(reason) {
   if (reason === 'not-configured') return 'Voice note saved. It will be filed once transcription is set up.';
   return 'Voice note saved, but it could not be transcribed. It will be filed on the next try.';
 }
+
+/**
+ * Has a question asked aloud read into words (ADR 0095). Nothing is kept
+ * and nothing asked: the bar asks the words. Never throws.
+ *
+ * @param {Blob} audio
+ * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<import('./captureBarReducer.js').CaptureBarAction>}
+ *   `questionHeard`, or `questionFailed` with why
+ */
+export async function submitSpokenQuestion(audio, fetchImpl = fetch) {
+  const form = new FormData();
+  form.set('audio', audio, 'question');
+  try {
+    const response = await fetchImpl('/api/voice/question', { method: 'POST', body: form });
+    const body = await response.json().catch(() => ({}));
+    if (response.ok && typeof body.text === 'string' && body.text.trim() !== '') {
+      const problem = questionProblem(body.text.trim());
+      if (problem !== null) return { type: 'questionFailed', message: problem, retryable: false };
+      return { type: 'questionHeard', question: body.text };
+    }
+    if (body.reason === 'empty') return { type: 'questionFailed', message: 'Nothing was heard. Ask again.', retryable: false };
+    if (body.reason === 'not-configured') return { type: 'questionFailed', message: 'Transcription is not set up, so a question cannot be asked aloud.', retryable: false };
+    return { type: 'questionFailed', message: 'The question could not be heard. Ask again or type it.', retryable: false };
+  } catch {
+    return { type: 'questionFailed', message: 'Could not reach the server', retryable: false };
+  }
+}

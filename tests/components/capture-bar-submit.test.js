@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { questionProblem, submitCapture, submitQuestion, submitVoice, VOICE_UNSENT } from '@/components/captureBarSubmit.js';
+import { questionProblem, submitCapture, submitQuestion, submitSpokenQuestion, submitVoice, VOICE_UNSENT } from '@/components/captureBarSubmit.js';
 import { limits } from '@/personalos.config.js';
 
 /**
@@ -297,5 +297,23 @@ describe('submitVoice', () => {
       type: 'requestFailed',
       error: 'audio must be one of',
     });
+  });
+});
+
+describe('submitSpokenQuestion', () => {
+  const audio = new Blob(['x'], { type: 'audio/mp4' });
+  /** @param {number} status @param {unknown} body */
+  const answering = (status, body) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+
+  it('turns the words heard into a question', async () => {
+    const fetchImpl = answering(200, { text: 'what is due today' });
+    expect(await submitSpokenQuestion(audio, /** @type {any} */ (fetchImpl))).toEqual({ type: 'questionHeard', question: 'what is due today' });
+    expect(/** @type {any} */ (fetchImpl.mock.calls[0])[0]).toBe('/api/voice/question');
+  });
+
+  it('says why nothing was asked', async () => {
+    expect(await submitSpokenQuestion(audio, /** @type {any} */ (answering(200, { reason: 'empty' })))).toMatchObject({ type: 'questionFailed', retryable: false });
+    expect(await submitSpokenQuestion(audio, /** @type {any} */ (answering(200, { reason: 'not-configured' })))).toMatchObject({ type: 'questionFailed', message: expect.stringMatching(/not set up/) });
+    expect(await submitSpokenQuestion(audio, /** @type {any} */ (answering(200, { text: 'x'.repeat(limits.questionMaxChars + 1) })))).toMatchObject({ type: 'questionFailed' });
   });
 });

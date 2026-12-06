@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { readNote, summarisedNote, TOO_LARGE_TEXT } from './answerNotes.js';
 import { citationBadgeText, citationBadgeTone, citationDetailId, citationKey, citationTarget } from './answerCitations.js';
+import { canSpeak, onVoicesKnown, speak, spokenText, stopSpeaking } from './speech.js';
 
 /**
  * The answer panel above the capture bar, ported from design/mockup.html's
@@ -40,6 +41,34 @@ export default function AnswerPanel({ answer, onClose, onRetry }) {
     setExpanded(new Set());
   }
 
+  // Speech out (ADR 0095): offered when a voice on the machine can read,
+  // and started on its own for a question asked aloud.
+  const [speakable, setSpeakable] = useState(false);
+  const [reading, setReading] = useState(false);
+  // A new answer stops the last one being read, and one asked aloud is read.
+  const [readFor, setReadFor] = useState(/** @type {typeof answer | null} */ (null));
+  if (readFor !== answer) {
+    setReadFor(answer);
+    setReading(answer.spoken === true);
+  }
+  useEffect(() => onVoicesKnown(() => setSpeakable(canSpeak())), []);
+  useEffect(() => {
+    if (answer.spoken !== true) return undefined;
+    void speak(spokenText(answer)).then(() => setReading(false));
+    return () => stopSpeaking();
+  }, [answer]);
+  useEffect(() => () => stopSpeaking(), []);
+
+  function toggleReading() {
+    if (reading) {
+      stopSpeaking();
+      setReading(false);
+      return;
+    }
+    setReading(true);
+    void speak(spokenText(answer)).then(() => setReading(false));
+  }
+
   /** @param {string} key */
   function toggle(key) {
     setExpanded((current) => {
@@ -53,13 +82,26 @@ export default function AnswerPanel({ answer, onClose, onRetry }) {
     <div className="answer" data-outcome={answer.outcome} data-left-out={String(answer.leftOut === true)} data-summarised={String(summarised !== null)} role="region" aria-label="Answer">
       <div className="answer-head">
         <span className="eyebrow">Answer</span>
-        <button type="button" className="icon-btn" aria-label="Close the answer" onClick={onClose}>
+        {(speakable || reading) && (
+          <button type="button" className="link-btn" aria-pressed={reading} onClick={toggleReading}>
+            {reading ? 'Stop reading' : 'Read aloud'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Close the answer"
+          onClick={() => {
+            stopSpeaking();
+            onClose();
+          }}
+        >
           <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true">
             <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           </svg>
         </button>
       </div>
-      <p className="answer-question">&ldquo;{answer.question}&rdquo;</p>
+      {answer.question !== '' && <p className="answer-question">&ldquo;{answer.question}&rdquo;</p>}
 
       {answer.outcome === 'answer' && (
         <div className="answer-outcome outcome-answer">
