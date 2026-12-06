@@ -61,6 +61,7 @@
  * @property {import('@/lib/ai/context/parts.js').Read} [read]
  * @property {string} [message] why a question failed
  * @property {boolean} [retryable] false when sending it again would fail the same way
+ * @property {boolean} [spoken] asked aloud: the answer is read aloud as it arrives (ADR 0095)
  *
  * @typedef {object} CaptureBarState
  * @property {'idle' | 'listening' | 'processing' | 'asking' | 'done' | 'error'} status
@@ -70,6 +71,7 @@
  * @property {'capture' | 'ask'} mode
  * @property {AnswerState | null} answer
  * @property {boolean} unsent a voice note the server never received waits in the page
+ * @property {boolean} spoken the question in flight was asked aloud
  *
  * @typedef {
  *   | { type: 'submit', text: string }
@@ -90,6 +92,7 @@
  *   | { type: 'voiceUnsent', error: string }
  *   | { type: 'retryVoice' }
  *   | { type: 'dropVoice' }
+ *   | { type: 'questionHeard', question: string }
  * } CaptureBarAction
  */
 
@@ -102,6 +105,7 @@ export const INITIAL_STATE = {
   mode: 'capture',
   answer: null,
   unsent: false,
+  spoken: false,
 };
 
 /**
@@ -150,8 +154,9 @@ export function captureBarReducer(state, action) {
       return { ...state, status: 'idle', text: '', receipt: null, error: null };
     case 'toggleAsk':
       // Mid-question the mode is not the user's to flip: the answer sends it
-      // back to capture on its own.
-      if (state.status === 'asking') return state;
+      // back to capture on its own. Nor while a recording is being made or
+      // heard: what it is was decided when it started.
+      if (BUSY.includes(state.status)) return state;
       return { ...state, mode: state.mode === 'ask' ? 'capture' : 'ask' };
     case 'enableAsk':
       if (state.status === 'asking' || state.mode === 'ask') return state;
@@ -162,7 +167,13 @@ export function captureBarReducer(state, action) {
       if (question === '' || BUSY.includes(state.status)) return state;
       // The previous answer goes: it answered a different question, and the
       // panel comes back with this one's.
-      return { ...state, status: 'asking', text: question, receipt: null, error: null, mode: 'ask', answer: null };
+      return { ...state, status: 'asking', text: question, receipt: null, error: null, mode: 'ask', answer: null, spoken: false };
+    }
+    case 'questionHeard': {
+      // A question asked aloud, heard: asked as if typed, and its answer read.
+      const question = action.question.trim();
+      if (question === '' || state.status !== 'processing' || state.mode !== 'ask') return state;
+      return { ...state, status: 'asking', text: question, receipt: null, error: null, answer: null, spoken: true };
     }
     case 'answerReceived':
       // Shown even if the panel was closed or the user moved on while it
@@ -174,7 +185,8 @@ export function captureBarReducer(state, action) {
         receipt: null,
         error: null,
         mode: 'capture',
-        answer: { question: state.text, ...action.result },
+        spoken: false,
+        answer: { question: state.text, ...action.result, ...(state.spoken ? { spoken: true } : {}) },
       };
     case 'questionFailed':
       return {
@@ -183,11 +195,13 @@ export function captureBarReducer(state, action) {
         receipt: null,
         error: null,
         mode: 'capture',
+        spoken: false,
         answer: {
           question: state.text,
           outcome: 'failed',
           message: action.message,
           ...(action.retryable === false ? { retryable: false } : {}),
+          ...(state.spoken ? { spoken: true } : {}),
         },
       };
     case 'retryQuestion': {
@@ -201,9 +215,9 @@ export function captureBarReducer(state, action) {
       if (state.answer === null) return state;
       return { ...state, answer: null };
     case 'startListening':
-      // A capture, never a question: a voice note is filed, and one not sent
-      // is sent or dropped before another is recorded.
-      if (BUSY.includes(state.status) || state.mode === 'ask' || state.unsent) return state;
+      // In Ask mode the recording is a question (ADR 0095); otherwise a voice
+      // note to file. One not sent is sent or dropped before another.
+      if (BUSY.includes(state.status) || state.unsent) return state;
       return { ...state, status: 'listening', text: '', receipt: null, error: null };
     case 'stopListening':
       if (state.status !== 'listening') return state;

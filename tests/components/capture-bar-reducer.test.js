@@ -4,13 +4,13 @@ import { applyAskGesture, captureBarReducer, INITIAL_STATE } from '@/components/
 
 describe('captureBarReducer', () => {
   it('starts idle', () => {
-    expect(INITIAL_STATE).toEqual({ status: 'idle', text: '', receipt: null, error: null, mode: 'capture', answer: null, unsent: false });
+    expect(INITIAL_STATE).toEqual({ status: 'idle', text: '', receipt: null, error: null, mode: 'capture', answer: null, unsent: false, spoken: false });
   });
 
   it('moves to processing on submit, keeping the text', () => {
     const state = captureBarReducer(INITIAL_STATE, { type: 'submit', text: 'Call the accountant' });
 
-    expect(state).toEqual({ status: 'processing', text: 'Call the accountant', receipt: null, error: null, mode: 'capture', answer: null, unsent: false });
+    expect(state).toEqual({ status: 'processing', text: 'Call the accountant', receipt: null, error: null, mode: 'capture', answer: null, unsent: false, spoken: false });
   });
 
   it('ignores a second submit while already processing', () => {
@@ -35,6 +35,7 @@ describe('captureBarReducer', () => {
       mode: 'capture',
       answer: null,
       unsent: false,
+      spoken: false,
     });
   });
 
@@ -50,6 +51,7 @@ describe('captureBarReducer', () => {
       mode: 'capture',
       answer: null,
       unsent: false,
+      spoken: false,
     });
   });
 
@@ -127,6 +129,7 @@ describe('captureBarReducer, Ask mode', () => {
       mode: 'ask',
       answer: null,
       unsent: false,
+      spoken: false,
     });
   });
 
@@ -333,9 +336,9 @@ describe('the microphone (ADR 0093)', () => {
     expect(state).toMatchObject({ status: 'done', text: 'chiamare Marta', receipt });
   });
 
-  it('does not listen in Ask mode or while busy', () => {
-    const asking = captureBarReducer(INITIAL_STATE, { type: 'toggleAsk' });
-    expect(captureBarReducer(asking, { type: 'startListening' })).toBe(asking);
+  it('does not listen while busy, and the mode cannot flip mid-recording', () => {
+    const listeningNote = captureBarReducer(INITIAL_STATE, { type: 'startListening' });
+    expect(captureBarReducer(listeningNote, { type: 'toggleAsk' })).toBe(listeningNote);
     const filing = captureBarReducer(INITIAL_STATE, { type: 'submit', text: 'x' });
     expect(captureBarReducer(filing, { type: 'startListening' })).toBe(filing);
     const listening = captureBarReducer(INITIAL_STATE, { type: 'startListening' });
@@ -344,7 +347,7 @@ describe('the microphone (ADR 0093)', () => {
 
   it('a note kept by the server is said and dismissed like any error', () => {
     const kept = captureBarReducer(INITIAL_STATE, { type: 'voiceKept', error: 'Voice note saved.' });
-    expect(kept).toMatchObject({ status: 'error', unsent: false });
+    expect(kept).toMatchObject({ status: 'error', unsent: false, spoken: false });
     expect(captureBarReducer(kept, { type: 'dismiss' }).status).toBe('idle');
   });
 
@@ -354,8 +357,35 @@ describe('the microphone (ADR 0093)', () => {
     expect(captureBarReducer(unsent, { type: 'dismiss' })).toBe(unsent);
     expect(captureBarReducer(unsent, { type: 'startListening' })).toBe(unsent);
     expect(captureBarReducer(unsent, { type: 'retryVoice' })).toMatchObject({ status: 'processing', unsent: true });
-    expect(captureBarReducer(unsent, { type: 'dropVoice' })).toMatchObject({ status: 'idle', unsent: false });
+    expect(captureBarReducer(unsent, { type: 'dropVoice' })).toMatchObject({ status: 'idle', unsent: false, spoken: false });
     const sent = captureBarReducer(captureBarReducer(unsent, { type: 'retryVoice' }), { type: 'voiceFiled', text: 'x', receipt });
     expect(sent.unsent).toBe(false);
+  });
+});
+
+describe('a question asked aloud (ADR 0095)', () => {
+  it('listens in Ask mode, asks what was heard, and marks the answer to be read aloud', () => {
+    let state = captureBarReducer(INITIAL_STATE, { type: 'toggleAsk' });
+    state = captureBarReducer(state, { type: 'startListening' });
+    expect(state).toMatchObject({ status: 'listening', mode: 'ask' });
+    state = captureBarReducer(state, { type: 'stopListening' });
+    state = captureBarReducer(state, { type: 'questionHeard', question: ' what did I spend this week ' });
+    expect(state).toMatchObject({ status: 'asking', text: 'what did I spend this week', spoken: true });
+    state = captureBarReducer(state, { type: 'answerReceived', result: { outcome: 'not-in-data' } });
+    expect(state.answer).toMatchObject({ question: 'what did I spend this week', outcome: 'not-in-data', spoken: true });
+    expect(state.spoken).toBe(false);
+  });
+
+  it('a typed question is not read aloud on its own', () => {
+    let state = captureBarReducer(INITIAL_STATE, { type: 'submitQuestion', question: 'how am I sleeping' });
+    state = captureBarReducer(state, { type: 'answerReceived', result: { outcome: 'not-in-data' } });
+    expect(state.answer?.spoken).toBeUndefined();
+  });
+
+  it('a question not heard is a failed answer with no retry', () => {
+    let state = captureBarReducer(captureBarReducer(INITIAL_STATE, { type: 'toggleAsk' }), { type: 'startListening' });
+    state = captureBarReducer(state, { type: 'stopListening' });
+    state = captureBarReducer(state, { type: 'questionFailed', message: 'Nothing was heard.', retryable: false });
+    expect(state).toMatchObject({ status: 'idle', answer: { outcome: 'failed', retryable: false, question: '' } });
   });
 });
