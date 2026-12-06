@@ -4,13 +4,13 @@ import { applyAskGesture, captureBarReducer, INITIAL_STATE } from '@/components/
 
 describe('captureBarReducer', () => {
   it('starts idle', () => {
-    expect(INITIAL_STATE).toEqual({ status: 'idle', text: '', receipt: null, error: null, mode: 'capture', answer: null });
+    expect(INITIAL_STATE).toEqual({ status: 'idle', text: '', receipt: null, error: null, mode: 'capture', answer: null, unsent: false });
   });
 
   it('moves to processing on submit, keeping the text', () => {
     const state = captureBarReducer(INITIAL_STATE, { type: 'submit', text: 'Call the accountant' });
 
-    expect(state).toEqual({ status: 'processing', text: 'Call the accountant', receipt: null, error: null, mode: 'capture', answer: null });
+    expect(state).toEqual({ status: 'processing', text: 'Call the accountant', receipt: null, error: null, mode: 'capture', answer: null, unsent: false });
   });
 
   it('ignores a second submit while already processing', () => {
@@ -34,6 +34,7 @@ describe('captureBarReducer', () => {
       error: null,
       mode: 'capture',
       answer: null,
+      unsent: false,
     });
   });
 
@@ -48,6 +49,7 @@ describe('captureBarReducer', () => {
       error: 'Could not reach the server',
       mode: 'capture',
       answer: null,
+      unsent: false,
     });
   });
 
@@ -124,6 +126,7 @@ describe('captureBarReducer, Ask mode', () => {
       error: null,
       mode: 'ask',
       answer: null,
+      unsent: false,
     });
   });
 
@@ -315,5 +318,44 @@ describe('applyAskGesture', () => {
       mode: 'capture',
       draft: 'Call the accountant',
     });
+  });
+});
+
+describe('the microphone (ADR 0093)', () => {
+  const receipt = { destination: 'task', route: 'rules' };
+
+  it('listens, files, and shows the words it heard on the receipt', () => {
+    let state = captureBarReducer(INITIAL_STATE, { type: 'startListening' });
+    expect(state.status).toBe('listening');
+    state = captureBarReducer(state, { type: 'stopListening' });
+    expect(state.status).toBe('processing');
+    state = captureBarReducer(state, { type: 'voiceFiled', text: 'chiamare Marta', receipt });
+    expect(state).toMatchObject({ status: 'done', text: 'chiamare Marta', receipt });
+  });
+
+  it('does not listen in Ask mode or while busy', () => {
+    const asking = captureBarReducer(INITIAL_STATE, { type: 'toggleAsk' });
+    expect(captureBarReducer(asking, { type: 'startListening' })).toBe(asking);
+    const filing = captureBarReducer(INITIAL_STATE, { type: 'submit', text: 'x' });
+    expect(captureBarReducer(filing, { type: 'startListening' })).toBe(filing);
+    const listening = captureBarReducer(INITIAL_STATE, { type: 'startListening' });
+    expect(captureBarReducer(listening, { type: 'submit', text: 'x' })).toBe(listening);
+  });
+
+  it('a note kept by the server is said and dismissed like any error', () => {
+    const kept = captureBarReducer(INITIAL_STATE, { type: 'voiceKept', error: 'Voice note saved.' });
+    expect(kept).toMatchObject({ status: 'error', unsent: false });
+    expect(captureBarReducer(kept, { type: 'dismiss' }).status).toBe('idle');
+  });
+
+  it('a note the server never got stays until sent again or dropped', () => {
+    const unsent = captureBarReducer(INITIAL_STATE, { type: 'voiceUnsent', error: 'not saved' });
+    expect(unsent).toMatchObject({ status: 'error', unsent: true });
+    expect(captureBarReducer(unsent, { type: 'dismiss' })).toBe(unsent);
+    expect(captureBarReducer(unsent, { type: 'startListening' })).toBe(unsent);
+    expect(captureBarReducer(unsent, { type: 'retryVoice' })).toMatchObject({ status: 'processing', unsent: true });
+    expect(captureBarReducer(unsent, { type: 'dropVoice' })).toMatchObject({ status: 'idle', unsent: false });
+    const sent = captureBarReducer(captureBarReducer(unsent, { type: 'retryVoice' }), { type: 'voiceFiled', text: 'x', receipt });
+    expect(sent.unsent).toBe(false);
   });
 });
