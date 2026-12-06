@@ -2,8 +2,9 @@
  * The capture bar's state machine, kept separate from the component that
  * renders it so the transitions are testable without a DOM.
  *
- * Status matches design/mockup.html's data-state values minus "listening"
- * -- voice input is out of scope this pass, text only. `error` is not in the
+ * Status matches design/mockup.html's data-state values. `listening` is
+ * the microphone recording (ADR 0093); stopping it files the voice note like
+ * a sentence, `processing` until the server has kept and read it. `error` is not in the
  * mockup (an idealised comp has no failure states); it exists so a request
  * that never lands still tells the user something, per the rule that capture
  * must never look like it silently vanished. `asking` is the question twin
@@ -12,6 +13,12 @@
  *   idle --submit--> processing --receiptReceived--> done --dismiss--> idle
  *                        \--requestFailed--> error --dismiss--> idle
  *   idle --submitQuestion--> asking --answerReceived / questionFailed--> idle
+ *   idle --startListening--> listening --stopListening--> processing
+ *        --voiceFiled--> done | --voiceKept / requestFailed--> error
+ *
+ * A voice note that never reached the server is `unsent`: its error stays
+ * until the user sends it again (`retryVoice`) or drops it (`dropVoice`),
+ * since the recording lives only in the page until then.
  *
  * `mode` is the only thing that decides whether a sentence is filed or asked
  * -- never its content -- and every answer outcome sends it back to
@@ -56,12 +63,13 @@
  * @property {boolean} [retryable] false when sending it again would fail the same way
  *
  * @typedef {object} CaptureBarState
- * @property {'idle' | 'processing' | 'asking' | 'done' | 'error'} status
+ * @property {'idle' | 'listening' | 'processing' | 'asking' | 'done' | 'error'} status
  * @property {string} text the sentence being filed, or the question being asked
  * @property {{ destination: string, route: string, note?: string } | null} receipt
  * @property {string | null} error
  * @property {'capture' | 'ask'} mode
  * @property {AnswerState | null} answer
+ * @property {boolean} unsent a voice note the server never received waits in the page
  *
  * @typedef {
  *   | { type: 'submit', text: string }
@@ -75,6 +83,13 @@
  *   | { type: 'questionFailed', message: string, retryable?: boolean }
  *   | { type: 'retryQuestion' }
  *   | { type: 'closeAnswer' }
+ *   | { type: 'startListening' }
+ *   | { type: 'stopListening' }
+ *   | { type: 'voiceFiled', text: string, receipt: { destination: string, route: string, note?: string } }
+ *   | { type: 'voiceKept', error: string }
+ *   | { type: 'voiceUnsent', error: string }
+ *   | { type: 'retryVoice' }
+ *   | { type: 'dropVoice' }
  * } CaptureBarAction
  */
 
@@ -86,6 +101,7 @@ export const INITIAL_STATE = {
   error: null,
   mode: 'capture',
   answer: null,
+  unsent: false,
 };
 
 /**
@@ -106,7 +122,7 @@ export function applyAskGesture(mode, draft) {
 }
 
 /** A question or a capture is already on its way: nothing else may start. */
-const BUSY = ['processing', 'asking'];
+const BUSY = ['listening', 'processing', 'asking'];
 
 /**
  * @param {CaptureBarState} state
@@ -128,7 +144,9 @@ export function captureBarReducer(state, action) {
     case 'dismiss':
       // Only the receipt or error banner dismisses itself. A question in
       // flight is not a banner, and the answer panel is the user's to close.
+      // A voice note not sent keeps its error on screen: it is still to be sent.
       if (state.status !== 'done' && state.status !== 'error') return state;
+      if (state.unsent && state.status === 'error') return state;
       return { ...state, status: 'idle', text: '', receipt: null, error: null };
     case 'toggleAsk':
       // Mid-question the mode is not the user's to flip: the answer sends it
@@ -182,6 +200,26 @@ export function captureBarReducer(state, action) {
     case 'closeAnswer':
       if (state.answer === null) return state;
       return { ...state, answer: null };
+    case 'startListening':
+      // A capture, never a question: a voice note is filed, and one not sent
+      // is sent or dropped before another is recorded.
+      if (BUSY.includes(state.status) || state.mode === 'ask' || state.unsent) return state;
+      return { ...state, status: 'listening', text: '', receipt: null, error: null };
+    case 'stopListening':
+      if (state.status !== 'listening') return state;
+      return { ...state, status: 'processing' };
+    case 'voiceFiled':
+      return { ...state, status: 'done', text: action.text, receipt: action.receipt, error: null, unsent: false };
+    case 'voiceKept':
+      return { ...state, status: 'error', receipt: null, error: action.error, unsent: false };
+    case 'voiceUnsent':
+      return { ...state, status: 'error', receipt: null, error: action.error, unsent: true };
+    case 'retryVoice':
+      if (!state.unsent || BUSY.includes(state.status)) return state;
+      return { ...state, status: 'processing', error: null };
+    case 'dropVoice':
+      if (!state.unsent || BUSY.includes(state.status)) return state;
+      return { ...state, status: 'idle', text: '', error: null, unsent: false };
     default:
       return state;
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { questionProblem, submitCapture, submitQuestion } from '@/components/captureBarSubmit.js';
+import { questionProblem, submitCapture, submitQuestion, submitVoice, VOICE_UNSENT } from '@/components/captureBarSubmit.js';
 import { limits } from '@/personalos.config.js';
 
 /**
@@ -260,5 +260,42 @@ describe('questionProblem', () => {
     expect(questionProblem('a'.repeat(limits.questionMaxChars + 1))).toBe(
       'That question is too long: at most ' + limits.questionMaxChars + ' characters.'
     );
+  });
+});
+
+describe('submitVoice', () => {
+  const audio = new Blob(['x'], { type: 'audio/webm' });
+  /** @param {number} status @param {unknown} body */
+  const answering = (status, body) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
+
+  it('sends the audio and its clientId, and files what was heard', async () => {
+    const fetchImpl = answering(200, { outcome: 'filed', text: 'buy bread', receipt: { destination: 'task', route: 'rules' } });
+    const action = await submitVoice(audio, 'rec-1', /** @type {any} */ (fetchImpl));
+    expect(action).toEqual({ type: 'voiceFiled', text: 'buy bread', receipt: { destination: 'task', route: 'rules' } });
+    const [url, init] = /** @type {any} */ (fetchImpl.mock.calls[0]);
+    expect(url).toBe('/api/voice');
+    expect(init.body.get('clientId')).toBe('rec-1');
+    expect(init.body.get('audio')).toBeInstanceOf(Blob);
+  });
+
+  it('says a note kept and not filed is saved', async () => {
+    const action = await submitVoice(audio, 'rec-1', /** @type {any} */ (answering(200, { outcome: 'kept', reason: 'not-configured' })));
+    expect(action).toMatchObject({ type: 'voiceKept' });
+    expect(/** @type {any} */ (action).error).toMatch(/saved/);
+  });
+
+  it('keeps the note in the page when the server never kept it', async () => {
+    expect(await submitVoice(audio, 'r', /** @type {any} */ (answering(500, { error: 'disk full' })))).toEqual({ type: 'voiceUnsent', error: VOICE_UNSENT });
+    const offline = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await submitVoice(audio, 'r', /** @type {any} */ (offline))).toEqual({ type: 'voiceUnsent', error: VOICE_UNSENT });
+  });
+
+  it('a refusal is a plain failure', async () => {
+    expect(await submitVoice(audio, 'r', /** @type {any} */ (answering(415, { error: 'audio must be one of' })))).toEqual({
+      type: 'requestFailed',
+      error: 'audio must be one of',
+    });
   });
 });

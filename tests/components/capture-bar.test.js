@@ -27,3 +27,11 @@ describe('CaptureBar', () => {
     expect(html).toContain('placeholder="Say it once — or ask a question"');
   });
 });
+
+describe('CaptureBar microphone', () => {
+  const html = renderToStaticMarkup(createElement(CaptureBar));
+
+  it('has the microphone, not recording', () => {
+    expect(html).toMatch(/<button[^>]*class="mic"[^>]*aria-label="Record a voice note"[^>]*aria-pressed="false"/);
+  });
+});

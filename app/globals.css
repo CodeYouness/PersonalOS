@@ -997,6 +997,24 @@ textarea.input.grows { resize: none; max-height: 60vh; max-height: 60svh; }
 
 #capture-bar[data-state="error"] .capture-shell { border-color: var(--danger); }
 
+/* --- The microphone (ADR 0093). Press to record, press again to file. --- */
+.mic {
+  width: var(--control-h); height: var(--control-h); flex: none;
+  display: flex; align-items: center; justify-content: center;
+  border: none; background: none; border-radius: var(--r-md); color: var(--ink-subtle); cursor: pointer;
+}
+.mic:hover:not(:disabled) { background: var(--surface-3); color: var(--ink); }
+.mic:disabled { opacity: 0.5; cursor: default; }
+.mic:focus-visible { outline: 2px solid var(--primary-focus); outline-offset: 2px; }
+#capture-bar[data-state="listening"] .capture-shell { border-color: var(--danger); }
+#capture-bar[data-state="listening"] .mic { color: var(--danger); background: var(--danger-soft); }
+#capture-bar[data-state="listening"] .status-listening { display: flex; color: var(--danger); }
+.pulse { width: 7px; height: 7px; border-radius: var(--r-full); background: currentColor; animation: pulse 1.1s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+#capture-bar[data-unsent="true"] .receipt { display: block; border-color: var(--danger); }
+.receipt-actions { display: flex; gap: var(--s-xs); margin-top: var(--s-xs); }
+
 /* --- The receipt. Where did that sentence go, and who decided? ---------- */
 .receipt {
   display: none;

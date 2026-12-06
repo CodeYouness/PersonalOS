@@ -141,3 +141,51 @@ function readOf(body) {
 function stringOr(value, fallback) {
   return typeof value === 'string' && value !== '' ? value : fallback;
 }
+
+/**
+ * Sends a recorded voice note to the voice route (ADR 0093). Its clientId
+ * is made once per recording, so sending it again after a lost answer files
+ * it once. Never throws:
+ *
+ * - `voiceFiled`: kept, transcribed and filed; the words are the receipt's;
+ * - `voiceKept`: the server has it and will file it later -- not lost;
+ * - `voiceUnsent`: the server never kept it -- a network failure, a 5xx --
+ *   so the page still holds the only copy and offers to send it again;
+ * - `requestFailed`: the server refused it (a 4xx); sending it again would
+ *   fail the same way.
+ *
+ * @param {Blob} audio
+ * @param {string} clientId
+ * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<import('./captureBarReducer.js').CaptureBarAction>}
+ */
+export async function submitVoice(audio, clientId, fetchImpl = fetch) {
+  const form = new FormData();
+  form.set('audio', audio, 'voice-note');
+  form.set('clientId', clientId);
+  try {
+    const response = await fetchImpl('/api/voice', { method: 'POST', body: form });
+    const body = await response.json().catch(() => ({}));
+    if (response.status >= 500) return { type: 'voiceUnsent', error: VOICE_UNSENT };
+    if (!response.ok) return { type: 'requestFailed', error: body.error ?? 'The voice note was refused' };
+    if (body.outcome === 'filed') return { type: 'voiceFiled', text: String(body.text ?? ''), receipt: body.receipt };
+    return { type: 'voiceKept', error: voiceKeptMessage(body.reason) };
+  } catch {
+    return { type: 'voiceUnsent', error: VOICE_UNSENT };
+  }
+}
+
+/** The voice note is only in this page. */
+export const VOICE_UNSENT = 'The voice note was not saved. Send it again before you close this page.';
+
+/**
+ * What the bar says when the server kept a note and filed nothing from it.
+ *
+ * @param {unknown} reason
+ * @returns {string}
+ */
+export function voiceKeptMessage(reason) {
+  if (reason === 'empty') return 'Voice note saved, but nothing was heard in it.';
+  if (reason === 'not-configured') return 'Voice note saved. It will be filed once transcription is set up.';
+  return 'Voice note saved, but it could not be transcribed. It will be filed on the next try.';
+}
