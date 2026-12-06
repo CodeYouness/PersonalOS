@@ -2649,6 +2649,28 @@ that is kept, and only after you keep it.
 **Is not** a memory: a memory is a fact about you, an observation is a
 reading of a period.
 
+*Built as* an **insight** (ADR 0091; the entity `observation` is a
+balance's, under Finance). The coach writes a **weekly reading** only when
+you press the Review screen's button, on the strong model
+(`ANTHROPIC_MODEL_COACH`, Sonnet 5.5): it is given the week's figures from
+the screen's own `weekFigures`, each with the days it covers, the week
+before's, the if-then commitments due and the experiments that touch the
+week -- never the journal -- and answers up to `limits.coachItemsMax` items,
+each an `observation`, a `push` (on a commitment) or a `proposal`
+(`INSIGHT_KINDS`), each citing what it rests on. An item that cites nothing
+it was given, or breaks one of the coach's rules (`lib/coach/rules.js`: a
+number from nowhere, a comparison without its days, a cause without an
+experiment, a reproach, a push on no commitment), is dropped and counted.
+Nothing is stored but the run (`weekly-reading`, engine `strong-model`).
+
+An item you **keep** or **discard** is an insight: `week` (its Monday),
+`kind`, `text`, `cites` (the refs it rests on: a figure's, a commitment's,
+an experiment's), `status` (`INSIGHT_STATUSES`). The same words for the same
+week are one insight, whose status the latest choice sets. A kept one stays
+under its week on the Review screen and can be forgotten (deleted); a
+discarded one is never shown, and both are sent with the next reading of
+that week so neither is said again.
+
 ### Commitment
 
 **Is** a promise in the form "if this happens, then I do that", made by you,
@@ -2730,6 +2752,7 @@ Delete, and the form to declare the next while none is open.
 | reviews (answers, lever, completedAt) | a review's week figures: habits, intake, spending, what was closed |
 | experiments (change, measure, from, to, closedOn, verdict, note) | whether an experiment is planned, running, due or closed; which of its days today is; the days it ran |
 | if-then commitments (when, action, droppedOn) | whether a commitment is due: its goal open and slipped |
+| insights: the weekly reading's items you kept or discarded (week, kind, text, cites, status) | the reading's figures, from `weekFigures` |
 | action records (name, params, day, origin, recordRef, before, status, error, the receipt line's text) | whether a receipt line can be undone now |
 | journal entries | the month's flows (income, spending, what is left, per category with share and change), the savings rate, fixed vs variable, what was invested (from the trades) and kept, a line's average month in a year -- transfers and not-counted transactions excluded, a paired refund in its purchase's category; whether a transaction is a transfer; what is left of a purchase after its refunds; whether a movement is interest and an account's month of it as one row |
 | memory entries | current net worth, an account's value between balances, a holding's units held and value, its cost basis, profit or loss, realised, change since the last price day and year to date, the monthly history and the 30-day and 1-year changes |

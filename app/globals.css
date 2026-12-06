@@ -1918,3 +1918,12 @@ a.cite { text-decoration: none; }
 .commitment-actions { display: flex; gap: var(--s-xs); margin-left: auto; }
 .commitment-form { display: flex; flex-direction: column; gap: var(--s-xs); }
 .commitment-form .btn-ghost { align-self: flex-start; }
+
+/* The coach's weekly reading on the Review screen (ADR 0091). */
+.reading-list { list-style: none; margin: 0 0 var(--s-md); padding: 0; }
+.reading-item { display: flex; flex-direction: column; gap: 4px; padding: var(--s-sm) 0; border-top: 1px solid var(--hairline); }
+.reading-item:first-child { border-top: none; padding-top: 0; }
+.reading-text { margin: 0; font-size: 16px; }
+.reading-cites { list-style: none; margin: 0; padding: 0 0 0 var(--s-sm); border-left: 2px solid var(--hairline); }
+.reading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-xs); }
+.reading-actions .caption { margin-right: auto; }

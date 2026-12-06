@@ -82,6 +82,7 @@ describe('the other variables', () => {
       answer: 'claude-test-answer',
       checkin: 'claude-test-checkin',
       categorise: defaultModels.categorise,
+      coach: defaultModels.coach,
     });
   });
 });

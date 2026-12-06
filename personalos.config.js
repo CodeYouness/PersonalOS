@@ -47,6 +47,7 @@ export const ENTITY_TYPES = Object.freeze([
   'run',
   'experiment',
   'commitment',
+  'insight',
 ]);
 
 /**
@@ -204,8 +205,35 @@ export const SCHEDULE_IDS = Object.freeze(SCHEDULES.map((schedule) => schedule.i
  */
 export const CHANNEL_IDS = Object.freeze(/** @type {const} */ (['telegram']));
 
-/** What a run may be a run of: a schedule or a channel. The closed list a run's `schedule` is checked against. */
-export const RUN_SUBJECTS = Object.freeze([...SCHEDULE_IDS, ...CHANNEL_IDS]);
+/**
+ * The skills started only on your command that keep a run (ADR 0091): the
+ * weekly reading, on the strong model. Never on a schedule (ADR 0037).
+ */
+export const SKILL_IDS = Object.freeze(/** @type {const} */ (['weekly-reading']));
+
+/** What a run may be a run of: a schedule, a channel or a skill. The closed list a run's `schedule` is checked against. */
+export const RUN_SUBJECTS = Object.freeze([...SCHEDULE_IDS, ...CHANNEL_IDS, ...SKILL_IDS]);
+
+/**
+ * What a run ran on: a schedule's engines, and the strong model, which only a
+ * skill started by you runs on (ADR 0091).
+ *
+ * @type {readonly ('script' | 'small-model' | 'strong-model')[]}
+ */
+export const RUN_ENGINES = Object.freeze(/** @type {const} */ ([...SCHEDULE_ENGINES, 'strong-model']));
+
+/**
+ * What one item of the coach's weekly reading is (ADR 0091): an observation
+ * about the week, a push on a commitment that came due, or a proposal.
+ * Closed: the reading's tool offers only these.
+ */
+export const INSIGHT_KINDS = Object.freeze(/** @type {const} */ (['observation', 'push', 'proposal']));
+
+/**
+ * What you did with an item of the reading: kept, or discarded so it does not
+ * come back (ADR 0091).
+ */
+export const INSIGHT_STATUSES = Object.freeze(/** @type {const} */ (['kept', 'discarded']));
 
 /**
  * Who started a run (ADR 0063): the scheduler, the user's button, or a
@@ -589,6 +617,12 @@ export const limits = Object.freeze({
   experimentLineMaxLength: 200,
   /** The longest half of an if-then commitment, its "if" or its "then" (ADR 0090). */
   commitmentLineMaxLength: 200,
+  /** The ceiling on the weekly reading's reply, in tokens (ADR 0091): five short items fit well under it. */
+  coachMaxTokens: 2000,
+  /** At most this many items in a weekly reading. */
+  coachItemsMax: 5,
+  /** The longest item of a reading kept; a longer one is dropped as not a short item. */
+  insightTextMaxLength: 600,
   /** The longest note a review closes an experiment with. */
   experimentNoteMaxLength: 2000,
   /** The shortest and longest stretch an experiment may declare, in days, both counted. */
@@ -897,6 +931,12 @@ export const defaultModels = Object.freeze({
    * screen. scripts/categorise/model.js.
    */
   categorise: 'claude-haiku-5-5',
+  /**
+   * The coach's weekly reading (ADR 0091), on your command only: Sonnet,
+   * which kept every rule on every invented week of its eval where Haiku
+   * kept them on 5 to 7 of 8 (roadmap, stage 6). lib/coach/reading.js.
+   */
+  coach: 'claude-sonnet-5-5',
 });
 
 /**

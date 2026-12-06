@@ -20,6 +20,7 @@ describe('readModelSettings', () => {
         ANTHROPIC_MODEL_ANSWER: ' claude-test-answer ',
         ANTHROPIC_MODEL_CHECKIN: ' claude-test-checkin ',
         ANTHROPIC_MODEL_CATEGORISE: ' claude-test-categorise ',
+        ANTHROPIC_MODEL_COACH: ' claude-test-coach ',
       })
     ).toEqual({
       anthropicApiKey: 'sk-test',
@@ -29,6 +30,7 @@ describe('readModelSettings', () => {
         answer: 'claude-test-answer',
         checkin: 'claude-test-checkin',
         categorise: 'claude-test-categorise',
+        coach: 'claude-test-coach',
       },
     });
   });
@@ -56,13 +58,16 @@ describe('defaultModels', () => {
   // Why Haiku 5.5 for the first three is in ADR 0030 (#198); the check-in
   // takes the classifier's small model (ADR 0037), and so does categorising
   // (ADR 0043).
-  it('names a model for every call type, all on Haiku 5.5 (#198)', () => {
+  // The coach's weekly reading runs on Sonnet 5.5, on your command only:
+  // its eval kept every rule there and not on Haiku (ADR 0091).
+  it('names a model for every call type, all on Haiku 5.5 (#198) but the coach', () => {
     expect(defaultModels).toEqual({
       classify: 'claude-haiku-5-5',
       extract: 'claude-haiku-5-5',
       answer: 'claude-haiku-5-5',
       checkin: 'claude-haiku-5-5',
       categorise: 'claude-haiku-5-5',
+      coach: 'claude-sonnet-5-5',
     });
   });
 });

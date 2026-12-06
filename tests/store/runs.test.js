@@ -73,7 +73,7 @@ describe('runs', () => {
   it.each([
     ['a schedule that is not declared', { schedule: 'nope' }],
     ['a starter outside the list', { startedBy: 'cron' }],
-    ['an engine outside the list', { engine: 'strong-model' }],
+    ['an engine outside the list', { engine: 'gpu' }],
     ['an outcome outside the list', { outcome: 'maybe' }],
     ['a kind of write outside the list', { wrote: { widgets: 1 } }],
     ['a fractional count', { wrote: { runs: 1.5 } }],
