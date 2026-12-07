@@ -604,10 +604,11 @@ event (`EVENT_TYPES`), and — when the text names an existing `Person`, see
 that person.
 
 **From a sync**, `lib/integrations/google-calendar/` (kind `calendar` in
-`INTEGRATION_KINDS`) parses the account's iCal feed and expands recurring
+`INTEGRATION_KINDS`) parses the iCal feeds of `GOOGLE_CALENDAR_ICAL_URL` --
+one or more, read as one run (ADR 0096) -- and expands recurring
 events over `limits.calendarWindowDays` (14 days from today). Only
 `npm run sync:calendar` calls it — never a request handler (ADR 0010) — and
-only that path ever reads `env.calendarIcalUrl`. An all-day or multi-day
+only that path ever reads `env.calendarIcalUrls`. An all-day or multi-day
 event is skipped and logged, never forced into `date` + `startTime`; a
 recurring event's occurrence gets its own `externalId`
 (`<UID>#<occurrence day key>`), matching ADR 0014's rule for a recurring
