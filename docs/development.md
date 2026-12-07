@@ -152,6 +152,15 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/personalos.serve.plist
 - **The Dock:** open http://127.0.0.1:3000 in Safari, File > Add to Dock (in
   Chrome, Install PersonalOS). The window uses the manifest's name and icon.
 
+## What needs you on the Mac (ADR 0096)
+
+Jarvis lists, above the schedules, what only you can do for the parts that
+run on their own -- a Scalable login expired (`sc login`), a sync or the
+backup that failed, voice notes waiting, a missing setting -- each with the
+lines to paste in Terminal. Home's Needs you counts them as "On the Mac". A
+move goes away by itself once the next run works or the setting is in
+place.
+
 ## The Telegram channel (ticket #290)
 
 The server can listen to one Telegram chat (ADR 0064). Making the bot is

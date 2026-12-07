@@ -18,7 +18,7 @@ const TODAY = '2026-11-18';
 const needs = (over = {}) =>
   renderToStaticMarkup(
     createElement(NeedsYou, {
-      needs: { appointments: [], tasks: [], moreTasks: null, unclassified: 0, review: null, empty: true, ...over },
+      needs: { appointments: [], tasks: [], moreTasks: null, unclassified: 0, review: null, moves: null, empty: true, ...over },
     })
   );
 
@@ -58,6 +58,17 @@ describe('Needs you', () => {
     expect(html).toContain('Last week is not reviewed yet');
     expect(html).toContain('href="/review?week=2026-11-09"');
     expect(html).not.toContain('Nothing needs you');
+  });
+
+  it('counts what only you can do on the Mac, in the danger colour while one is broken (ADR 0096)', () => {
+    const broken = needs({ empty: false, moves: { count: 2, fixes: 1, href: '/jarvis#your-move' } });
+    expect(broken).toContain('On the Mac');
+    expect(broken).toContain('2 things only you can do, 1 broken');
+    expect(broken).toContain('href="/jarvis#your-move"');
+    expect(broken).toContain('is-overdue');
+    const setup = needs({ empty: false, moves: { count: 1, fixes: 0, href: '/jarvis#your-move' } });
+    expect(setup).toContain('1 thing only you can do<');
+    expect(setup).not.toContain('is-overdue');
   });
 
   it('says a started review is not finished', () => {
