@@ -29,6 +29,7 @@ import {
   getTask,
   getTasks,
 } from '@/lib/store.js';
+import { readYourMoves } from '@/lib/your-moves.js';
 import { limits } from '@/personalos.config.js';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,8 @@ const JOURNAL_LOOKBACK_DAYS = 365;
  * 1. the check-in (ADR 0037), unchanged -- the one filled button here;
  *    then, while any wait, the proposals to accept or discard (ADR 0080);
  * 2. Needs you: today's appointments still to come, tasks overdue or due
- *    today, captures not filed, last week's review not done -- or one calm
+ *    today, captures not filed, last week's review not done, what only you
+ *    can do on the Mac (ADR 0096) -- or one calm
  *    line when nothing does; under it, Commitments (ADR 0074): every open
  *    task, what the CRM board held, in groups by when it is owed, each with
  *    who it is owed to;
@@ -87,6 +89,8 @@ export default async function Home({ searchParams }) {
     pendingProposals(),
     getCommitmentsWithGoals(),
   ]);
+  // What only you can do on the Mac (ADR 0096): counted here, listed on Jarvis.
+  const moves = await readYourMoves();
   // What was read and not made on its own (ADR 0080), oldest first.
   const proposals = proposed.map((record) => ({
     id: record.id,
@@ -121,6 +125,7 @@ export default async function Home({ searchParams }) {
     lastWeek,
     today,
     now,
+    moves,
   });
   const notes = worthNoting({
     habits: profile.habits,

@@ -65,6 +65,17 @@ export function NeedsYou({ needs }) {
               </OpenCaptureLog>
             </li>
           )}
+          {needs.moves !== null && (
+            <li>
+              <Link className="home-row" href={needs.moves.href}>
+                <span className={'home-row-lead' + (needs.moves.fixes > 0 ? ' is-overdue' : '')}>On the Mac</span>
+                <span className="home-row-text">
+                  {needs.moves.count === 1 ? '1 thing only you can do' : needs.moves.count + ' things only you can do'}
+                  {needs.moves.fixes > 0 ? ', ' + (needs.moves.fixes === 1 ? '1 broken' : needs.moves.fixes + ' broken') : ''}
+                </span>
+              </Link>
+            </li>
+          )}
           {needs.review !== null && (
             <li>
               <Link className="home-row" href={needs.review.href}>

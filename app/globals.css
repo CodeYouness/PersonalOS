@@ -1701,6 +1701,23 @@ a.cite { text-decoration: none; }
 .runlog-outcome.is-failed { color: var(--danger); }
 .runlog-outcome.is-skipped { color: var(--warning); }
 
+/* Your move (ADR 0096): what only you can do on the Mac, with the lines to
+   paste. The lines are mono on a panel, wrapped, never scrolled sideways. */
+.moves { display: flex; flex-direction: column; gap: var(--s-md); }
+.move + .move { border-top: 1px solid var(--hairline); padding-top: var(--s-md); }
+.move-title { display: flex; align-items: baseline; gap: var(--s-xs); font-size: 16px; font-weight: 500; }
+.move-kind { flex: none; font-size: 13px; font-weight: var(--w-label); color: var(--ink-subtle); }
+.move-kind.is-fix { color: var(--danger); }
+.move-steps { list-style: decimal; padding-left: 20px; margin-top: var(--s-xs); display: flex; flex-direction: column; gap: var(--s-xs); }
+.move-command { display: flex; align-items: flex-start; gap: var(--s-xs); margin-top: 6px; }
+.move-command pre {
+  flex: 1; min-width: 0; margin: 0; padding: var(--s-xs) var(--s-sm);
+  background: var(--surface-2); border: 1px solid var(--hairline); border-radius: var(--r-sm);
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.6;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.move-copy { flex: none; }
+
 /* ==========================================================================
    CAPTURE LOG — the drawer that answers "where did everything go?" Undo,
    File elsewhere and Delete land with the tickets that build them (roadmap
