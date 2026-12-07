@@ -131,8 +131,8 @@ describe('readIcalUrls', () => {
   });
 
   it('reads a webcal address, what iCloud hands out, as https', () => {
-    expect(readIcalUrls({ X: 'webcal://p01-caldav.icloud.com/published/2/abc' }, 'X')).toEqual([
-      'https://p01-caldav.icloud.com/published/2/abc',
+    expect(readIcalUrls({ X: 'webcal://calendar.example/published/2/abc' }, 'X')).toEqual([
+      'https://calendar.example/published/2/abc',
     ]);
   });
 
