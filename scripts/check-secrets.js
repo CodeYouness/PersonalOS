@@ -26,6 +26,7 @@ const FORBIDDEN_CONTENT = [
   { pattern: /-----BEGIN [A-Z ]*PRIVATE KEY-----/, reason: 'private key block' },
   { pattern: /\b\d{8,10}:[A-Za-z0-9_-]{35}\b/, reason: 'Telegram bot token' },
   { pattern: /calendar\.google\.com\/calendar\/ical\/\S+/, reason: 'private iCal address' },
+  { pattern: /icloud\.com\/published\/\S+/, reason: 'iCloud calendar address' },
 ];
 
 const SKIP_CONTENT_SCAN = /^(package-lock\.json|scripts\/check-secrets\.js)$/;

@@ -318,6 +318,42 @@ describe('google calendar sync', () => {
     expect(result.written).toBe(2);
   });
 
+  it('syncs several feeds as one run, deleting only what none of them still carries', async () => {
+    const google = feed([vevent({ uid: 'g-1@google.com', summary: 'Uni', daysFromToday: 1 })]);
+    const icloud = feed([vevent({ uid: 'i-1@icloud.com', summary: 'Pizzeria', daysFromToday: 2, startHour: 18, endHour: 22 })]);
+
+    const first = await googleCalendar.syncFromIcs([google, icloud], { store });
+    expect(first.written).toBe(2);
+
+    // The second feed drops its event; the first still carries its own.
+    await googleCalendar.syncFromIcs([google, feed([])], { store });
+    const ids = (await store.getAppointments()).map((a) => a.origin?.externalId);
+    expect(ids).toContain('g-1@google.com');
+    expect(ids).not.toContain('i-1@icloud.com');
+  });
+
+  it('fetches every address, and writes nothing when one feed fails, naming it by position only', async () => {
+    const okFeed = feed([vevent({ uid: 'ok-1@google.com', summary: 'Kept' })]);
+    const fetchMock = vi.fn(async (/** @type {string} */ url) =>
+      url.includes('broken')
+        ? new Response('', { status: 404 })
+        : new Response(url.includes('empty') ? feed([]) : okFeed, { status: 200 })
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const context = { store, timezone: 'Europe/Rome', baseCurrency: 'EUR' };
+
+    const result = await googleCalendar.syncFromUrls(['https://a.example/ok.ics', 'https://a.example/empty.ics'], context);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.written).toBe(1);
+
+    const failure = googleCalendar.syncFromUrls(['https://a.example/ok.ics', 'https://a.example/broken-secret.ics'], context);
+    await expect(failure).rejects.toThrow('failed to fetch calendar feed 2 of 2: HTTP 404');
+    await expect(failure).rejects.not.toThrow(/broken-secret/);
+    // The appointment the first run wrote survives the failed run.
+    const ids = (await store.getAppointments()).map((a) => a.origin?.externalId);
+    expect(ids).toContain('ok-1@google.com');
+  });
+
   it('throws instead of syncing when no iCal URL is configured, and never calls fetch', async () => {
     // The test environment never sets GOOGLE_CALENDAR_ICAL_URL. sync() is the
     // one real network boundary in this module -- everything else in this

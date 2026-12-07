@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { readModelSettings, readOptionalInteger, readOptionalUrl, readTimezone } from '@/lib/config/variables.js';
+import { readIcalUrls, readModelSettings, readOptionalInteger, readOptionalUrl, readTimezone } from '@/lib/config/variables.js';
 import { defaultModels, defaultTimezone } from '@/personalos.config.js';
 
 describe('readModelSettings', () => {
@@ -111,6 +111,39 @@ describe('readOptionalUrl', () => {
   it('refuses anything else by the name of the variable', () => {
     for (const value of ['personalos.example', 'ftp://personalos.example', 'javascript:alert(1)', 'https://']) {
       expect(() => readOptionalUrl({ PERSONALOS_BASE_URL: value }, 'PERSONALOS_BASE_URL')).toThrow('PERSONALOS_BASE_URL is set but is not an http or https address.');
+    }
+  });
+});
+
+describe('readIcalUrls', () => {
+  it('is an empty list when unset or blank', () => {
+    expect(readIcalUrls({}, 'GOOGLE_CALENDAR_ICAL_URL')).toEqual([]);
+    expect(readIcalUrls({ GOOGLE_CALENDAR_ICAL_URL: '  ' }, 'GOOGLE_CALENDAR_ICAL_URL')).toEqual([]);
+  });
+
+  it('reads one address, and several separated by spaces, commas or new lines', () => {
+    expect(readIcalUrls({ X: ' https://a.example/one.ics ' }, 'X')).toEqual(['https://a.example/one.ics']);
+    expect(readIcalUrls({ X: 'https://a.example/1.ics, https://b.example/2.ics\nhttps://c.example/3.ics' }, 'X')).toEqual([
+      'https://a.example/1.ics',
+      'https://b.example/2.ics',
+      'https://c.example/3.ics',
+    ]);
+  });
+
+  it('reads a webcal address, what iCloud hands out, as https', () => {
+    expect(readIcalUrls({ X: 'webcal://calendar.example/published/2/abc' }, 'X')).toEqual([
+      'https://calendar.example/published/2/abc',
+    ]);
+  });
+
+  it('refuses an address that is not one by its position, never echoing the value', () => {
+    expect(() => readIcalUrls({ X: 'https://a.example/1.ics secret-token' }, 'X')).toThrow(
+      'X: address 2 of 2 is not an http, https or webcal address.'
+    );
+    try {
+      readIcalUrls({ X: 'secret-token' }, 'X');
+    } catch (error) {
+      expect(String(error)).not.toContain('secret-token');
     }
   });
 });
