@@ -68,6 +68,13 @@ describe('needsYou', () => {
     expect(result.review).toBeNull();
   });
 
+
+  it('counts what only you can do on the Mac, and how many of those are broken (ADR 0096)', () => {
+    expect(needs().moves).toBeNull();
+    const result = needs({ moves: [{ kind: 'fix' }, { kind: 'setup' }, { kind: 'setup' }] });
+    expect(result.moves).toEqual({ count: 3, fixes: 1, href: '/jarvis#your-move' });
+    expect(result.empty).toBe(false);
+  });
   it('lists today\'s appointments still to come, earliest first; past, other days and unconfirmed ones are left out', () => {
     const result = needs({
       appointments: [
