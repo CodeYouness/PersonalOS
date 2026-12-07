@@ -605,7 +605,7 @@ that person.
 
 **From a sync**, `lib/integrations/google-calendar/` (kind `calendar` in
 `INTEGRATION_KINDS`) parses the iCal feeds of `GOOGLE_CALENDAR_ICAL_URL` --
-one or more, read as one run (ADR 0096) -- and expands recurring
+one or more, read as one run (ADR 0097) -- and expands recurring
 events over `limits.calendarWindowDays` (14 days from today). Only
 `npm run sync:calendar` calls it — never a request handler (ADR 0010) — and
 only that path ever reads `env.calendarIcalUrls`. An all-day or multi-day
