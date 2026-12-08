@@ -1,4 +1,4 @@
-# 0096. The calendar sync reads several feeds as one run
+# 0097. The calendar sync reads several feeds as one run
 
 - **Status** accepted
 - **Date** 2026-12-07
