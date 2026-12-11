@@ -49,9 +49,18 @@ export function experimentLine(experiment, todayKey) {
  * Every write goes through `/api/experiments`; a refusal says so in the
  * store's words and the screen refreshes to what is really saved.
  *
- * @param {{ experiments: Experiment[], todayKey: string }} props
+ * An experiment may be measured by habits (ADR 0098) -- a challenge: they
+ * are chosen when it is declared and named under it, and Today reads it
+ * back day by day.
+ *
+ * @param {{
+ *   experiments: Experiment[],
+ *   habitsOf?: Record<string, string[]>,
+ *   habitChoices?: { id: string, label: string }[],
+ *   todayKey: string,
+ * }} props
  */
-export default function ReviewExperiments({ experiments, todayKey }) {
+export default function ReviewExperiments({ experiments, habitsOf = {}, habitChoices = [], todayKey }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -60,6 +69,7 @@ export default function ReviewExperiments({ experiments, todayKey }) {
   const [verdict, setVerdict] = useState(/** @type {string | null} */ (null));
   const [note, setNote] = useState('');
   const [draft, setDraft] = useState({ change: '', measure: '', from: todayKey, days: String(DEFAULT_DAYS) });
+  const [chosen, setChosen] = useState(/** @type {string[]} */ ([]));
 
   const open = experiments.filter((experiment) => experiment.closedOn === null);
 
@@ -91,9 +101,11 @@ export default function ReviewExperiments({ experiments, todayKey }) {
           measure: draft.measure,
           from: draft.from,
           to: shiftDayKey(draft.from, days - 1),
+          habitIds: chosen,
         }),
       });
       setDraft({ change: '', measure: '', from: todayKey, days: String(DEFAULT_DAYS) });
+      setChosen([]);
     });
   }
 
@@ -137,6 +149,9 @@ export default function ReviewExperiments({ experiments, todayKey }) {
                   <p className="experiment-change">{experiment.change}</p>
                   <span className="caption">{experimentLine(experiment, todayKey)}</span>
                   {experiment.measure !== '' && <span className="caption">Watching: {experiment.measure}</span>}
+                  {(habitsOf[experiment.id] ?? []).length > 0 && (
+                    <span className="caption">Habits: {(habitsOf[experiment.id] ?? []).join(' · ')}</span>
+                  )}
                   {experiment.note !== '' && <p className="experiment-note">{experiment.note}</p>}
                 </div>
                 {experiment.verdict !== null && (
@@ -223,6 +238,25 @@ export default function ReviewExperiments({ experiments, todayKey }) {
               value={draft.measure}
               onChange={(event) => setDraft((now) => ({ ...now, measure: event.target.value }))}
             />
+            {habitChoices.length > 0 && (
+              <fieldset className="experiment-habits">
+                <legend className="caption">Measured by these habits, a challenge (optional)</legend>
+                {habitChoices.map((habit) => (
+                  <label key={habit.id} className="caption">
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(habit.id)}
+                      disabled={!chosen.includes(habit.id) && chosen.length >= limits.experimentHabitsMax}
+                      onChange={(event) => {
+                        const on = event.target.checked;
+                        setChosen((now) => (on ? [...now, habit.id] : now.filter((id) => id !== habit.id)));
+                      }}
+                    />{' '}
+                    {habit.label}
+                  </label>
+                ))}
+              </fieldset>
+            )}
             <div className="experiment-actions">
               <label className="caption">
                 From{' '}

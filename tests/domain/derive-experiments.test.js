@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  challengeReading,
   experimentDay,
   experimentLength,
   experimentStatus,
@@ -85,5 +86,66 @@ describe('experimentsForWeek', () => {
       'experiment_ran',
       'experiment_open',
     ]);
+  });
+});
+
+describe('challengeReading (ADR 0098)', () => {
+  /** @param {string} id @param {'check' | 'counter'} type @param {object} [period] */
+  const habit = (id, type, period = {}) => ({
+    id,
+    label: id,
+    type,
+    periods: [{ from: '2026-11-01', to: null, days: [1, 2, 3, 4, 5, 6, 7], target: type === 'counter' ? 10 : null, ...period }],
+  });
+  const phone = habit('habit_phone', 'check');
+  const pages = habit('habit_pages', 'counter');
+  /**
+   * @param {string} date
+   * @param {Record<string, boolean | number>} habits
+   * @param {Record<string, string>} [skips]
+   * @returns {import('@/lib/domain/types.js').DailyLog}
+   */
+  const log = (date, habits, skips = {}) =>
+    /** @type {import('@/lib/domain/types.js').DailyLog} */ ({ date, habits, skips, meals: [], measurements: [], notes: [], mood: null, energy: null, time: null });
+  const challenge = experiment({ from: '2026-11-16', to: '2026-11-20' });
+
+  it('reads each day by the share of its habits kept, a full day only when every one was, and what is still to come', () => {
+    const logs = [
+      log('2026-11-16', { habit_phone: true, habit_pages: 10 }),
+      log('2026-11-17', { habit_phone: true, habit_pages: 4 }),
+      // the 18th: nothing said
+      log('2026-11-19', { habit_phone: true, habit_pages: 12 }),
+    ];
+    const reading = challengeReading(challenge, [phone, pages], logs, '2026-11-19');
+
+    expect(reading.days.map((d) => d.state)).toEqual(['full', 'mid', 'unrecorded', 'full', 'future']);
+    expect(reading).toMatchObject({ day: 4, length: 5, fullDays: 2, run: 1 });
+    expect(reading.habits.map(({ habit: h, kept, scheduled, today }) => [h.id, kept, scheduled, today])).toEqual([
+      ['habit_phone', 3, 4, true],
+      ['habit_pages', 2, 4, true],
+    ]);
+  });
+
+  it('never holds today against the run while it is still going, and counts full days in a row up to it', () => {
+    const logs = [log('2026-11-16', { habit_phone: true, habit_pages: 10 }), log('2026-11-17', { habit_phone: true, habit_pages: 10 }), log('2026-11-18', { habit_phone: true })];
+    const reading = challengeReading(challenge, [phone, pages], logs, '2026-11-18');
+    expect(reading.run).toBe(2);
+    expect(reading.habits.map((h) => h.today)).toEqual([true, false]);
+  });
+
+  it('leaves out a day off and a paused habit, as a habit\'s rate does', () => {
+    const weekdays = habit('habit_gym', 'check', { days: [1] }); // Mondays only; the 16th is one
+    const logs = [log('2026-11-16', { habit_phone: true, habit_gym: true }), log('2026-11-17', { habit_phone: false }, { habit_phone: 'paused' })];
+    const reading = challengeReading(challenge, [phone, weekdays], logs, '2026-11-17');
+    expect(reading.days.slice(0, 2).map((d) => d.state)).toEqual(['full', 'off']);
+    expect(reading.habits.map((h) => h.today)).toEqual([false, null]);
+  });
+
+  it('stops at the last day once it is over, and has not begun before its first', () => {
+    expect(challengeReading(challenge, [phone], [], '2026-11-25')).toMatchObject({ day: 5, fullDays: 0 });
+    const before = challengeReading(challenge, [phone], [], '2026-11-15');
+    expect(before.day).toBe(0);
+    expect(before.days.every((d) => d.state === 'future')).toBe(true);
+    expect(before.habits[0]).toMatchObject({ kept: 0, scheduled: 0, today: null });
   });
 });

@@ -9,7 +9,7 @@ import ReviewReread from '@/components/ReviewReread.js';
 import ReviewWeekNav from '@/components/ReviewWeekNav.js';
 import ReviewWrite from '@/components/ReviewWrite.js';
 import { dayKeysEndingAt, shiftDayKey, today } from '@/lib/domain/dates.js';
-import { HABITS_WINDOW_DAYS, historyRows, STREAK_WINDOW_DAYS, streak, windowSummary } from '@/lib/domain/derive/habits.js';
+import { HABITS_WINDOW_DAYS, historyRows, isActiveOn, STREAK_WINDOW_DAYS, streak, windowSummary } from '@/lib/domain/derive/habits.js';
 import { experimentsForWeek } from '@/lib/domain/derive/experiments.js';
 import { leverOf } from '@/lib/domain/derive/review.js';
 import { wellbeingNow } from '@/lib/domain/derive/wellbeing.js';
@@ -18,7 +18,7 @@ import { resolveReviewWeek } from '@/lib/domain/review-week.js';
 import {
   getCaptures,
   getDailyLogs,
-  getExperiments,
+  getExperimentsWithHabits,
   getInsights,
   getGoals,
   getJournalEntries,
@@ -83,10 +83,20 @@ export default async function ReviewScreen({ searchParams }) {
     // Over all the movements: a purchase can be months older than the week
     // its refund lands in (ADR 0055).
     getRefundPairs(),
-    getExperiments(),
+    getExperimentsWithHabits(),
     getInsights({ week: week.from }),
     getWellbeingChecks(),
   ]);
+  // Each experiment's habits by name (ADR 0098), and the habits a new one
+  // may be measured by: those kept today.
+  const habitLabel = new Map(profile.habits.map((habit) => [habit.id, habit.label]));
+  /** @type {Record<string, string[]>} */
+  const habitsOf = Object.fromEntries(
+    experiments.map(({ experiment, habitIds }) => [experiment.id, habitIds.flatMap((id) => habitLabel.get(id) ?? [])])
+  );
+  const habitChoices = profile.habits
+    .filter((habit) => isActiveOn(habit, todayKey))
+    .map((habit) => ({ id: habit.id, label: habit.label }));
   const wellbeing = wellbeingNow(wellbeingChecks, todayKey);
   // The habits' windows end today, read once over the streak's longer one
   // and sliced, so the streak here is the number Home's would be.
@@ -125,7 +135,12 @@ export default async function ReviewScreen({ searchParams }) {
           </div>
         </article>
         <ReviewReading key={week.from} week={week.from} kept={insights.filter((insight) => insight.status === 'kept')} />
-        <ReviewExperiments experiments={experimentsForWeek(experiments, { from: week.from, to: lastDay })} todayKey={todayKey} />
+        <ReviewExperiments
+          experiments={experimentsForWeek(experiments.map(({ experiment }) => experiment), { from: week.from, to: lastDay })}
+          habitsOf={habitsOf}
+          habitChoices={habitChoices}
+          todayKey={todayKey}
+        />
         <ReviewWellbeing key={wellbeing.month + (wellbeing.current?.updatedAt ?? '')} {...wellbeing} />
         <h2 id="habits" className="subhead span-12 review-habits-head">Habits</h2>
         <HabitsSummary summary={windowSummary(profile.habits, windowLogs)} streakDays={streak(profile.habits, streakLogs, todayKey)} />
