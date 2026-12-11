@@ -252,14 +252,14 @@ describe('days', () => {
 });
 
 describe('drafts', () => {
-  it('steps a counter from its saved count, between nothing and its target', () => {
+  it('steps a counter from its saved count, from nothing up and past its target', () => {
     const question = questionsWith()[1];
     let state = fresh({ answers: answers({ habits: { water: 3 } }) });
     expect(counterValue(state, question)).toBe(3);
     state = checkinReducer(state, { type: 'count', questionId: 'habit:water', value: 4 });
     expect(counterValue(state, question)).toBe(4);
     state = checkinReducer(state, { type: 'count', questionId: 'habit:water', value: 9 });
-    expect(counterValue(state, question)).toBe(8);
+    expect(counterValue(state, question)).toBe(9);
     state = checkinReducer(state, { type: 'count', questionId: 'habit:water', value: -1 });
     expect(counterValue(state, question)).toBe(0);
     expect(counterValue(fresh(), question)).toBe(0);

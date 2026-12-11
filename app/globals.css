@@ -483,7 +483,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary); widt
 .checkin-chip.is-chosen { background: var(--surface-4); border-color: var(--ink); }
 .checkin-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-xs); width: 100%; }
 .checkin-actions .caption { margin-right: auto; }
-.checkin-stepper { display: flex; align-items: center; gap: var(--s-xs); }
+.checkin-stepper { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-xs); }
+.checkin-block { min-width: 52px; }
 .checkin-count { min-width: 64px; text-align: center; font-size: 18px; }
 .checkin .time-step-btn { width: var(--control-h); height: var(--control-h); flex: none; }
 .checkin .time-areas { width: 100%; }

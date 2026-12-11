@@ -5,6 +5,7 @@ import { TimeSteppers } from '@/components/DayTime.js';
 import { formatMinutes } from '@/components/format.js';
 import ProseBox from '@/components/ProseBox.js';
 import { dayTimeTotal } from '@/lib/domain/derive/time.js';
+import { COUNTER_BLOCKS } from '@/personalos.config.js';
 
 /**
  * The check-in's questions, one at a time (ADR 0037): the card that asks the
@@ -86,13 +87,15 @@ export function ReasonChips({ question, chosen, disabled, skipReasons, onAnswer 
 }
 
 /**
- * A counter's − / + stepper, from nothing to its target that day.
+ * A counter's − / + stepper, from nothing up -- past its target too, which
+ * the day keeps as said (docs/spec.md) -- and, for a counter in minutes,
+ * the blocks that add a quarter of an hour or more in one press
+ * (`COUNTER_BLOCKS`).
  *
  * @param {{ question: Question, count: number, disabled: boolean, onCount: AnswerHandlers['onCount'] }} props
  */
 export function CounterStepper({ question, count, disabled, onCount }) {
   const { id, label, target } = question;
-  const atTarget = typeof target === 'number' && target > 0 && count >= target;
   return (
     <span className="checkin-stepper">
       <button type="button" className="time-step-btn" aria-label={'Fewer: ' + label} disabled={disabled || count === 0} onClick={() => onCount(id, count - 1)}>
@@ -102,11 +105,35 @@ export function CounterStepper({ question, count, disabled, onCount }) {
         {count}
         {typeof target === 'number' && target > 0 ? <> / {target}</> : null}
       </span>
-      <button type="button" className="time-step-btn" aria-label={'More: ' + label} disabled={disabled || atTarget} onClick={() => onCount(id, count + 1)}>
+      <button type="button" className="time-step-btn" aria-label={'More: ' + label} disabled={disabled} onClick={() => onCount(id, count + 1)}>
         +
       </button>
+      {takesBlocks(question) &&
+        COUNTER_BLOCKS.map((block) => (
+          <button
+            key={block}
+            type="button"
+            className="btn-ghost checkin-chip checkin-block num"
+            aria-label={'Add ' + block + ': ' + label}
+            disabled={disabled}
+            onClick={() => onCount(id, count + block)}
+          >
+            +{block}
+          </button>
+        ))}
     </span>
   );
+}
+
+/**
+ * Whether a counter's stepper offers the blocks: its target that day is at
+ * least the smallest of them, as a target in minutes is.
+ *
+ * @param {Question} question
+ * @returns {boolean}
+ */
+export function takesBlocks(question) {
+  return typeof question.target === 'number' && question.target >= COUNTER_BLOCKS[0];
 }
 
 /**
