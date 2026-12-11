@@ -787,6 +787,13 @@ button.heat-cell:focus-visible { outline: 2px solid var(--primary-focus); outlin
 button.heat-cell:disabled { opacity: 0.45; }
 .heat-rate { width: 48px; flex: none; font-size: 13px; text-align: right; }
 .heat-legend { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-xs); font-size: 13px; color: var(--ink-subtle); }
+/* The challenge on Today (ADR 0098): one cell per day of the experiment. */
+.challenge-strip { flex: none; }
+.experiment-habits { display: flex; flex-wrap: wrap; gap: var(--s-xs) var(--s-md); border: none; padding: 0; margin: 0; }
+.experiment-habits legend { width: 100%; padding: 0; margin-bottom: var(--s-xxs); }
+.challenge-strip .heat-cell { height: 16px; }
+.challenge-strip .heat-cell[data-v="future"] { background: none; border: 1px dashed var(--hairline); }
+.home-row-lead.is-kept { color: var(--success); }
 .heat-legend .heat-cell { width: 13px; height: 13px; flex: none; }
 .heat-legend .sep { width: 1px; height: 13px; background: var(--hairline-strong); margin: 0 2px; }
 .heat-pop {

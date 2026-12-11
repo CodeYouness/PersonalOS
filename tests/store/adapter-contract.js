@@ -2962,6 +2962,36 @@ export function runAdapterContract(label, load) {
         expect(await store.getExperiment(experiment.id)).toBeNull();
         expect(await store.deleteExperiment(experiment.id)).toBe(false);
       });
+
+      it('declares a challenge: an experiment measured by habits, linked measured_by in the same write (ADR 0098)', async () => {
+        const phone = await store.createHabit({ label: 'No phone in the first hour', type: 'check', target: null });
+        const pages = await store.createHabit({ label: 'Pages read', type: 'counter', target: 10 });
+        const challenge = await store.declareExperiment(twoWeeks(0, { habitIds: [phone.id, pages.id] }));
+
+        const links = await store.getLinks({ from: challenge.id, rel: 'measured_by' });
+        expect(links.map((link) => link.to).sort()).toEqual([phone.id, pages.id].sort());
+        expect(links.every((link) => link.confidence === null && link.source === 'user')).toBe(true);
+
+        expect(await store.deleteExperiment(challenge.id)).toBe(true);
+        expect(await store.getLinks({ rel: 'measured_by' })).toEqual([]);
+      });
+
+      it('refuses a challenge on an unknown, archived or repeated habit, and a measured_by link made by hand', async () => {
+        const phone = await store.createHabit({ label: 'No phone in the first hour', type: 'check', target: null });
+        const old = await store.createHabit({ label: 'Old habit', type: 'check', target: null });
+        await store.updateHabit(old.id, { archived: true });
+
+        await expect(store.declareExperiment(twoWeeks(0, { habitIds: ['habit_nope'] }))).rejects.toThrow(/no habit/);
+        await expect(store.declareExperiment(twoWeeks(0, { habitIds: [old.id] }))).rejects.toThrow(/archived/);
+        await expect(store.declareExperiment(twoWeeks(0, { habitIds: [phone.id, phone.id] }))).rejects.toThrow(/twice/);
+        await expect(store.declareExperiment(twoWeeks(0, { habitIds: ['goal_x'] }))).rejects.toThrow();
+        await expect(store.declareExperiment(twoWeeks(0, { habitIds: phone.id }))).rejects.toThrow(/list/);
+        expect(await store.getExperiments()).toEqual([]);
+        expect(await store.getLinks({ rel: 'measured_by' })).toEqual([]);
+
+        const plain = await store.declareExperiment(twoWeeks(0));
+        await expect(store.createLink({ from: plain.id, to: phone.id, rel: 'measured_by' })).rejects.toThrow(/declared/);
+      });
     });
 
     describe('if-then commitments (ADR 0090)', () => {

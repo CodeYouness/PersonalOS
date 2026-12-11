@@ -1,4 +1,5 @@
 import CheckinPanel from '@/components/CheckinPanel.js';
+import HomeChallenge from '@/components/HomeChallenge.js';
 import { Commitments, HomeTiles, NeedsYou, WorthNoting } from '@/components/HomeSections.js';
 import Proposals from '@/components/Proposals.js';
 import TaskDetail from '@/components/TaskDetail.js';
@@ -8,6 +9,7 @@ import { env } from '@/lib/config/env.js';
 import { shiftDayKey, toDayKey, weekDayKeys } from '@/lib/domain/dates.js';
 import { financeOverview, worthChart } from '@/lib/domain/derive/finance.js';
 import { commitmentsDue } from '@/lib/domain/derive/commitments.js';
+import { challengeReading, experimentStatus, lastDayOf } from '@/lib/domain/derive/experiments.js';
 import { commitments, homeClock, homeTiles, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
 import { refundPairs } from '@/lib/domain/derive/refunds.js';
 import { promisedDay } from '@/lib/domain/derive/tasks.js';
@@ -18,6 +20,7 @@ import {
   getCaptures,
   getCommitmentsWithGoals,
   getDailyLogs,
+  getExperimentsWithHabits,
   getFinanceInputs,
   getGoals,
   getJournalEntries,
@@ -42,7 +45,8 @@ const JOURNAL_LOOKBACK_DAYS = 365;
  * around cards to explore. Top to bottom, one readable column:
  *
  * 1. the check-in (ADR 0037), unchanged -- the one filled button here;
- *    then, while any wait, the proposals to accept or discard (ADR 0080);
+ *    then the challenge, while an experiment measured by habits runs
+ *    (ADR 0098); then, while any wait, the proposals to accept or discard (ADR 0080);
  * 2. Needs you: today's appointments still to come, tasks overdue or due
  *    today, captures not filed, last week's review not done, what only you
  *    can do on the Mac (ADR 0096) -- or one calm
@@ -74,7 +78,7 @@ export default async function Home({ searchParams }) {
   const monday = weekDayKeys(today)[0];
   const lastMonday = lastWeekFrom(today);
 
-  const [profile, dailyLogs, tasks, appointments, captures, goals, journalEntries, finance, lastReview, proposed, commitmentPairs] = await Promise.all([
+  const [profile, dailyLogs, tasks, appointments, captures, goals, journalEntries, finance, lastReview, proposed, commitmentPairs, experiments] = await Promise.all([
     getProfile(),
     // The four weeks before this one: the habits' "usual", and the week
     // before last for weekFigures.
@@ -88,6 +92,7 @@ export default async function Home({ searchParams }) {
     getReview('week', lastMonday),
     pendingProposals(),
     getCommitmentsWithGoals(),
+    getExperimentsWithHabits(),
   ]);
   // What only you can do on the Mac (ADR 0096): counted here, listed on Jarvis.
   const moves = await readYourMoves();
@@ -149,12 +154,14 @@ export default async function Home({ searchParams }) {
   const owed = commitments({ tasks, personOf: (id) => owedTo.get(id) ?? null, today, timezone: env.timezone });
   const selected = typeof taskParam === 'string' ? await getTask(taskParam) : null;
 
+  const challenge = await readChallenge(experiments, profile.habits, today);
   const tiles = homeTiles({ habits: profile.habits, dailyLogs, today, finance: overview, goals, journalEntries });
 
   return (
     <section id="screen-home" className="screen is-active">
       <div className="screen-grid">
         <CheckinPanel day={typeof checkin === 'string' ? checkin : undefined} />
+        {challenge !== null && <HomeChallenge {...challenge} />}
         <Proposals proposals={proposals} />
         <NeedsYou needs={needs} />
         <Commitments groups={owed} selectedId={selected?.id ?? null} />
@@ -174,6 +181,35 @@ export default async function Home({ searchParams }) {
       )}
     </section>
   );
+}
+
+/**
+ * The challenge Today shows (ADR 0098): the experiment running, or ended and
+ * waiting for its review, that is measured by habits -- read over its own
+ * days, which may reach further back than the weeks Home reads. Null when
+ * there is none. One at a time (ADR 0089), so the first found is the one.
+ *
+ * @param {{ experiment: import('@/lib/domain/types.js').Experiment, habitIds: string[] }[]} experiments
+ * @param {import('@/lib/domain/types.js').Habit[]} habits every habit in the profile
+ * @param {string} today
+ */
+async function readChallenge(experiments, habits, today) {
+  const found = experiments.find(({ experiment, habitIds }) => {
+    const status = experimentStatus(experiment, today);
+    return habitIds.length > 0 && (status === 'running' || status === 'due');
+  });
+  if (found === undefined) return null;
+  const { experiment, habitIds } = found;
+  const measured = habitIds.flatMap((id) => habits.filter((habit) => habit.id === id));
+  if (measured.length === 0) return null;
+  const last = lastDayOf(experiment);
+  const logs = await getDailyLogs(experiment.from, today < last ? today : last);
+  return {
+    change: experiment.change,
+    reading: challengeReading(experiment, measured, logs, today),
+    ended: experimentStatus(experiment, today) === 'due',
+    lastDay: last,
+  };
 }
 
 /**

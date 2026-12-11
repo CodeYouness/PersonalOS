@@ -345,6 +345,12 @@ export const LINK_RELS = Object.freeze([
    * with the commitment, in the same write (ADR 0090).
    */
   'protects',
+  /**
+   * an experiment and the habits it is kept by, a challenge: experiment ->
+   * habit. Made with the experiment, in the same write, and only then
+   * (ADR 0098).
+   */
+  'measured_by',
 ]);
 
 /**
@@ -680,6 +686,8 @@ export const limits = Object.freeze({
   experimentMaxDays: 90,
   /** How far ahead an experiment may be declared to start: it is declared before it runs, never after. */
   experimentStartWithinDays: 14,
+  /** The most habits an experiment may be measured by (ADR 0098): a challenge, not every habit you have. */
+  experimentHabitsMax: 10,
   /**
    * Home's "Needs you" (ADR 0040): how many of the tasks overdue or due today
    * it lists, most urgent first, before "and N more" sends you to the CRM.

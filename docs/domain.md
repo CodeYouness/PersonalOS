@@ -59,6 +59,7 @@ remembers whether it was `belongs_to`, `belongsTo` or `parent`.
 | `funds` | money aimed at something | transaction → goal |
 | `refund_of` | a refund → the purchase it gives money back for | transaction (money in) → transaction (money out), checked by the store (Refund, ADR 0055) |
 | `protects` | an if-then commitment → the goal it is a plan for | commitment → goal, made with the commitment and only then (Commitment, ADR 0090) |
+| `measured_by` | an experiment → a habit it is kept by | experiment → habit, made when the experiment is declared and only then (Experiment, "A challenge", ADR 0098) |
 
 Links are a **set**: the same two things related the same way twice is one
 fact. Deleting an entity deletes its links, because an edge pointing at
@@ -2751,6 +2752,23 @@ closed. **Deleting** removes it; its events stay.
 and each closed one that ran in the week or was closed in it or the week
 after, when the week is usually reviewed -- with Close,
 Delete, and the form to declare the next while none is open.
+
+**A challenge** is an experiment measured by habits (ADR 0098): "these five
+habits, every day, for thirty days". The habits are chosen when it is
+declared -- existing ones, kept on its first day, at most
+`limits.experimentHabitsMax` -- and linked `measured_by`, experiment →
+habit, in the same write; a link made by hand is refused, and deleting the
+experiment removes them. The habits stay ordinary habits: ticked in the
+check-in, on the Habits screen, counted in every habit figure. What the
+challenge adds is a reading over its own days (`challengeReading`), never
+stored: a day is **full** when every habit of it scheduled that day was kept
+against that day's target, a paused habit leaving the day as it leaves a
+habit's rate; the **run** is the full days in a row up to today, today
+counted once full and never held against while it is going; each habit
+reads its days kept of its days scheduled (`habitRate`). *Where it is
+shown*: Today, under the check-in, while it runs or waits for its review --
+its day, its full days, one cell per day and each habit with today -- and
+the Review screen names its habits under it.
 
 ### Wellbeing check
 
