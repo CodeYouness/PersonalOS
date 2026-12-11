@@ -270,15 +270,12 @@ export function timeChanges(state) {
 }
 
 /**
- * @param {CheckinState} state
- * @param {string} questionId
  * @param {number} value
- * @returns {number} on the stepper: from nothing to the counter's target that day
+ * @returns {number} on the stepper: from nothing up, past the target too --
+ *   ten glasses on a target of eight are ten (docs/spec.md)
  */
-function clampCount(state, questionId, value) {
-  const target = state.questions.find((question) => question.id === questionId)?.target;
-  const floor = Math.max(0, Math.round(value));
-  return typeof target === 'number' && target > 0 ? Math.min(floor, target) : floor;
+function clampCount(value) {
+  return Math.max(0, Math.round(value));
 }
 
 /**
@@ -401,7 +398,7 @@ export function checkinReducer(state, action) {
     }
 
     case 'count':
-      return { ...state, counts: { ...state.counts, [action.questionId]: clampCount(state, action.questionId, action.value) } };
+      return { ...state, counts: { ...state.counts, [action.questionId]: clampCount(action.value) } };
 
     case 'time': {
       const time = { ...timeShown(state) };

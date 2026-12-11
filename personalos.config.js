@@ -431,6 +431,16 @@ export const TEMPERATURES = Object.freeze(['hot', 'warm', 'cold']);
 export const HABIT_TYPES = Object.freeze(['check', 'counter']);
 
 /**
+ * The blocks a counter's stepper adds in one press, beside its − and +: a
+ * counter in minutes -- focused work, movement -- is said in quarters of an
+ * hour, not one by one. Shown for a counter whose target that day is at
+ * least the first block, so ten pages keep their plain stepper.
+ *
+ * @type {readonly number[]}
+ */
+export const COUNTER_BLOCKS = Object.freeze([15, 30, 45, 60]);
+
+/**
  * Why a scheduled habit was not kept on a day (ADR 0037), each with the label
  * the screens show, in the order they offer them. Closed: a reason is added
  * here, and documented in docs/domain.md, never accepted as a free string.

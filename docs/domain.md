@@ -2418,7 +2418,10 @@ to the strip.
 
 Then **one question at a time**: the first one left, in a card -- a check
 habit's one Yes and its skip reasons as the "no, because"; a counter's
-stepper and Save, then the reasons; five taps for mood and for energy; the
+stepper and Save, then the reasons -- the count goes past its target and
+is kept as said, and a counter whose target is at least the first of
+`COUNTER_BLOCKS` (15) adds +15, +30, +45 or +60 in one press, minutes said
+in quarters of an hour; five taps for mood and for energy; the
 time stepped per area in half hours and saved as one answer, or "Nothing to
 declare"; a past appointment's time, a line on how it went and Save, or
 "Nothing to note" -- an area some habit is counted from says so under its name

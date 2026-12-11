@@ -382,6 +382,12 @@ describe('the sheet of every answer', () => {
     expect(kept).not.toMatch(/aria-label="Read: Forgotten" aria-pressed="false" disabled=""/);
   });
 
+  it('lets a counter go past its target, and offers no minute blocks on a target under them', () => {
+    const kept = view({ answers: answers({ habits: { water: 8 } }), questions: questions({ water: true }) }, (state) => checkinReducer(state, { type: 'openSheet' }));
+    expect(kept).not.toMatch(/aria-label="More: Water" disabled=""/);
+    expect(kept).not.toContain('Add 15');
+  });
+
   it('changes a declared day\'s time from what is saved, with no "Nothing to declare"', () => {
     const declared = view({ questions: questions({ time: true }), answers: answers({ time: { work: 120 } }) }, (state) => checkinReducer(state, { type: 'openSheet' }));
     expect(declared).toMatch(/<span class="time-value num">2h</);
