@@ -23,6 +23,11 @@ describe('the sc child-process wrapper', () => {
     await expect(runner('fail')(['x'])).rejects.toBeInstanceOf(ScCommandError);
   });
 
+  it('keeps sc\'s own error code, so a retryable refresh is told from a login', async () => {
+    await expect(runner('retryable')(['broker', 'holdings'])).rejects.toMatchObject({ exitCode: 30, code: 'refresh_retryable' });
+    await expect(runner('fail')(['x'])).rejects.toMatchObject({ code: 'auth' });
+  });
+
   it('rejects output that is not JSON', async () => {
     await expect(runner('garbage')(['x'])).rejects.toThrow(/did not print JSON/);
   });

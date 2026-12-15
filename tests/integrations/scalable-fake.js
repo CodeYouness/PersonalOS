@@ -19,6 +19,9 @@ import { ScCommandError } from '../../lib/integrations/scalable/client.js';
  * @property {Record<string, object>} [charts] chart `data_points` payloads by ISIN
  * @property {Record<string, object>} [quotes] quote results by ISIN
  * @property {number} [cashBalance]
+ * @property {string[]} [capabilities] what `sc capabilities` lists (default: the Wealth reads); null-ish fails it
+ * @property {object[]} [wealthPortfolios] `sc wealth portfolios` items (default none)
+ * @property {Record<string, object>} [wealthOverviews] `sc wealth overview` data by portfolio id
  * @property {(args: string[]) => void} [onCall] may throw to fail a command
  */
 
@@ -92,6 +95,18 @@ export function fakeSc(scenario) {
     }
     if (group === 'broker' && command === 'cash-breakdown') {
       return envelope('broker.cash-breakdown', { ...ACCOUNT, result: { ...ACCOUNT, cash_balance: scenario.cashBalance ?? 0 } });
+    }
+    if (group === 'capabilities') {
+      return envelope('capabilities', { commands: scenario.capabilities ?? ['broker.holdings', 'wealth.portfolios', 'wealth.overview'] });
+    }
+    if (group === 'wealth' && command === 'portfolios') {
+      return envelope('wealth.portfolios', { portfolios: scenario.wealthPortfolios ?? [] });
+    }
+    if (group === 'wealth' && command === 'overview') {
+      const id = flag('--portfolio-id') ?? '';
+      const overview = scenario.wealthOverviews?.[id];
+      if (overview === undefined) throw new ScCommandError(10, 'invalid_input');
+      return envelope('wealth.overview', { portfolio_id: id, display_name: id, selection_source: 'explicit', currency: 'EUR', ...overview });
     }
     throw new ScCommandError(10, 'unknown command in the fake: ' + args.join(' '));
   };

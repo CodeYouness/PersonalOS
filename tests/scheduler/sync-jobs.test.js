@@ -151,6 +151,48 @@ describe('the broker job', () => {
     expect(after?.lastRunAt).toBe(before?.lastRunAt);
   });
 
+  it('tries again after a network failure of the CLI that kept the session, and succeeds', async () => {
+    const fake = scenario();
+    let failures = 1;
+    const flaky = async (/** @type {string[]} */ args) => {
+      if (failures > 0) {
+        failures -= 1;
+        throw new client.ScCommandError(30, 'refresh could not reach the issuer', undefined, 'refresh_retryable');
+      }
+      return fake.run(args);
+    };
+    /** @type {number[]} */
+    const waited = [];
+    const wait = async (/** @type {number} */ ms) => { waited.push(ms); };
+
+    const result = await jobs.makeScalableSyncJob({ makeRunner: () => flaky, wait })(context());
+
+    expect(result?.outcome).toBeUndefined();
+    expect(waited).toEqual([30_000]);
+    expect((await store.getSyncStates()).find((s) => s.integration === 'scalable')?.status).toBe('ok');
+  });
+
+  it('gives up after the last try, failed but not asking for a login', async () => {
+    const down = async () => { throw new client.ScCommandError(30, 'network unreachable', undefined, 'refresh_retryable'); };
+    /** @type {number[]} */
+    const waited = [];
+    const wait = async (/** @type {number} */ ms) => { waited.push(ms); };
+
+    const result = await jobs.makeScalableSyncJob({ makeRunner: () => down, wait })(context());
+
+    expect(result).toEqual({ outcome: 'failed', reason: 'network unreachable' });
+    expect(waited).toEqual([30_000, 120_000]);
+  });
+
+  it('does not try an auth failure again', async () => {
+    let calls = 0;
+    const expired = async () => { calls += 1; throw new client.ScCommandError(20, 'session expired'); };
+    const wait = async () => { throw new Error('must not wait'); };
+    const result = await jobs.makeScalableSyncJob({ makeRunner: () => expired, wait })(context());
+    expect(result).toEqual({ outcome: 'failed', reason: 'needs-login' });
+    expect(calls).toBe(1);
+  });
+
   it('is skipped when the CLI is not installed', async () => {
     const missing = async () => { throw new client.ScCommandError(1, 'could not run `sc`', 'not-installed'); };
     const result = await jobs.makeScalableSyncJob({ makeRunner: () => missing })(context());

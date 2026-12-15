@@ -2171,6 +2171,24 @@ type, correct or delete one (`recordObservation`, `updateObservation`,
 Cash *movements* -- deposits, interest, withdrawals -- are not synced; those
 rows are left alone and listed as a warning.
 
+**Each Wealth portfolio is one account** (ADR 0099). With `sc` v1.4.0 or
+later the sync lists the managed Wealth portfolios (`sc wealth portfolios`)
+and, for each one not cancelled, records the valuation of `sc wealth
+overview` as that day's balance on an `investment` account valued by
+balance, "Scalable Wealth: <its name>", with `origin { source: 'scalable',
+externalId: <wealth portfolio id> }` -- found by origin, never adopted, its
+balances read-only, one per day exactly as for the broker's cash. A
+valuation `sc` reports as unavailable records nothing and is warned about:
+unknown is not zero. The returns `sc` reports go in the run's report and are
+not stored. An older `sc`, which does not list `wealth.overview` in `sc
+capabilities`, gets a warning and the rest of the sync runs as before.
+
+**A network failure is tried again** (ADR 0099). An `sc` exit of 30 -- the
+network or the backend, and since v1.4.0 a session refresh that lost the
+network and kept the session (`refresh_retryable`) -- reruns the whole read
+twice, after 30 seconds and after two minutes, before the run fails. Only an
+exit of 20 asks for a new login.
+
 **ExternalOrigin** is on every synced record: `source`, `externalId`,
 `syncedAt`, `sourceUpdatedAt`. `source` is a closed vocabulary, `ORIGIN_SOURCES` in
 `personalos.config.js` -- `scalable`, `degiro`, `sheet` (the hand-kept
