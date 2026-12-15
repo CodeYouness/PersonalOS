@@ -41,3 +41,23 @@ describe('requireRowAmount', () => {
     }
   });
 });
+
+describe('decimalToCents', () => {
+  it('reads sc\'s decimal strings to the cent, half up, without a float', async () => {
+    const { decimalToCents } = await import('../../lib/integrations/scalable/map.js');
+    expect(decimalToCents('12345.675')).toBe(1234568);
+    expect(decimalToCents('1.005')).toBe(101);
+    expect(decimalToCents('1.0049999')).toBe(100);
+    expect(decimalToCents('0')).toBe(0);
+    expect(decimalToCents('7')).toBe(700);
+    expect(decimalToCents('-1.005')).toBe(-100);
+    expect(decimalToCents('-1.0051')).toBe(-101);
+    expect(decimalToCents('-0.004')).toBe(0);
+    expect(decimalToCents('99999999999.99')).toBe(9999999999999);
+  });
+
+  it('refuses anything but a plain decimal', async () => {
+    const { decimalToCents } = await import('../../lib/integrations/scalable/map.js');
+    for (const bad of [null, 12.5, '', '1e3', ' 1', '1.', 'abc']) expect(() => decimalToCents(bad)).toThrow(/not a decimal/);
+  });
+});

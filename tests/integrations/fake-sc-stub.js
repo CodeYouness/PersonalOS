@@ -7,6 +7,9 @@ if (mode === 'ok') {
 } else if (mode === 'fail') {
   console.log(JSON.stringify({ ok: false, command: 'stub', error: { code: 'auth', message: 'session expired' } }));
   process.exit(20);
+} else if (mode === 'retryable') {
+  console.log(JSON.stringify({ ok: false, command: 'stub', error: { code: 'refresh_retryable', message: 'Retry the command.' } }));
+  process.exit(30);
 } else {
   console.log('this is not json');
 }
