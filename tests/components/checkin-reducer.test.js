@@ -41,7 +41,7 @@ function questionsWith(answered = {}) {
     habit('read', a.read),
     habit('water', a.water, { habitType: 'counter', target: 8 }),
     { id: 'mood', kind: 'mood', label: 'How did today feel?', answered: a.mood },
-    { id: 'energy', kind: 'energy', label: 'How much energy did today have?', answered: a.energy },
+    { id: 'energy', kind: 'energy', label: 'How much energy did today have?', answered: a.energy, optional: true },
     { id: 'time', kind: 'time', label: "Where did today's time go?", answered: a.time },
     { id: 'open', kind: 'open', label: 'Anything worth noting today?', answered: false },
   ];
@@ -86,7 +86,7 @@ function fresh(over = {}) {
  */
 function response(lines, over = {}) {
   const day = server(over);
-  const done = day.questions.every((/** @type {any} */ question) => question.answered || question.kind === 'open');
+  const done = day.questions.every((/** @type {any} */ question) => question.answered || question.optional || question.kind === 'open');
   return { ...day, done, receipt: { lines } };
 }
 
@@ -103,16 +103,16 @@ describe('the check-in panel state', () => {
     expect(shownId(state)).toBe('habit:read');
   });
 
-  it('counts progress, and what is left, over every question but the open one', () => {
-    expect(progress(fresh())).toEqual({ answered: 0, total: 5, left: 5, done: false });
+  it('counts progress, and what is left, over the questions the day needs: not the open one, nor energy', () => {
+    expect(progress(fresh())).toEqual({ answered: 0, total: 4, left: 4, done: false });
     const partly = fresh({ questions: questionsWith({ read: true, mood: true, energy: true }) });
-    expect(progress(partly)).toEqual({ answered: 3, total: 5, left: 2, done: false });
+    expect(progress(partly)).toEqual({ answered: 2, total: 4, left: 2, done: false });
   });
 
   it('shows no question once the day is done: the summary shows', () => {
     const state = fresh({ questions: questionsWith(ALL), done: true });
     expect(currentQuestion(state)).toBeNull();
-    expect(progress(state)).toEqual({ answered: 5, total: 5, left: 0, done: true });
+    expect(progress(state)).toEqual({ answered: 4, total: 4, left: 0, done: true });
   });
 
   it('marks the panel pending while an answer is sent, and clears that question\'s old error', () => {
@@ -221,6 +221,9 @@ describe('days', () => {
     // Not while yesterday is the day shown, nor for an older day left open.
     expect(yesterdayOpen(fresh({ day: YESTERDAY, week: week({ [YESTERDAY]: 'empty' }) }))).toBeNull();
     expect(yesterdayOpen(fresh({ week: week({ '2026-10-03': 'empty' }) }))).toBeNull();
+    // Nor after two days away: coming back starts from today (ADR 0104).
+    expect(yesterdayOpen(fresh({ week: week({ '2026-10-05': 'empty', [YESTERDAY]: 'empty' }) }))).toBeNull();
+    expect(yesterdayOpen(fresh({ week: week({ '2026-10-05': 'empty', [YESTERDAY]: 'partly' }) }))?.day).toBe(YESTERDAY);
   });
 
   it('starts another day clean: nothing stepped, typed, set aside or open carries over', () => {

@@ -26,7 +26,7 @@
  * to another.
  */
 
-import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
+import { isRequired, OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
 
 /**
  * @typedef {import('@/lib/domain/derive/checkin.js').Question} Question
@@ -121,7 +121,7 @@ export function initialCheckinState(server) {
 
 /**
  * Every question but the open one, in the order the day asks them: what is
- * answered one at a time, and what "left" counts.
+ * answered one at a time.
  *
  * @param {Pick<CheckinState, 'questions'>} state
  * @returns {Question[]}
@@ -131,16 +131,16 @@ export function closedQuestions(state) {
 }
 
 /**
- * How far the day's check-in is: questions answered out of every question
- * but the open one, which never closes and is never "left".
+ * How far the day's check-in is: questions answered out of those the day
+ * needs (`isRequired`): an optional one is asked and never "left".
  *
  * @param {Pick<CheckinState, 'questions' | 'done'>} state
  * @returns {{ answered: number, total: number, left: number, done: boolean }}
  */
 export function progress(state) {
-  const closed = closedQuestions(state);
-  const answered = closed.filter((question) => question.answered).length;
-  return { answered, total: closed.length, left: closed.length - answered, done: state.done };
+  const needed = state.questions.filter(isRequired);
+  const answered = needed.filter((question) => question.answered).length;
+  return { answered, total: needed.length, left: needed.length - answered, done: state.done };
 }
 
 /**
@@ -202,7 +202,9 @@ export function todayOf(state) {
 
 /**
  * Yesterday, when it is not filled and today is the day shown: the one
- * banner that asks for a past day. Older days left open are the strip's.
+ * banner that asks for a past day. Older days left open are the strip's, and
+ * so is yesterday after two days running with nothing said: coming back
+ * starts from today, not from what was missed (ADR 0104).
  *
  * @param {Pick<CheckinState, 'week' | 'day'>} state
  * @returns {CheckinWeekDay | null}
@@ -210,7 +212,8 @@ export function todayOf(state) {
 export function yesterdayOpen(state) {
   const yesterday = state.week.at(-2);
   if (yesterday === undefined || state.day !== todayOf(state)) return null;
-  return yesterday.fill === 'filled' ? null : yesterday;
+  const away = yesterday.fill === 'empty' && state.week.at(-3)?.fill === 'empty';
+  return yesterday.fill === 'filled' || away ? null : yesterday;
 }
 
 /**

@@ -72,7 +72,7 @@ describe('the check-in in the chat', () => {
 
   it('keeps what was tapped when you stop, and says what is left', async () => {
     const view = await walk('Inizia', 'Read', "Nient'altro", 'Avanti', '4', 'Avanti', 'Avanti');
-    expect(view.text).toContain('Restano: abitudini, energia, tempo.');
+    expect(view.text).toContain('Restano: abitudini, tempo.');
     expect((await store.getDailyLog(DAY)).mood).toBe(4);
     expect((await walk('Inizia')).keyboard.flat().map((/** @type {any} */ entry) => entry.text)).not.toContain('Read');
   });
