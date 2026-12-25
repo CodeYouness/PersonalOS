@@ -108,6 +108,14 @@ function view(over = {}, then = (state) => state, props = {}) {
 /** @param {string} html */
 const filled = (html) => (html.match(/class="btn-primary/g) ?? []).length;
 
+describe('the minutes the e-reader recorded (ADR 0105)', () => {
+  it('says them on one line, and nothing when none are known', () => {
+    expect(view({ readingMinutes: 25 })).toContain('Read on your e-reader: 25m');
+    expect(view({ readingMinutes: null })).not.toContain('e-reader');
+    expect(view({})).not.toContain('e-reader');
+  });
+});
+
 describe('the week strip', () => {
   const html = view({ week: week({ [YESTERDAY]: 'empty', '2026-10-03': 'partly', [TODAY]: 'partly' }) });
 

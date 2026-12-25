@@ -43,6 +43,8 @@ import { isRequired, OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  *   a question (ADR 0039); none when absent
  * @property {boolean} done
  * @property {CheckinAnswers} answers
+ * @property {number | null} [readingMinutes] what the e-reader recorded that day, a
+ *   reminder that answers nothing (ADR 0105); null or absent when nothing is known
  * @property {CheckinNote[]} notes
  * @property {CheckinWeekDay[]} week the seven days ending today, oldest first
  *
@@ -107,8 +109,8 @@ function freshLocal() {
  * @param {CheckinServerState} server
  * @returns {CheckinServerState} only the server's fields, whatever else came with them
  */
-function serverPart({ day, questions, counted = [], done, answers, notes, week }) {
-  return { day, questions, counted, done, answers, notes, week };
+function serverPart({ day, questions, counted = [], done, answers, readingMinutes = null, notes, week }) {
+  return { day, questions, counted, done, answers, readingMinutes, notes, week };
 }
 
 /**

@@ -2838,6 +2838,18 @@ coloured: a low score is not an alarm the system raises.
 statements while this month has no answers, the score and the last answered
 month's once it has, with Change.
 
+### Reading session
+
+**Is** one stretch of reading on the e-reader, as Almanac recorded it (ADR
+0105). **Has** `startedAt`, `seconds`, `book` (the source's name for it,
+often a file name) and `origin`, all the source's.
+
+**Derived** (`lib/domain/derive/reading.js`): a day's minutes. A session
+counts for the day it started. A day with no session is unknown, not zero.
+
+*Where it shows*: one line in the check-in, "Read on your e-reader: 25m".
+It is a reminder: it answers no question and ticks no habit.
+
 ---
 
 ## Canonical vs derived — the register
@@ -2854,6 +2866,7 @@ month's once it has, with Change.
 | if-then commitments (when, action, droppedOn) | whether a commitment is due: its goal open and slipped |
 | insights: the weekly reading's items you kept or discarded (week, kind, text, cites, status) | the reading's figures, from `weekFigures` |
 | wellbeing checks (month, five answers) | the WHO-5 score out of 100 |
+| reading sessions (start, seconds, book) | the minutes read on a day |
 | action records (name, params, day, origin, recordRef, before, status, error, the receipt line's text) | whether a receipt line can be undone now |
 | journal entries | the month's flows (income, spending, what is left, per category with share and change), the savings rate, fixed vs variable, what was invested (from the trades) and kept, a line's average month in a year -- transfers and not-counted transactions excluded, a paired refund in its purchase's category; whether a transaction is a transfer; what is left of a purchase after its refunds; whether a movement is interest and an account's month of it as one row |
 | memory entries | current net worth, an account's value between balances, a holding's units held and value, its cost basis, profit or loss, realised, change since the last price day and year to date, the monthly history and the 30-day and 1-year changes |

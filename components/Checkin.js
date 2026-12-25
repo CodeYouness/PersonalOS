@@ -10,7 +10,7 @@ import { CheckinSummary } from '@/components/CheckinSummary.js';
 import { DayProgress, WeekStrip, YesterdayBanner } from '@/components/CheckinWeek.js';
 import { checkinReducer, currentQuestion, initialCheckinState, progress, todayOf, yesterdayOpen } from '@/components/checkinReducer.js';
 import { dayName, headline } from '@/components/checkinWords.js';
-import { dayHeading } from '@/components/format.js';
+import { dayHeading, formatMinutes } from '@/components/format.js';
 import { readDraft, writeDraft } from '@/components/journal.js';
 import { messageOf, request } from '@/components/request.js';
 import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
@@ -24,7 +24,8 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
 /**
  * The panel as drawn from its state. At the top, the strip of the last
  * seven days, the day's headline -- "Today · 4 left", "Friday is filled" --
- * and its progress, one segment per question; under them, when today is
+ * and its progress, one segment per question; under them, the minutes the
+ * e-reader recorded that day when any are known (ADR 0105) and, when today is
  * shown and yesterday is not filled, the banner that offers it. Then one of
  * three: the sheet of every answer when it is open; the card asking the
  * question shown while the day has questions left, with a way to the sheet;
@@ -73,6 +74,7 @@ export function CheckinView(props) {
           {headline(state.day, today, counted)}
         </h2>
         <DayProgress questions={state.questions} shown={shown?.id ?? null} />
+        {typeof state.readingMinutes === 'number' && <p className="caption num">Read on your e-reader: {formatMinutes(state.readingMinutes)}</p>}
         {yesterday !== null && <YesterdayBanner yesterday={yesterday} today={today} disabled={busy} onPick={onPick} />}
 
         {state.sheet ? (
@@ -154,12 +156,12 @@ export default function Checkin({ server, areas, step, max, scale, skipReasons }
 
   // The page re-read gives new props: they are the server's state, so they
   // replace the panel's, during render, as React adjusts state to props.
-  const { day, questions, counted, done, answers, notes, week } = server;
-  const snapshot = JSON.stringify([day, questions, counted, done, answers, notes, week]);
+  const { day, questions, counted, done, answers, readingMinutes, notes, week } = server;
+  const snapshot = JSON.stringify([day, questions, counted, done, answers, readingMinutes, notes, week]);
   const [seen, setSeen] = useState(snapshot);
   if (seen !== snapshot) {
     setSeen(snapshot);
-    dispatch({ type: 'loaded', day, questions, counted, done, answers, notes, week });
+    dispatch({ type: 'loaded', day, questions, counted, done, answers, readingMinutes, notes, week });
   }
 
   // The kept draft is read once hydrated -- the server has none, so the

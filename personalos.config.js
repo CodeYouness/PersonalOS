@@ -50,6 +50,7 @@ export const ENTITY_TYPES = Object.freeze([
   'insight',
   'wellbeing',
   'voice',
+  'reading',
 ]);
 
 /**
@@ -599,6 +600,7 @@ export const ORIGIN_SOURCES = Object.freeze({
   sheet: 'sheet',
   statement: 'statement',
   googleCalendar: 'google-calendar',
+  almanac: 'almanac',
 });
 
 /** @type {readonly string[]} */

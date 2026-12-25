@@ -1363,3 +1363,28 @@ describe('migration v31 to v32', () => {
     expect(migrate(once)).toEqual(once);
   });
 });
+
+describe('migration v32 to v33', () => {
+  /** A v32 document: no reading was ever imported. */
+  const v32Document = () => {
+    const { readingSessions, ...migrated } = migrate(v12Document());
+    void readingSessions;
+    return { ...migrated, schemaVersion: 32 };
+  };
+
+  it('adds an empty readingSessions list (ADR 0105) and changes nothing else', () => {
+    const before = v32Document();
+    const migrated = migrate(before);
+    expect(migrated.readingSessions).toEqual([]);
+    expect(migrated.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    const { readingSessions, ...rest } = migrated;
+    void readingSessions;
+    expect({ ...rest, schemaVersion: 0 }).toEqual({ ...before, schemaVersion: 0 });
+  });
+
+  it('keeps sessions already there, and is idempotent', () => {
+    expect(migrate({ ...v32Document(), readingSessions: [{ id: 'reading_1' }] }).readingSessions).toEqual([{ id: 'reading_1' }]);
+    const once = migrate(v32Document());
+    expect(migrate(once)).toEqual(once);
+  });
+});
