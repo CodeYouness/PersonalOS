@@ -152,7 +152,7 @@ describe('GET /api/checkin', () => {
       '2026-09-23',
       '2026-09-24',
     ]);
-    expect(body.week.at(-1)).toMatchObject({ day: DAY, fill: 'empty', answered: 0, total: 7 });
+    expect(body.week.at(-1)).toMatchObject({ day: DAY, fill: 'empty', answered: 0, total: 6 });
     expect(body.week.every((/** @type {{ fill: string }} */ day) => ['filled', 'partly', 'empty'].includes(day.fill))).toBe(true);
   });
 
@@ -305,12 +305,12 @@ describe('POST /api/checkin', () => {
 
     // Water at 3 of 8 is not answered: the day is partly filled.
     expect(body.done).toBe(false);
-    expect(body.week.at(-1)).toMatchObject({ day: DAY, fill: 'partly', answered: 6, total: 7 });
+    expect(body.week.at(-1)).toMatchObject({ day: DAY, fill: 'partly', answered: 5, total: 6 });
     expect(body.answers).toMatchObject({ mood: 4, energy: 3, time: {}, habits: { habit_move: true, habit_water: 3 }, skips: { habit_read: 'paused' } });
 
     const filled = await post({ answers: [{ questionId: 'habit:habit_water', value: { done: true } }] });
     expect(filled.body.done).toBe(true);
-    expect(filled.body.week.at(-1)).toMatchObject({ fill: 'filled', answered: 7 });
+    expect(filled.body.week.at(-1)).toMatchObject({ fill: 'filled', answered: 6 });
   });
 
   it('changes an answer by answering again: a mood, a time area, and a habit ticked then given a reason', async () => {

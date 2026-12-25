@@ -1,6 +1,7 @@
 import { dayName, weekDayLabel } from '@/components/checkinWords.js';
 import { dayOfMonth, WEEKDAY_SHORT } from '@/components/format.js';
 import { weekdayOf } from '@/lib/domain/dates.js';
+import { isRequired } from '@/lib/domain/derive/checkin.js';
 
 /**
  * Where the check-in stands across days (ADR 0037): the strip of the last
@@ -52,14 +53,14 @@ export function WeekStrip({ week, day, today, disabled, onPick }) {
 }
 
 /**
- * The day's progress: one segment per question but the open one, filled
+ * The day's progress: one segment per question the day needs, filled
  * once answered, the one asked now outlined.
  *
  * @param {{ questions: readonly Question[], shown: string | null }} props
  *   `shown` the question the card asks, if one
  */
 export function DayProgress({ questions, shown }) {
-  const closed = questions.filter((question) => question.kind !== 'open');
+  const closed = questions.filter(isRequired);
   const answered = closed.filter((question) => question.answered).length;
   return (
     <div

@@ -47,7 +47,7 @@ function questions(answered = {}) {
     habit('read', 'Read', a.read),
     habit('water', 'Water', a.water, { habitType: 'counter', target: 8 }),
     { id: 'mood', kind: 'mood', label: 'How did today feel?', answered: a.mood },
-    { id: 'energy', kind: 'energy', label: 'How much energy did today have?', answered: a.energy },
+    { id: 'energy', kind: 'energy', label: 'How much energy did today have?', answered: a.energy, optional: true },
     { id: 'time', kind: 'time', label: "Where did today's time go?", answered: a.time },
     { id: 'open', kind: 'open', label: 'Anything worth noting today?', answered: false },
   ];
@@ -131,15 +131,15 @@ describe('today, partly answered', () => {
   const html = view({ questions: questions({ read: true }), answers: answers({ habits: { read: true } }), week: week({ [TODAY]: 'partly' }) });
 
   it('says what is left as a status, with a segment per question, the one asked outlined', () => {
-    expect(html).toMatch(/<h2[^>]*aria-live="polite"[^>]*>Today · 4 left</);
-    expect(html).toContain('aria-valuetext="1 of 5 answered"');
-    expect(html.match(/class="checkin-segment/g)).toHaveLength(5);
+    expect(html).toMatch(/<h2[^>]*aria-live="polite"[^>]*>Today · 3 left</);
+    expect(html).toContain('aria-valuetext="1 of 4 answered"');
+    expect(html.match(/class="checkin-segment/g)).toHaveLength(4);
     expect(html.match(/is-answered/g)).toHaveLength(1);
     expect(html).toContain('class="checkin-segment is-asked"');
   });
 
   it('asks the first question left, alone: a counter with its stepper, Save and the reasons', () => {
-    expect(html).toContain('2 of 5');
+    expect(html).toContain('2 of 4');
     expect(html).toContain('id="checkin-question"');
     expect(html).toMatch(/id="checkin-question"[^>]*>Water</);
     expect(html).toContain('How many today?');
@@ -207,7 +207,7 @@ describe('today, partly answered', () => {
 
   it('shows a question gone back to with its answer chosen, and Next instead of Skip', () => {
     const html = view({ questions: questions({ read: true }), answers: answers({ skips: { read: 'too-heavy' } }) }, (state) => checkinReducer(state, { type: 'back' }));
-    expect(html).toContain('1 of 5 · answered');
+    expect(html).toContain('1 of 4 · answered');
     expect(html).toMatch(/aria-label="Read: Too heavy" aria-pressed="true"/);
     expect(html).toMatch(/>Next</);
   });
@@ -250,7 +250,7 @@ describe('yesterday not filled', () => {
 
   it('opened, asks its questions for yesterday, not for today', () => {
     const html = view({ day: YESTERDAY, week: week({ [YESTERDAY]: 'empty' }), questions: questions({ read: true, water: true }) });
-    expect(html).toMatch(/<h2[^>]*aria-live="polite"[^>]*>Yesterday · 3 left</);
+    expect(html).toMatch(/<h2[^>]*aria-live="polite"[^>]*>Yesterday · 2 left</);
     expect(html).toContain('Tue 6 October');
     expect(html).toMatch(/id="checkin-question"[^>]*>How did yesterday feel\?</);
     expect(html).not.toContain('checkin-banner');
@@ -273,7 +273,7 @@ describe('a past day filled', () => {
 
   it('says the day is filled, with every segment answered, and asks nothing', () => {
     expect(html).toMatch(/<h2[^>]*aria-live="polite"[^>]*>Friday is filled</);
-    expect(html.match(/is-answered/g)).toHaveLength(5);
+    expect(html.match(/is-answered/g)).toHaveLength(4);
     expect(html).not.toContain('id="checkin-question"');
   });
 
@@ -474,7 +474,7 @@ describe('the stateful check-in panel', () => {
         skipReasons: SKIP_REASONS,
       })
     );
-    expect(html).toMatch(/<h2[^>]*aria-live="polite"[^>]*>Today · 4 left</);
+    expect(html).toMatch(/<h2[^>]*aria-live="polite"[^>]*>Today · 3 left</);
     expect(html).toMatch(/id="checkin-question"[^>]*>Water</);
   });
 });

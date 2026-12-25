@@ -1012,6 +1012,7 @@ given is a mood. Set by `setDayMood`.
 
 **Is** how much you had to give that day, on the same scale as mood, given by
 you, beside mood and independent of it (ADR 0037). Set by `setDayEnergy`.
+Asked and optional: a day is filled without it (ADR 0104).
 
 Both are read on one scale, `limits.dayReadingMin` to `limits.dayReadingMax`
 in `personalos.config.js`, checked by `isDayReading`
@@ -2442,9 +2443,10 @@ is today.
 At the top, the week as a strip of seven days, each marked filled, partly
 filled or not, the day shown chosen; the day's headline -- "Today · 4 left",
 "Friday · 1 left", "Yesterday is filled" -- and a bar with one segment per
-question. While today is shown and yesterday is not filled, a quiet banner
+question the day needs (`isRequired`). While today is shown and yesterday is not filled, a quiet banner
 offers it ("Yesterday isn't filled yet -- Fill it"); older open days are left
-to the strip.
+to the strip, and so is yesterday after two days running with nothing said
+(ADR 0104).
 
 Then **one question at a time**: the first one left, in a card -- a check
 habit's one Yes and its skip reasons as the "no, because"; a counter's
@@ -2459,7 +2461,7 @@ declare"; a past appointment's time, a line on how it went and Save, or
 what the server answers, never from what it sent, and the card moves on;
 then the rest of Home is re-read, so its sections and tiles follow. Back goes to
 the question before, answered or not; "Skip for now" sets one aside until
-the others are asked. The open question never counts as left.
+the others are asked. The open question and energy never count as left.
 
 Once the day is filled, **its summary** replaces the card: mood, energy,
 habits kept out of those scheduled and not paused, the time declared with a
@@ -2485,7 +2487,7 @@ this order:
 | a habit | `habit:<habitId>` | the habit is scheduled that day -- a day off, a habit not active, or one counted from a time area (the time answers it, ADR 0039) is not asked | complete (a check ticked, a counter at that day's target) or given a skip reason (`openHabits`) |
 | a past appointment | `appointment:<appointmentId>` | an appointment of that day still in its calendar has started -- every one on a day gone by, those whose start is not after now today -- in the order of its start (`pastAppointments`): "How did *it* go?" | the day's check-in kept a note about it or said there was nothing to note, and that line is not undone |
 | mood | `mood` | always | the day has a mood |
-| energy | `energy` | always | the day has an energy |
+| energy, optional | `energy` | always | the day has an energy; the day is filled without it (ADR 0104) |
 | time | `time` | there is an area in `TIME_AREAS` | the day is declared, nothing included (`time !== null`) |
 | the open question | `open` | always, last: "Anything worth noting today?" | never: it can be answered more than once |
 

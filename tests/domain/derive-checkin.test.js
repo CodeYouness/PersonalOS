@@ -154,10 +154,17 @@ describe('isCheckinDone', () => {
 
 describe('checkinFill', () => {
   it('is empty with nothing answered, partly with some, filled when done -- the open question never counts', () => {
-    expect(checkinFill(questions())).toEqual({ fill: 'empty', answered: 0, total: 6 });
-    expect(checkinFill(questions({ mood: 3 }))).toEqual({ fill: 'partly', answered: 1, total: 6 });
+    expect(checkinFill(questions())).toEqual({ fill: 'empty', answered: 0, total: 5 });
+    expect(checkinFill(questions({ mood: 3 }))).toEqual({ fill: 'partly', answered: 1, total: 5 });
     const done = questions({ habits: { habit_move: true, habit_water: 8, habit_gym: true }, mood: 4, energy: 4, time: {} });
-    expect(checkinFill(done)).toEqual({ fill: 'filled', answered: 6, total: 6 });
+    expect(checkinFill(done)).toEqual({ fill: 'filled', answered: 5, total: 5 });
+  });
+
+  it('never needs energy: a day without it is filled, and a day with it alone is partly filled (ADR 0104)', () => {
+    const without = questions({ habits: { habit_move: true, habit_water: 8, habit_gym: true }, mood: 4, time: {} });
+    expect(checkinFill(without)).toEqual({ fill: 'filled', answered: 5, total: 5 });
+    expect(isCheckinDone(without)).toBe(true);
+    expect(checkinFill(questions({ energy: 3 }))).toEqual({ fill: 'partly', answered: 0, total: 5 });
   });
 
   it('counts a habit given a skip reason, paused included, as answered', () => {
@@ -168,7 +175,7 @@ describe('checkinFill', () => {
 
   it('fills a day with no habit scheduled on mood, energy and time alone', () => {
     const noHabits = checkinQuestions({ habits: [], log: log(MON, { mood: 3, energy: 3, time: { work: 60 } }), dayKey: MON, timeAreas: AREAS });
-    expect(checkinFill(noHabits)).toEqual({ fill: 'filled', answered: 3, total: 3 });
+    expect(checkinFill(noHabits)).toEqual({ fill: 'filled', answered: 2, total: 2 });
   });
 });
 
@@ -187,8 +194,8 @@ describe('checkinWeek', () => {
     expect(week.map((day) => day.day)).toEqual(DAYS);
     expect(week.map((day) => day.fill)).toEqual(['filled', 'partly', 'empty', 'empty', 'empty', 'empty', 'empty']);
     // Tuesday is the gym's day off: one question fewer.
-    expect(week[1]).toEqual({ day: '2026-10-13', fill: 'partly', answered: 1, total: 5 });
-    expect(week[2]).toMatchObject({ answered: 0, total: 6 });
+    expect(week[1]).toEqual({ day: '2026-10-13', fill: 'partly', answered: 1, total: 4 });
+    expect(week[2]).toMatchObject({ answered: 0, total: 5 });
   });
 
   it('counts a paused habit as answered, so a day it is paused on can be filled', () => {
@@ -198,7 +205,7 @@ describe('checkinWeek', () => {
 
   it('asks only mood, energy and time of a day with no habit scheduled', () => {
     const week = checkinWeek({ habits: [], logs: [log(MON, { mood: 3 })], days: [MON], timeAreas: AREAS });
-    expect(week[0]).toEqual({ day: MON, fill: 'partly', answered: 1, total: 3 });
+    expect(week[0]).toEqual({ day: MON, fill: 'partly', answered: 1, total: 2 });
   });
 });
 

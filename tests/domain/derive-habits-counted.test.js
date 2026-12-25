@@ -165,7 +165,7 @@ describe('the check-in, with a habit counted from time', () => {
   });
 
   it('adds nothing to what is left, and a day whose time is declared with none for it is still filled', () => {
-    expect(checkinFill(questionsOn(log(DAY)))).toEqual({ fill: 'empty', answered: 0, total: 4 });
+    expect(checkinFill(questionsOn(log(DAY)))).toEqual({ fill: 'empty', answered: 0, total: 3 });
     const filled = log(DAY, { habits: { habit_read: true }, mood: 3, energy: 3, time: { work: 60 } });
     expect(isCheckinDone(questionsOn(filled))).toBe(true);
     expect(openQuestions(questionsOn(filled)).map((question) => question.id)).toEqual(['open']);

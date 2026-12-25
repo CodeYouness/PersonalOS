@@ -4,6 +4,7 @@ import { RatingButtons } from '@/components/DayRating.js';
 import { TimeSteppers } from '@/components/DayTime.js';
 import { formatMinutes } from '@/components/format.js';
 import ProseBox from '@/components/ProseBox.js';
+import { isRequired } from '@/lib/domain/derive/checkin.js';
 import { dayTimeTotal } from '@/lib/domain/derive/time.js';
 import { COUNTER_BLOCKS } from '@/personalos.config.js';
 
@@ -290,13 +291,13 @@ export function TimeBody({ question, state, busy, filled, areas, step, max, onAn
  */
 export function QuestionCard({ question, state, today, areas, step, max, scale, skipReasons, onAnswer, onCount, onTime, onDraft = () => {}, onBack, onNext }) {
   const busy = state.pending !== null;
-  const closed = closedQuestions(state);
+  const needed = closedQuestions(state).filter(isRequired);
   const when = whenSaid(state.day, today);
   const kind = question.kind;
   return (
     <section className={'checkin-card is-' + kind} aria-labelledby="checkin-question">
       <span className="caption num">
-        {closed.indexOf(question) + 1} of {closed.length}
+        {isRequired(question) ? needed.indexOf(question) + 1 + ' of ' + needed.length : 'Optional'}
         {question.answered ? ' · answered' : ''}
       </span>
       <h3 id="checkin-question" className="checkin-question" tabIndex={-1}>
