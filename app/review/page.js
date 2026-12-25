@@ -10,7 +10,7 @@ import ReviewWeekNav from '@/components/ReviewWeekNav.js';
 import ReviewWrite from '@/components/ReviewWrite.js';
 import { dayKeysEndingAt, shiftDayKey, today } from '@/lib/domain/dates.js';
 import { HABITS_WINDOW_DAYS, historyRows, isActiveOn, STREAK_WINDOW_DAYS, streak, windowSummary } from '@/lib/domain/derive/habits.js';
-import { experimentsForWeek } from '@/lib/domain/derive/experiments.js';
+import { CHALLENGE_BEFORE_DAYS, challengeSummary, experimentsForWeek } from '@/lib/domain/derive/experiments.js';
 import { leverOf } from '@/lib/domain/derive/review.js';
 import { wellbeingNow } from '@/lib/domain/derive/wellbeing.js';
 import { BASELINE_WEEKS, weekFigures } from '@/lib/domain/derive/week.js';
@@ -97,6 +97,24 @@ export default async function ReviewScreen({ searchParams }) {
   const habitChoices = profile.habits
     .filter((habit) => isActiveOn(habit, todayKey))
     .map((habit) => ({ id: habit.id, label: habit.label }));
+  const shownExperiments = experimentsForWeek(experiments.map(({ experiment }) => experiment), { from: week.from, to: lastDay });
+  // What each challenge on screen has to say, over its days and the days
+  // before it: read only when one has started.
+  const shownIds = new Set(shownExperiments.map(({ id }) => id));
+  const challenges = experiments.filter(
+    ({ experiment, habitIds }) => shownIds.has(experiment.id) && habitIds.length > 0 && experiment.from <= todayKey
+  );
+  /** @type {Record<string, import('@/lib/domain/derive/experiments.js').ChallengeSummary>} */
+  const summaries = {};
+  if (challenges.length > 0) {
+    const firstDay = challenges.map(({ experiment }) => experiment.from).sort()[0];
+    const challengeLogs = await getDailyLogs(shiftDayKey(firstDay, -CHALLENGE_BEFORE_DAYS), todayKey);
+    for (const { experiment, habitIds } of challenges) {
+      const measuredBy = profile.habits.filter((habit) => habitIds.includes(habit.id));
+      const summary = challengeSummary(experiment, measuredBy, challengeLogs, todayKey);
+      if (summary !== null) summaries[experiment.id] = summary;
+    }
+  }
   const wellbeing = wellbeingNow(wellbeingChecks, todayKey);
   // The habits' windows end today, read once over the streak's longer one
   // and sliced, so the streak here is the number Home's would be.
@@ -136,8 +154,9 @@ export default async function ReviewScreen({ searchParams }) {
         </article>
         <ReviewReading key={week.from} week={week.from} kept={insights.filter((insight) => insight.status === 'kept')} />
         <ReviewExperiments
-          experiments={experimentsForWeek(experiments.map(({ experiment }) => experiment), { from: week.from, to: lastDay })}
+          experiments={shownExperiments}
           habitsOf={habitsOf}
+          summaries={summaries}
           habitChoices={habitChoices}
           todayKey={todayKey}
         />

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   challengeReading,
+  challengeSummary,
   experimentDay,
   experimentLength,
   experimentStatus,
@@ -147,5 +148,53 @@ describe('challengeReading (ADR 0098)', () => {
     expect(before.day).toBe(0);
     expect(before.days.every((d) => d.state === 'future')).toBe(true);
     expect(before.habits[0]).toMatchObject({ kept: 0, scheduled: 0, today: null });
+  });
+});
+
+describe('challengeSummary', () => {
+  /** @param {string} id */
+  const habit = (id) => ({
+    id,
+    label: id,
+    type: /** @type {const} */ ('check'),
+    periods: [{ from: '2026-09-01', to: null, days: [1, 2, 3, 4, 5, 6, 7], target: null }],
+  });
+  /** @param {string} date @param {object} [over] @returns {import('@/lib/domain/types.js').DailyLog} */
+  const log = (date, over = {}) =>
+    /** @type {any} */ ({ date, habits: {}, skips: {}, meals: [], measurements: [], notes: [], mood: null, energy: null, time: null, ...over });
+  const challenge = experiment({ from: '2026-11-16', to: '2026-11-20' });
+  const logs = [
+    log('2026-10-16', { mood: 1 }), // 31 days before: outside
+    log('2026-10-17', { mood: 2 }), // 30 days before: the first inside
+    log('2026-11-15', { mood: 3, energy: 2 }),
+    log('2026-11-16', { mood: 4, habits: { habit_phone: true } }),
+    log('2026-11-17', { mood: 5, skips: { habit_phone: 'forgotten' } }),
+    log('2026-11-18', { skips: { habit_phone: 'paused' } }),
+    // the 19th: nothing said
+    log('2026-11-20', { habits: { habit_phone: true } }),
+    log('2026-11-21', { mood: 1, habits: { habit_phone: true } }), // after its last day
+  ];
+
+  it('reads each habit over its days, a silent day apart from a reason and a paused day out', () => {
+    expect(challengeSummary(challenge, [habit('habit_phone')], logs, '2026-11-25')?.habits).toEqual([
+      {
+        id: 'habit_phone', label: 'habit_phone', kept: 2, scheduled: 4, paused: 1,
+        missed: { forgotten: 1, 'too-heavy': 0, 'on-purpose': 0, unrecorded: 1 },
+      },
+    ]);
+  });
+
+  it('sets mood and energy beside the 30 days before, each with the days it rests on, unknown when none', () => {
+    const summary = challengeSummary(challenge, [habit('habit_phone')], logs, '2026-11-25');
+    expect(summary?.mood).toEqual({ during: { days: 2, mean: 4.5 }, before: { days: 2, mean: 2.5 } });
+    expect(summary?.energy).toEqual({ during: { days: null, mean: null }, before: { days: 1, mean: 2 } });
+  });
+
+  it('stops at today while it runs, at the day it was closed, and says nothing before it starts', () => {
+    const phone = [habit('habit_phone')];
+    expect(challengeSummary(challenge, phone, logs, '2026-11-17')?.habits[0]).toMatchObject({ kept: 1, scheduled: 2 });
+    expect(challengeSummary({ ...challenge, closedOn: '2026-11-17', verdict: 'drop' }, phone, logs, '2026-11-25')?.habits[0])
+      .toMatchObject({ kept: 1, scheduled: 2 });
+    expect(challengeSummary(challenge, phone, logs, '2026-11-15')).toBeNull();
   });
 });

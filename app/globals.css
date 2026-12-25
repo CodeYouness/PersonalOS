@@ -1950,6 +1950,9 @@ a.cite { text-decoration: none; }
 .experiment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-xs); }
 .experiment-close, .experiment-declare { display: flex; flex-direction: column; gap: var(--s-xs); flex-basis: 100%; }
 .experiment-declare { margin-top: var(--s-md); }
+.challenge-summary { flex-basis: 100%; display: flex; flex-direction: column; gap: var(--s-xs); }
+.challenge-summary ul { list-style: none; margin: 0; padding: 0; }
+.challenge-summary li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-sm); padding: 4px 0; }
 .experiment-declare .experiment-actions label { display: inline-flex; align-items: center; gap: 6px; }
 
 /* If-then commitments in the Goals panel (ADR 0090). */
