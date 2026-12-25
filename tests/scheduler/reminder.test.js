@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeEveningReminderJob } from '@/lib/scheduler/reminder.js';
 import { createScheduler } from '@/lib/scheduler/scheduler.js';
+import { TelegramError } from '@/lib/telegram/transport.js';
 import { TELEGRAM_TEXTS } from '@/lib/telegram/texts.js';
 import { RUN_REASONS, SCHEDULES } from '@/personalos.config.js';
 
@@ -135,5 +136,45 @@ describe('the reminder on the scheduler', () => {
     await scheduler.tick();
     expect(sent).toEqual([]);
     expect(store.runs).toEqual([]);
+  });
+});
+
+describe('a reminder Telegram could not be reached for (ADR 0102)', () => {
+  /** @param {{ failures: number, error?: Error, doneAfter?: number, clock?: () => Date }} options */
+  function flaky({ failures, error = new TelegramError('Telegram sendMessage could not be reached', null), doneAfter = Infinity, clock = () => new Date('2026-06-15T19:33:00Z') }) {
+    /** @type {number[]} */
+    const waits = [];
+    let tries = 0;
+    let asked = 0;
+    const job = makeEveningReminderJob({
+      send: async () => { tries += 1; if (tries <= failures) throw error; return 9; },
+      isDone: async () => { asked += 1; return asked > doneAfter; },
+      baseUrl: null,
+      clock,
+      wait: async (ms) => { waits.push(ms); },
+    });
+    return { job, waits, tries: () => tries };
+  }
+
+  it('is sent once the network is there', async () => {
+    const { job, waits } = flaky({ failures: 2 });
+    expect(await runAt(job, '2026-06-15T19:30:00Z')).toEqual({ outcome: 'ok', about: '2026-06-15', messageId: 9 });
+    expect(waits).toEqual([30_000, 120_000]);
+  });
+
+  it('fails after the last try, and at once when Telegram answered with a refusal', async () => {
+    await expect(runAt(flaky({ failures: 9 }).job, '2026-06-15T19:30:00Z')).rejects.toThrow('could not be reached');
+    const refused = flaky({ failures: 9, error: new TelegramError('Telegram sendMessage failed (403)', 403) });
+    await expect(runAt(refused.job, '2026-06-15T19:30:00Z')).rejects.toThrow('403');
+    expect(refused.tries()).toBe(1);
+  });
+
+  it('is not sent for a day that ended, or a check-in done, during the wait', async () => {
+    const late = flaky({ failures: 1, clock: () => new Date('2026-06-15T22:01:00Z') });
+    expect(await runAt(late.job, '2026-06-15T21:59:00Z')).toMatchObject({ outcome: 'failed' });
+    expect(late.tries()).toBe(1);
+    const done = flaky({ failures: 1, doneAfter: 1 });
+    expect(await runAt(done.job, '2026-06-15T19:30:00Z')).toEqual({ outcome: 'skipped', reason: RUN_REASONS.checkinDone });
+    expect(done.tries()).toBe(1);
   });
 });

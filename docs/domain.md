@@ -154,6 +154,12 @@ destination was decided, not the current one. A capture refiled while
 `unclassified` stays `unclassified`: no tier decided it, you did.
 **`destination` can change** — see "Correcting a capture" below.
 
+**One sentence may name several things** (ADR 0101). The model may read, after
+the first, up to `limits.captureMoreMax` others to do or to achieve (`task`,
+`people`, `goals`), and each files its own record with its own `about` link.
+`destination` is the first one's. Money, a meal, a weight and an appointment
+stay one to a sentence, and with no model the whole sentence is one record.
+
 **Journal is deliberately not a destination.** Writing a diary is not a
 sentence that got filed somewhere; it is its own act, with its own entity.
 
@@ -164,9 +170,13 @@ edit:
 
 | Action | Removes | Survives |
 | --- | --- | --- |
-| **Undo** | the produced record (task/goal/appointment/meal/measurement) and its links | the capture and its memory entry — the fact you said it stays true |
+| **Undo** | every produced record (task/goal/appointment/meal/measurement) and its links | the capture and its memory entry — the fact you said it stays true |
 | **Refile** | same as Undo, then files into a new `destination` (a new record if that destination is `task`/`people`/`goals`/`nutrition`, or `health` when the sentence names a weight) | the capture; `destination` is updated, `route` is not |
 | **Delete** | everything the capture produced — capture, memory entry, produced record, links | nothing |
+
+A capture that filed several records (ADR 0101) is corrected whole: Undo,
+Refile and Delete act on all of them, and one of them touched since locks
+Undo and Refile. Refile files the whole sentence as one record.
 
 Undo only applies where there is a produced record to retract — today that
 is `task`, `people`, `goals`, `appointment` and `nutrition`, and `health`
@@ -1670,8 +1680,8 @@ money. The table of cases is in ADR 0042.
 **Is** `profile.defaultAccountId`: the account a finance sentence that names
 no account is filed on (ADR 0026), chosen in the Finances screen's Settings,
 under Manage. It must be open and valued by balance; archiving, deleting or revaluing
-that account clears it. Unset, such a sentence stays a capture and a memory
-entry.
+that account clears it. Unset, the money is kept as a
+proposal that asks for the account on Home (ADR 0100).
 
 ### Refund
 
@@ -2220,8 +2230,10 @@ the store already has and adds no rule of its own.
 An action is either **reversible**, and made at once, or a **proposal** you
 accept (ADR 0080). Which requests are proposed is the caller's decision:
 money the small model reads off a check-in note (`expense.record`) or off a
-capture (`capture.expense` on the `model` route) is proposed. Nothing else
-is. A proposal is checked as if it would be made, then kept as an action
+capture (`capture.expense` on the `model` route) is proposed, and so is money the
+rules read when there is no account to file it on. Nothing else is. Money
+with no account to land on is proposed all the same, and its row on Home
+asks which one before it can be accepted (ADR 0100). A proposal is checked as if it would be made, then kept as an action
 record `proposed` that has written nothing. **Accept** checks it again
 against the store as it is now and makes it, and from then on it is a line
 like any other that can be undone. **Discard** marks it `discarded` and
@@ -2248,7 +2260,7 @@ store: an action it refuses is filed as **failed** and writes nothing.
 | `time.none` | -- | the day declared as nothing, when it was not declared | yes | the day back to not declared, if it was not; a day already declared was left as it was |
 | `journal.add` | `text`, `about` (an appointment's id, optional) | a journal entry on the day, word for word; with `about`, an `about` link from the entry to the appointment -- the check-in's note on how it went | yes | the entry deleted, its links with it |
 | `appointment.none` | `appointmentId` | nothing but its record: the check-in's "nothing to note" about a past appointment, which answers its question | **no** | nothing to restore; the question is asked again |
-| `capture.task`, `capture.goal`, `capture.appointment`, `capture.meal`, `capture.weight`, `capture.expense` | `captureId`, `fields` (what the classifier read, already checked) | a capture's record, by the store's own way of filing a capture -- the same as Refile -- with the `about` link from the capture and the person named; one per destination that files a record (`task` and `people` file a task). Refused, writing nothing, for an appointment with no day or time, a weight not read, money with no amount or no account to land on | **no** | the record deleted, its links with it |
+| `capture.task`, `capture.goal`, `capture.appointment`, `capture.meal`, `capture.weight`, `capture.expense` | `captureId`, `fields` (what the classifier read, already checked) | a capture's record, by the store's own way of filing a capture -- the same as Refile -- with the `about` link from the capture and the person named; one per destination that files a record (`task` and `people` file a task). Refused, writing nothing, for an appointment with no day or time, a weight not read, money with no amount or no account to land on -- the last can still be proposed (ADR 0100) | **no** | the record deleted, its links with it |
 | `task.create` | `title`, `band` (`week` unless given) | a plain task -- no person, no goal | yes | the task deleted |
 | `expense.record` | `amount` in cents, `account`, `categoryId`, `note` | spending as a transaction, by a finance capture's rule (ADR 0026): on the account named when it is yours, else the default; with neither, refused. `note` is its description, and ends its receipt line | yes | the transaction deleted |
 
@@ -2555,8 +2567,10 @@ is stored, and neither is its next run.
   is not met **waits**: nothing runs and no run is recorded, the slot stays
   owed, and it runs at the first tick that finds the machine ready
   (`isMachineReady`, `lib/scheduler/machine.js`). A need that cannot be read
-  counts as met. A run started by hand does not ask. A failed run is still
-  not retried: waiting is for a failure that can be seen coming.
+  counts as met. A run started by hand does not ask.
+- **A failed run is not run again** for its slot. A job may try again inside
+  its run when the network was not there (ADR 0102, `lib/retry.js`): the
+  reminder, the calendar and the broker, after 30 seconds and two minutes.
 - It runs only in the process `npm run serve` started (ADR 0062).
 
 Schedules so far, in `USER_TIMEZONE`:
@@ -2851,5 +2865,6 @@ Recorded rather than answered, so nobody silently invents an answer:
    an existing one. Creating silently risked duplicates from spelling.
 4. **Answered (ADR 0026):** a capture filed as `finance` files a Transaction
    when it names an amount and there is an account to file it on -- the one
-   it names, or the default account; otherwise it stays a capture and a
-   memory entry.
+   it names, or the default account; with an amount and no account it waits
+   as a proposal that asks for one (ADR 0100); with no amount it stays a
+   capture and a memory entry.

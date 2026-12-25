@@ -50,6 +50,15 @@ const SENTENCES = [
   { text: 'mandare a Marta il preventivo entro venerdì', expected: { destination: TASK } },
   { text: 'remind Luca to send me the contract', expected: { destination: TASK } },
 
+  // Several things to do or achieve: each its own record (ADR 0101).
+  { text: 'da fare: comprare il regalo per Anna, scrivere a Paolo per la cena e spedire il pacco a mia zia', expected: { destination: TASK, more: 2 } },
+  { text: 'prossimi progetti: costruire una lampada con il legno vecchio e imparare a suonare il basso', expected: { destination: ['goals', 'task'], more: 1 } },
+  { text: 'book the train and renew the parking permit tomorrow', expected: { destination: TASK, more: 1 } },
+  { text: 'speso 8 euro di parcheggio, e domani devo chiamare il gommista', expected: { destination: 'finance', amount: 800, more: 1 } },
+  // One thing, however long the list in it or the sentence around it.
+  { text: 'comprare latte, uova e pane', expected: { destination: TASK, more: 0 } },
+  { text: 'oggi devo sistemare la cantina, poi non vedo l ora che arrivi il weekend', expected: { destination: TASK, more: 0 } },
+
   // Worth remembering, not worth doing.
   { text: 'Marta preferisce le riunioni la mattina presto', expected: { destination: 'memory' } },
   { text: 'the good bakery on via Roma is closed on Mondays', expected: { destination: 'memory' } },

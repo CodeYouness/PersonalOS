@@ -1921,7 +1921,8 @@ a.cite { text-decoration: none; }
 
 /* A proposal waiting on Home (ADR 0080): its line, then Accept and Discard. */
 .proposal-row { flex-wrap: wrap; }
-.proposal-actions { display: flex; align-items: center; gap: var(--s-xs); margin-left: auto; }
+.proposal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-xs); margin-left: auto; }
+.proposal-actions .input { width: auto; max-width: 100%; }
 
 /* Search (ADR 0087): the field and its button, then one row per record found. */
 .search-form { display: flex; gap: var(--s-xs); margin-bottom: var(--s-md); }

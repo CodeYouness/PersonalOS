@@ -112,6 +112,26 @@ describe('the calendar job', () => {
     expect(after?.itemCount).toBe(before?.itemCount);
     expect(after?.error).toBe('HTTP 500');
   });
+
+  it('tries again when a feed could not be reached, and records only how it ended (ADR 0102)', async () => {
+    const { CalendarUnreachableError } = await import('@/lib/integrations/google-calendar/index.js');
+    const working = feedIntegration(true);
+    let tries = 0;
+    /** @type {number[]} */
+    const waits = [];
+    const flaky = {
+      ...working,
+      sync: async (/** @type {any} */ syncContext) => {
+        tries += 1;
+        if (tries === 1) throw new CalendarUnreachableError('failed to fetch calendar feed 1 of 10: fetch failed');
+        return working.sync(syncContext);
+      },
+    };
+    const result = await jobs.makeCalendarSyncJob({ integration: flaky, wait: async (ms) => { waits.push(ms); } })(context());
+    expect(result).toEqual({ wrote: { appointments: 2 } });
+    expect(waits).toEqual([30_000]);
+    expect((await store.getSyncStates()).find((s) => s.integration === calendar.name)?.status).toBe('ok');
+  });
 });
 
 describe('the broker job', () => {

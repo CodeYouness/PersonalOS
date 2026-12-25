@@ -4,10 +4,10 @@ import { Commitments, HomeTiles, NeedsYou, WorthNoting } from '@/components/Home
 import Proposals from '@/components/Proposals.js';
 import TaskDetail from '@/components/TaskDetail.js';
 import { dayHeading, provenanceLabel } from '@/components/format.js';
-import { pendingProposals } from '@/lib/actions/registry.js';
+import { pendingProposals, proposalNeedsAccount } from '@/lib/actions/registry.js';
 import { env } from '@/lib/config/env.js';
 import { shiftDayKey, toDayKey, weekDayKeys } from '@/lib/domain/dates.js';
-import { financeOverview, worthChart } from '@/lib/domain/derive/finance.js';
+import { financeOverview, isMovableAccount, worthChart } from '@/lib/domain/derive/finance.js';
 import { commitmentsDue } from '@/lib/domain/derive/commitments.js';
 import { challengeReading, experimentStatus, lastDayOf } from '@/lib/domain/derive/experiments.js';
 import { commitments, homeClock, homeTiles, needsYou, worthNoting } from '@/lib/domain/derive/home.js';
@@ -97,11 +97,14 @@ export default async function Home({ searchParams }) {
   // What only you can do on the Mac (ADR 0096): counted here, listed on Jarvis.
   const moves = await readYourMoves();
   // What was read and not made on its own (ADR 0080), oldest first.
-  const proposals = proposed.map((record) => ({
+  const proposals = await Promise.all(proposed.map(async (record) => ({
     id: record.id,
     text: record.text,
     from: (record.origin.type === 'capture' ? 'From a capture on ' : 'From your note on ') + dayHeading(record.day),
-  }));
+    // Money that named no account, with no default one: the row asks (ADR 0100).
+    needsAccount: await proposalNeedsAccount(record),
+  })));
+  const accounts = finance.accounts.filter(isMovableAccount).map(({ id, name }) => ({ id, name }));
 
   const lastWeek = lastWeekReview(lastReview, today);
   const overview = financeOverview(finance, today);
@@ -162,7 +165,7 @@ export default async function Home({ searchParams }) {
       <div className="screen-grid">
         <CheckinPanel day={typeof checkin === 'string' ? checkin : undefined} />
         {challenge !== null && <HomeChallenge {...challenge} />}
-        <Proposals proposals={proposals} />
+        <Proposals proposals={proposals} accounts={accounts} />
         <NeedsYou needs={needs} />
         <Commitments groups={owed} selectedId={selected?.id ?? null} />
         <WorthNoting notes={notes} />

@@ -91,11 +91,22 @@ describe('a capture filed through the registry', () => {
     expect(await registry.undoAction(record.id)).toMatchObject({ ok: false, reason: 'locked' });
   });
 
-  it('files nothing more, and keeps the capture and its memory, when the money has no account to land on', async () => {
+  it('proposes the money, and keeps the capture and its memory, when it has no account to land on (ADR 0100)', async () => {
     const receipt = await file('Pranzo 12,50 euro', 'finance');
-    expect(receipt).toMatchObject({ destination: 'finance', recordId: null, note: 'no transaction filed' });
+    expect(receipt).toMatchObject({ destination: 'finance', recordId: null, note: 'proposed, waiting for you on Home' });
     const said = await captureSaying('Pranzo 12,50 euro');
-    expect(await recordsOf(said.id)).toEqual([]);
+    const [proposal, ...others] = await recordsOf(said.id);
+    expect(others).toEqual([]);
+    expect(proposal).toMatchObject({ name: 'capture.expense', status: 'proposed', recordRef: null });
+    expect(await registry.proposalNeedsAccount(proposal)).toBe(true);
+
+    // With nothing picked it is refused and stays; so is an account that holds no movements.
+    expect(await registry.acceptProposal(proposal.id)).toMatchObject({ ok: false, reason: 'refused', error: store.NO_ACCOUNT_TO_FILE_ON });
+    expect(await registry.acceptProposal(proposal.id, { accountId: 'account_nowhere' })).toMatchObject({ ok: false, reason: 'refused' });
+    expect(await registry.pendingProposals()).toHaveLength(1);
+
+    expect(await registry.acceptProposal(proposal.id, { accountId: 'account_seed_current' })).toEqual({ ok: true });
+    expect(await store.getCaptureProducedRecord(said)).toMatchObject({ amount: -1250, accountId: 'account_seed_current' });
     expect((await store.getMemoryEntries()).some((entry) => entry.content === 'Pranzo 12,50 euro')).toBe(true);
   });
 
@@ -105,6 +116,28 @@ describe('a capture filed through the registry', () => {
     expect(receipt).toMatchObject({ destination: 'finance', note: expect.stringContaining('12.50') });
     const said = await captureSaying('Pranzo 12,50 euro');
     expect((await recordsOf(said.id)).map((record) => record.name)).toEqual(['capture.expense']);
+  });
+
+  it('still files nothing when no amount was read', async () => {
+    const receipt = await file('Ho pagato il meccanico', 'finance');
+    expect(receipt.note).toBe('no transaction filed');
+    expect(await registry.pendingProposals()).toEqual([]);
+  });
+
+  it('keeps a check-in expense with no account as a proposal that asks for one', async () => {
+    const ctx = { day: '2026-06-15', source: 'checkin', origin: { type: /** @type {const} */ ('checkin'), id: null } };
+    const { lines } = await registry.proposeActions([{ name: 'expense.record', params: { amount: 1000, note: 'pizza' } }], ctx);
+    expect(lines[0]).toMatchObject({ status: 'proposed', text: expect.stringContaining('pizza') });
+    const [record] = await registry.pendingProposals();
+    expect(await registry.proposalNeedsAccount(record)).toBe(true);
+    expect(await registry.acceptProposal(record.id, { accountId: 'account_seed_current' })).toEqual({ ok: true });
+    const kept = await store.getActionRecord(record.id);
+    expect(await store.getTransaction(/** @type {any} */ (kept).recordRef)).toMatchObject({ amount: -1000, accountId: 'account_seed_current', date: '2026-06-15' });
+
+    await store.updateProfile({ defaultAccountId: 'account_seed_current' });
+    await registry.proposeActions([{ name: 'expense.record', params: { amount: 500 } }], ctx);
+    const [next] = await registry.pendingProposals();
+    expect(await registry.proposalNeedsAccount(next)).toBe(false);
   });
 
   it('keeps no action for a sentence that is only a memory', async () => {
