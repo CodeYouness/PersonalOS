@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 
+import ChallengeSummary from '@/components/ChallengeSummary.js';
 import { dayLabel } from '@/components/format.js';
 import { messageOf, request } from '@/components/request.js';
 import { daysBetween, shiftDayKey } from '@/lib/domain/dates.js';
@@ -51,16 +52,18 @@ export function experimentLine(experiment, todayKey) {
  *
  * An experiment may be measured by habits (ADR 0098) -- a challenge: they
  * are chosen when it is declared and named under it, and Today reads it
- * back day by day.
+ * back day by day. Its reading so far, or over all its days once they are
+ * over, is under it here, before the verdict (`ChallengeSummary`).
  *
  * @param {{
  *   experiments: Experiment[],
  *   habitsOf?: Record<string, string[]>,
+ *   summaries?: Record<string, import('@/lib/domain/derive/experiments.js').ChallengeSummary>,
  *   habitChoices?: { id: string, label: string }[],
  *   todayKey: string,
  * }} props
  */
-export default function ReviewExperiments({ experiments, habitsOf = {}, habitChoices = [], todayKey }) {
+export default function ReviewExperiments({ experiments, habitsOf = {}, summaries = {}, habitChoices = [], todayKey }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [error, setError] = useState(/** @type {string | null} */ (null));
@@ -168,6 +171,7 @@ export default function ReviewExperiments({ experiments, habitsOf = {}, habitCho
                     Delete
                   </button>
                 </div>
+                {summaries[experiment.id] !== undefined && <ChallengeSummary summary={summaries[experiment.id]} />}
                 {closing === experiment.id && (
                   <div className="experiment-close">
                     <div className="segmented" role="group" aria-label="Verdict">

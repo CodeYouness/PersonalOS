@@ -72,4 +72,26 @@ describe('the experiments card', () => {
     expect(html).not.toContain('>Close<');
     expect(html).toContain('Declare');
   });
+
+  it('says what a challenge\'s days say: days kept, why the others were missed, and mood beside the days before', () => {
+    const html = renderToStaticMarkup(createElement(ReviewExperiments, {
+      experiments: [experiment()],
+      todayKey: '2026-12-01',
+      summaries: {
+        experiment_a: {
+          habits: [{
+            id: 'habit_read', label: 'Read', kept: 9, scheduled: 13, paused: 1,
+            missed: { forgotten: 1, 'too-heavy': 0, 'on-purpose': 0, unrecorded: 3 },
+          }],
+          mood: { during: { days: 10, mean: 3.5 }, before: { days: 1, mean: 3 } },
+          energy: { during: { days: null, mean: null }, before: { days: null, mean: null } },
+        },
+      },
+    }));
+    expect(html).toContain('9 of 13 days');
+    expect(html).toContain('1 forgotten · 3 not recorded · 1 paused');
+    expect(html).toContain('3.5 over 10 days · 3.0 in the 30 days before, over 1 day');
+    expect(html).not.toContain('<span>Energy</span>');
+    expect(html).toContain('href="#habits"');
+  });
 });

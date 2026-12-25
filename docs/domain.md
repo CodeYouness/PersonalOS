@@ -2810,7 +2810,13 @@ counted once full and never held against while it is going; each habit
 reads its days kept of its days scheduled (`habitRate`). *Where it is
 shown*: Today, under the check-in, while it runs or waits for its review --
 its day, its full days, one cell per day and each habit with today -- and
-the Review screen names its habits under it.
+the Review screen names its habits under it, with what its days say
+(`challengeSummary`), before the verdict: each habit's days kept of its days
+scheduled, its missed days by reason with the days nothing was recorded
+apart, and mood and energy over its days beside the
+`CHALLENGE_BEFORE_DAYS` days before it, each with the days it rests on. Two
+stretches side by side, never a cause: the verdict is the review's. Keeping,
+changing or archiving a habit afterwards is done in the habits list below.
 
 ### Wellbeing check
 
