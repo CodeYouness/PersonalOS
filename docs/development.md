@@ -182,7 +182,8 @@ The script never writes `.env.local` and keeps nothing. Put the lines in
 yourself, then restart the server (`launchctl kickstart -k ...`, above).
 
 - **The evening reminder (#291):** at 21:30, when a closed question of
-  today's check-in is unanswered, the bot says the check-in is open. Reply to
+  today's check-in is unanswered, the bot says the check-in is open. Tap
+  Inizia to answer it there, step by step (ADR 0103). Reply to
   that message and your reply is that day's open answer. To get a link under
   it, add the address you reach the app at from the phone:
   `PERSONALOS_BASE_URL=<https://...>` (unset: no link).

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTelegramChannel } from '@/lib/telegram/channel.js';
 import { TELEGRAM_TEXTS } from '@/lib/telegram/texts.js';
+import { TelegramError } from '@/lib/telegram/transport.js';
 
 const MINE = 1001;
 const OTHER = 2002;
@@ -230,5 +231,50 @@ describe('a voice note on the channel (ADR 0094)', () => {
     await channel.pollOnce();
     expect(seen).toEqual([{ updateId: 20, fileId: 'v20', mediaType: 'audio/ogg', replyTo: 5 }]);
     expect(telegram.sent).toEqual([{ chatId: MINE, text: 'heard' }]);
+  });
+});
+
+describe('a tap on a button (ADR 0103)', () => {
+  /** @param {number} [chat] */
+  const tap = (chat = MINE) => ({ update_id: 9, callback_query: { id: 'q1', data: 'ci:x', message: { message_id: 55, chat: { id: chat } } } });
+
+  /** @param {any[]} pending @param {(call: string) => void} [on] */
+  function tapped(pending, on = () => {}) {
+    const telegram = fakeTelegram(pending);
+    /** @type {any[]} */
+    const shown = [];
+    /** @type {string[]} */
+    const data = [];
+    Object.assign(telegram.transport, {
+      editMessage: async (/** @type {any} */ message) => { on('edit'); shown.push(message); },
+      answerTap: async (/** @type {string} */ id, /** @type {string | null} */ notice) => { on('answer'); shown.push([id, notice]); },
+    });
+    const channel = channelOn(telegram, { handleTap: async (/** @type {string} */ given) => { data.push(given); return { text: 'next', keyboard: [], notice: null }; } });
+    return { telegram, channel, shown, data };
+  }
+
+  it('is handled, shown in the same message and answered, with no new message', async () => {
+    const { telegram, channel, shown, data } = tapped([tap()]);
+    await channel.pollOnce();
+    expect(data).toEqual(['ci:x']);
+    expect(shown).toEqual([{ chatId: MINE, messageId: 55, text: 'next', keyboard: [] }, ['q1', null]]);
+    expect(telegram.sent).toEqual([]);
+  });
+
+  it('from another chat is dropped unread', async () => {
+    const { channel, shown, data } = tapped([tap(OTHER)]);
+    await channel.pollOnce();
+    expect([shown, data]).toEqual([[], []]);
+  });
+
+  it('Telegram refuses to show does not hold up the loop; one it never answered comes back', async () => {
+    const refused = tapped([tap()], () => { throw new TelegramError('query is too old', 400); });
+    await refused.channel.pollOnce();
+    await refused.channel.pollOnce();
+    expect(refused.telegram.pending()).toEqual([]);
+
+    const lost = tapped([tap()], () => { throw new TelegramError('could not be reached', null); });
+    await expect(lost.channel.pollOnce()).rejects.toThrow('could not be reached');
+    expect(lost.telegram.pending()).toHaveLength(1);
   });
 });

@@ -61,6 +61,14 @@ describe('the evening reminder job', () => {
     expect(result).toEqual({ outcome: 'ok', about: '2026-06-15', messageId: 501 });
   });
 
+  it('puts two fixed buttons under it, which carry the day and nothing else of mine', async () => {
+    /** @type {any[]} */
+    const keyboards = [];
+    const job = makeEveningReminderJob({ send: async (_text, keyboard) => { keyboards.push(keyboard); return 1; }, isDone: async () => false, baseUrl: null });
+    await runAt(job, '2026-06-15T19:30:00Z');
+    expect(keyboards).toEqual([[[{ text: 'Inizia', data: 'ci:20260615:go:habits' }, { text: 'Stasera no', data: 'ci:20260615:no' }]]]);
+  });
+
   it('sends nothing when every closed question is answered, and is skipped saying so', async () => {
     const { job, sent } = reminder({ done: true });
     expect(await runAt(job, '2026-06-15T19:30:00Z')).toEqual({ outcome: 'skipped', reason: RUN_REASONS.checkinDone });
