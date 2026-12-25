@@ -31,14 +31,14 @@ describe('the Telegram transport', () => {
     expect(await transport.getUpdates({ offset: 7, timeoutSeconds: 50 })).toEqual([{ update_id: 7 }]);
     expect(requests).toEqual([{
       url: 'https://api.telegram.org/bot' + TOKEN + '/getUpdates',
-      body: { offset: 7, timeout: 50, allowed_updates: ['message'] },
+      body: { offset: 7, timeout: 50, allowed_updates: ['message', 'callback_query'] },
     }]);
   });
 
   it('leaves the offset out when there is none yet', async () => {
     const { fetch, requests } = fakeFetch(() => ({ body: { ok: true, result: [] } }));
     await makeTelegramTransport({ token: TOKEN, fetch }).getUpdates({ timeoutSeconds: 0 });
-    expect(requests[0].body).toEqual({ timeout: 0, allowed_updates: ['message'] });
+    expect(requests[0].body).toEqual({ timeout: 0, allowed_updates: ['message', 'callback_query'] });
   });
 
   it('sends a plain text to a chat', async () => {
@@ -46,6 +46,25 @@ describe('the Telegram transport', () => {
     const messageId = await makeTelegramTransport({ token: TOKEN, fetch }).sendMessage({ chatId: 1001, text: 'Received.' });
     expect(messageId).toBe(3);
     expect(requests).toEqual([{ url: 'https://api.telegram.org/bot' + TOKEN + '/sendMessage', body: { chat_id: 1001, text: 'Received.' } }]);
+  });
+
+  it('puts buttons under a message, edits it, and answers a tap (ADR 0103)', async () => {
+    const { fetch, requests } = fakeFetch(() => ({ body: { ok: true, result: true } }));
+    const transport = makeTelegramTransport({ token: TOKEN, fetch });
+    const keyboard = [[{ text: 'Inizia', data: 'ci:1' }]];
+    const reply_markup = { inline_keyboard: [[{ text: 'Inizia', callback_data: 'ci:1' }]] };
+
+    await transport.sendMessage({ chatId: 1, text: 'a', keyboard });
+    await transport.editMessage({ chatId: 1, messageId: 5, text: 'b', keyboard: [] });
+    await transport.answerTap('77', null);
+    await transport.answerTap('78', 'Annullato.');
+
+    expect(requests.map(({ url, body }) => [url.split('/').at(-1), body])).toEqual([
+      ['sendMessage', { chat_id: 1, text: 'a', reply_markup }],
+      ['editMessageText', { chat_id: 1, message_id: 5, text: 'b', reply_markup: { inline_keyboard: [] } }],
+      ['answerCallbackQuery', { callback_query_id: '77' }],
+      ['answerCallbackQuery', { callback_query_id: '78', text: 'Annullato.' }],
+    ]);
   });
 
   it('fails with the method, the status and what Telegram said, and never with the token', async () => {

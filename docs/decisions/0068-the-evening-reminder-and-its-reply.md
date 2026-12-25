@@ -2,6 +2,7 @@
 
 - **Status** accepted
 - **Date** 2026-11-27
+- **Amended by** [0103](0103-the-check-in-is-answered-by-tapping-in-the-chat.md) (the closed questions are answered in the chat too)
 
 ## Context
 

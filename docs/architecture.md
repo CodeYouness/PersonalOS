@@ -182,7 +182,10 @@ out" does not cover it, and ADR 0064 bounds what it may send.
   brief: true })` (ADR 0071);
   any other text is filed with `fileCapture` (`lib/capture.js`), the entry
   point `POST /api/capture` files through too (ADR 0069).
-  `telegramSender` (`send.js`) is what a schedule sends with; the
+- `handleCheckinTap` (`checkin.js`) is the handler of a tap on the check-in's
+  buttons (ADR 0103): it files through `answerCheckin` and returns the
+  message as it now reads, which the loop edits in place.
+- `telegramSender` (`send.js`) is what a schedule sends with; the
   reminder's job is `lib/scheduler/reminder.js` (ADR 0068).
 - Failure alerts (ADR 0069): the scheduler tells `afterRun` of every run it
   recorded; the real one is `makeFailureAlerter` (`lib/scheduler/alerts.js`),

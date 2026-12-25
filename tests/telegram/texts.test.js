@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ALERT_TEXTS,
+  AREA_NAMES,
   alertText,
   captureReply,
   DESTINATION_NAMES,
@@ -14,9 +15,10 @@ import {
   PART_NAMES,
   readReply,
   reminderText,
+  SKIP_REASON_NAMES,
   TELEGRAM_TEXTS,
 } from '@/lib/telegram/texts.js';
-import { CONTEXT_PARTS, DESTINATIONS, SCHEDULE_IDS } from '@/personalos.config.js';
+import { CONTEXT_PARTS, DESTINATIONS, HABIT_SKIP_REASONS, SCHEDULE_IDS, TIME_AREAS } from '@/personalos.config.js';
 
 describe('the bot\'s sentences', () => {
   it('are plain strings, never a function of anything', () => {
@@ -54,6 +56,13 @@ describe('the bot\'s sentences', () => {
     expect(captureReply('memory', 'unclassified')).toBe(TELEGRAM_TEXTS.savedNotFiled);
     // The destination and the route: there is nowhere to pass a sentence.
     expect(captureReply.length).toBe(2);
+  });
+});
+
+describe('the check-in in the chat (ADR 0103)', () => {
+  it('has an Italian name for every skip reason and every time area', () => {
+    expect(Object.keys(SKIP_REASON_NAMES).sort()).toEqual(Object.keys(HABIT_SKIP_REASONS).sort());
+    expect(Object.keys(AREA_NAMES).sort()).toEqual(Object.keys(TIME_AREAS).sort());
   });
 });
 

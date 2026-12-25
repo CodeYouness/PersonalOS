@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = process.cwd();
 
 /** The check-in's own model-free code: where the walk starts. */
-const ENTRIES = ['components/CheckinPanel.js', 'lib/checkin/day.js', 'lib/checkin/closed.js', 'lib/domain/derive/checkin.js'];
+const ENTRIES = ['components/CheckinPanel.js', 'lib/checkin/day.js', 'lib/checkin/closed.js', 'lib/telegram/checkin.js', 'lib/domain/derive/checkin.js'];
 
 /** The route, which files the open answer through the interpreter too. */
 const ROUTE = 'app/api/checkin/route.js';

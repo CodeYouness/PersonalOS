@@ -2624,7 +2624,7 @@ no time of day and is never due.
 - **One chat.** The Telegram channel listens to the chat in
   `TELEGRAM_CHAT_ID` and to no other. An update from anywhere else is
   dropped as soon as its chat is read: no reply, nothing kept of it.
-- **Text only.** Anything else gets one fixed line pointing to the Shortcut.
+- **Text, voice notes and taps.** Anything else gets one fixed line pointing to the Shortcut.
 - **Update id**: Telegram's id of an update, and the key of the message it
   carries. An update is handled first and acknowledged after, so one may
   arrive twice; what is filed from it is filed once per update id.
@@ -2637,6 +2637,11 @@ no time of day and is never due.
 - **The evening reminder** (ADR 0068) is the one message the system starts:
   that the check-in is open, and the app's address when
   `PERSONALOS_BASE_URL` is set. Never two for a day.
+- **The check-in by tapping** (ADR 0103): the reminder's buttons take the
+  closed questions one step at a time in that same message. Habits and
+  appointments are named only after a tap. A counter's tap is its target,
+  one reason goes to every habit left, and a button carries its day, so last
+  night's message answers last night.
 - **A reply to a reminder** is the open answer of the day that reminder was
   about, even after midnight: a journal entry on that day first, then read
   by the small model, once per update id.
