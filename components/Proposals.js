@@ -9,6 +9,8 @@ import { messageOf, request } from '@/components/request.js';
  * @typedef {object} ProposalRow one proposal waiting, as Home shows it
  * @property {string} id the action record's id
  * @property {string} text its receipt line: "Spent € 12.50 — pranzo"
+ * @property {boolean} [needsAccount] money nothing says the account of: the
+ *   row asks for it before it can be accepted (ADR 0100)
  * @property {string} from where it was read: "From your note on 3 Dec"
  */
 
@@ -19,13 +21,17 @@ import { messageOf, request } from '@/components/request.js';
  *
  * @param {{
  *   proposals: readonly ProposalRow[],
+ *   accounts?: readonly { id: string, name: string }[],
+ *   picked?: Readonly<Record<string, string>>,
+ *   onPick?: (id: string, accountId: string) => void,
  *   pending: string | null,
  *   errors: Readonly<Record<string, string>>,
  *   onAccept: (id: string) => void,
  *   onDiscard: (id: string) => void,
- * }} props `pending` the proposal a request runs for
+ * }} props `pending` the proposal a request runs for;
+ *   `picked` the account chosen for a proposal, by its id
  */
-export function ProposalsView({ proposals, pending, errors, onAccept, onDiscard }) {
+export function ProposalsView({ proposals, accounts = [], picked = {}, onPick = () => {}, pending, errors, onAccept, onDiscard }) {
   if (proposals.length === 0) return null;
   return (
     <section className="home-section span-12" aria-labelledby="home-proposals">
@@ -40,7 +46,17 @@ export function ProposalsView({ proposals, pending, errors, onAccept, onDiscard 
               <span className="caption"> · {proposal.from}</span>
             </span>
             <span className="proposal-actions">
-              <button type="button" className="btn-ghost" aria-label={'Accept: ' + proposal.text} disabled={pending !== null} onClick={() => onAccept(proposal.id)}>
+              {proposal.needsAccount === true && (
+                <select className="input" aria-label={'Account for: ' + proposal.text} value={picked[proposal.id] ?? ''} disabled={pending !== null} onChange={(event) => onPick(proposal.id, event.target.value)}>
+                  <option value="">Which account?</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button type="button" className="btn-ghost" aria-label={'Accept: ' + proposal.text} disabled={pending !== null || (proposal.needsAccount === true && !picked[proposal.id])} onClick={() => onAccept(proposal.id)}>
                 Accept
               </button>
               <button type="button" className="link-btn" aria-label={'Discard: ' + proposal.text} disabled={pending !== null} onClick={() => onDiscard(proposal.id)}>
@@ -66,12 +82,13 @@ export function ProposalsView({ proposals, pending, errors, onAccept, onDiscard 
  * goes and what was made shows; a refusal is said on its row. One request at
  * a time.
  *
- * @param {{ proposals: readonly ProposalRow[] }} props
+ * @param {{ proposals: readonly ProposalRow[], accounts: readonly { id: string, name: string }[] }} props
  */
-export default function Proposals({ proposals }) {
+export default function Proposals({ proposals, accounts }) {
   const router = useRouter();
   const [, startRefresh] = useTransition();
   const [pending, setPending] = useState(/** @type {string | null} */ (null));
+  const [picked, setPicked] = useState(/** @type {Record<string, string>} */ ({}));
   const [errors, setErrors] = useState(/** @type {Record<string, string>} */ ({}));
 
   /**
@@ -83,7 +100,10 @@ export default function Proposals({ proposals }) {
     setPending(id);
     setErrors(({ [id]: _dropped, ...rest }) => rest);
     try {
-      await request('/api/actions/' + encodeURIComponent(id) + '/' + what, { method: 'POST' });
+      await request('/api/actions/' + encodeURIComponent(id) + '/' + what, {
+        method: 'POST',
+        ...(what === 'accept' && picked[id] ? { body: JSON.stringify({ accountId: picked[id] }) } : {}),
+      });
     } catch (caught) {
       setErrors((current) => ({ ...current, [id]: messageOf(caught) }));
     }
@@ -91,5 +111,5 @@ export default function Proposals({ proposals }) {
     startRefresh(() => router.refresh());
   }
 
-  return <ProposalsView proposals={proposals} pending={pending} errors={errors} onAccept={(id) => decide(id, 'accept')} onDiscard={(id) => decide(id, 'discard')} />;
+  return <ProposalsView proposals={proposals} accounts={accounts} picked={picked} onPick={(id, accountId) => setPicked((current) => ({ ...current, [id]: accountId }))} pending={pending} errors={errors} onAccept={(id) => decide(id, 'accept')} onDiscard={(id) => decide(id, 'discard')} />;
 }

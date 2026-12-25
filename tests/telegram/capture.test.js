@@ -111,8 +111,8 @@ describe('a sentence sent to the bot', () => {
 
     const [capture] = await telegramCaptures();
     expect(capture).toMatchObject({ text: 'spent €12 on lunch', route: 'rules', destination: 'finance' });
-    expect(reply).toBe(texts.captureReply('finance', 'rules'));
-    // The destination only: no amount leaves, even in a reply to a capture.
+    expect(reply).toBe(texts.captureReply('finance', 'rules') + ' ' + texts.TELEGRAM_TEXTS.proposalWaiting);
+    // The destination, and that it waits for an account (ADR 0100), only: no amount leaves, even in a reply to a capture.
     expect(reply).not.toMatch(/\d/);
   });
 

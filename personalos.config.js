@@ -875,7 +875,9 @@ export const limits = Object.freeze({
    * off and filed by the rules, with no estimate (#207). Twice that and
    * some. A call is billed for the tokens it uses, not this ceiling.
    */
-  classifyMaxTokens: 512,
+  classifyMaxTokens: 1024,
+  /** The most things one capture files beside its first (ADR 0101): past it, a list belongs in the check-in. */
+  captureMoreMax: 8,
   /**
    * An extraction is one tool call holding up to `MAX_PROPOSALS` statements.
    * Five long ones (114 to 194 characters each, from a long made-up entry)

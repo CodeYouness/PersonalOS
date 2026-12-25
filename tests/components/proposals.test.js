@@ -35,4 +35,15 @@ describe('the proposals on Home', () => {
     expect(html.match(/disabled=""/g)).toHaveLength(2);
     expect(html).toContain('no account to file it on');
   });
+
+  it('asks for the account when nothing says which, and waits for it before Accept', () => {
+    const proposals = [{ id: 'action_1', text: 'Spent 10.00 — pizza', from: 'x', needsAccount: true }];
+    const accounts = [{ id: 'account_1', name: 'Contanti' }];
+    const asked = view({ proposals, accounts });
+    expect(asked).toContain('aria-label="Account for: Spent 10.00 — pizza"');
+    expect(asked).toContain('Contanti');
+    expect(asked.match(/<button[^>]*disabled=""/g)).toHaveLength(1);
+    expect(view({ proposals, accounts, picked: { action_1: 'account_1' } })).not.toMatch(/<button[^>]*disabled=""/);
+    expect(view({ proposals: [{ ...proposals[0], needsAccount: false }], accounts })).not.toContain('<select');
+  });
 });

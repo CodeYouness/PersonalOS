@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import { formatEuro, formatWeight } from '@/components/format.js';
 import { refuseUnlessAllowed } from '@/lib/phone-gate.js';
 import { limits } from '@/personalos.config.js';
-import { getCaptureProducedRecord, getCaptures, isCaptureRecordLocked } from '@/lib/store.js';
+import { getCaptureProducedRecords, getCaptures, isCaptureRecordLocked } from '@/lib/store.js';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +35,7 @@ export async function GET(request) {
 
 /** @param {import('@/lib/domain/types.js').Capture} capture */
 async function enrichCapture(capture) {
-  const record = await getCaptureProducedRecord(capture);
+  const records = await getCaptureProducedRecords(capture);
   return {
     id: capture.id,
     text: capture.text,
@@ -44,8 +44,8 @@ async function enrichCapture(capture) {
     origin: capture.origin,
     createdAt: capture.createdAt,
     saidAt: capture.saidAt,
-    produced: record && { id: record.id, title: producedTitle(record) },
-    locked: record !== null && isCaptureRecordLocked(record),
+    produced: records.length === 0 ? null : { id: records[0].id, title: records.map(producedTitle).join(' · ') },
+    locked: records.some(isCaptureRecordLocked),
   };
 }
 
@@ -54,7 +54,7 @@ async function enrichCapture(capture) {
  * or meal's name, a weight's value and unit, a transaction's description
  * and amount.
  *
- * @param {NonNullable<Awaited<ReturnType<typeof getCaptureProducedRecord>>>} record
+ * @param {Awaited<ReturnType<typeof getCaptureProducedRecords>>[number]} record
  * @returns {string}
  */
 function producedTitle(record) {

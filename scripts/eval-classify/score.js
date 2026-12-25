@@ -31,7 +31,7 @@ const ESTIMATE_TOLERANCE = 0.25;
  * Pass or fail for each field the case names, and only those: a title is
  * free text and never scored. Everything but an estimate must match exactly;
  * a field the classifier left out reads as null, so "no amount" can be
- * expected. A date on the day the sentence was said and no date are the
+ * expected. `more` is how many other things the sentence names (ADR 0101). A date on the day the sentence was said and no date are the
  * same day: the record files on it either way. With no classification --
  * the model failed -- every named field fails.
  *
@@ -49,7 +49,11 @@ export function scoreCase(expected, classification, saidOn) {
       continue;
     }
     const got =
-      field === 'destination' ? classification.destination : /** @type {Record<string, unknown>} */ (classification.fields)[field] ?? null;
+      field === 'destination'
+        ? classification.destination
+        : field === 'more'
+          ? (classification.more?.length ?? 0)
+          : /** @type {Record<string, unknown>} */ (classification.fields)[field] ?? null;
     score[field] =
       field === 'date' && saidOn !== undefined ? matches(field, sameDay(want, saidOn), sameDay(got, saidOn)) : matches(field, want, got);
   }

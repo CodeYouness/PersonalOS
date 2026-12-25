@@ -45,9 +45,10 @@ beforeEach(async () => {
 /**
  * @param {typeof acceptRoute} route
  * @param {string} id
+ * @param {string} [body]
  */
-async function call(route, id) {
-  const response = await route.POST(new Request('http://localhost/api/actions/' + id, { method: 'POST' }), { params: Promise.resolve({ id }) });
+async function call(route, id, body) {
+  const response = await route.POST(new Request('http://localhost/api/actions/' + id, { method: 'POST', body }), { params: Promise.resolve({ id }) });
   return { status: response.status, body: await response.json() };
 }
 
@@ -74,6 +75,14 @@ describe('accepting a proposal', () => {
 
     expect(await call(acceptRoute, id)).toMatchObject({ status: 400, body: { reason: 'not-proposed' } });
     expect(await tasksTitled()).toHaveLength(1);
+  });
+
+  it('files money on the account picked, and refuses a body that is not one', async () => {
+    await registry.proposeActions([{ name: 'expense.record', params: { amount: 1000 } }], { day: DAY, source: 'checkin', origin: { type: 'checkin', id: null } });
+    const [{ id }] = await registry.pendingProposals();
+    expect(await call(acceptRoute, id)).toMatchObject({ status: 400, body: { reason: 'refused', message: store.NO_ACCOUNT_TO_FILE_ON } });
+    for (const bad of ['not json', '[]', 'null', '{"accountId":3}', '{"amount":1}']) expect(await call(acceptRoute, id, bad)).toMatchObject({ status: 400 });
+    expect(await call(acceptRoute, id, JSON.stringify({ accountId: 'account_seed_current' }))).toEqual({ status: 200, body: { ok: true } });
   });
 
   it('answers 404 for no such action', async () => {
