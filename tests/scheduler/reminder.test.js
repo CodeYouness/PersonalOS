@@ -177,6 +177,27 @@ describe('a reminder Telegram could not be reached for (ADR 0102)', () => {
     expect(refused.tries()).toBe(1);
   });
 
+  it('is not sent again once a tap said it arrived, whether during the send or during the wait (ADR 0105)', async () => {
+    const tapped = { schedule: 'evening-reminder', startedBy: 'telegram', outcome: 'ok', about: '2026-06-15', messageId: 77 };
+    for (const moment of ['send', 'wait']) {
+      const store = fakeStore();
+      let tries = 0;
+      const job = makeEveningReminderJob({
+        send: async () => {
+          tries += 1;
+          if (moment === 'send') store.runs.push(tapped);
+          throw new TelegramError('Telegram sendMessage could not be reached', null);
+        },
+        isDone: async () => false,
+        baseUrl: null,
+        clock: () => new Date('2026-06-15T19:41:00Z'),
+        wait: async () => { store.runs.push(tapped); },
+      });
+      expect(await runAt(job, '2026-06-15T19:33:00Z', store), moment).toEqual({ outcome: 'skipped', reason: RUN_REASONS.alreadySent });
+      expect(tries, moment).toBe(1);
+    }
+  });
+
   it('is not sent for a day that ended, or a check-in done, during the wait', async () => {
     const late = flaky({ failures: 1, clock: () => new Date('2026-06-15T22:01:00Z') });
     expect(await runAt(late.job, '2026-06-15T21:59:00Z')).toMatchObject({ outcome: 'failed' });

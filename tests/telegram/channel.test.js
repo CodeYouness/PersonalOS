@@ -243,20 +243,20 @@ describe('a tap on a button (ADR 0103)', () => {
     const telegram = fakeTelegram(pending);
     /** @type {any[]} */
     const shown = [];
-    /** @type {string[]} */
+    /** @type {string[]} what was tapped, and the message it was under */
     const data = [];
     Object.assign(telegram.transport, {
       editMessage: async (/** @type {any} */ message) => { on('edit'); shown.push(message); },
       answerTap: async (/** @type {string} */ id, /** @type {string | null} */ notice) => { on('answer'); shown.push([id, notice]); },
     });
-    const channel = channelOn(telegram, { handleTap: async (/** @type {string} */ given) => { data.push(given); return { text: 'next', keyboard: [], notice: null }; } });
+    const channel = channelOn(telegram, { handleTap: async (/** @type {string} */ given, /** @type {number | null} */ under) => { data.push(given + ' under ' + under); return { text: 'next', keyboard: [], notice: null }; } });
     return { telegram, channel, shown, data };
   }
 
   it('is handled, shown in the same message and answered, with no new message', async () => {
     const { telegram, channel, shown, data } = tapped([tap()]);
     await channel.pollOnce();
-    expect(data).toEqual(['ci:x']);
+    expect(data).toEqual(['ci:x under 55']);
     expect(shown).toEqual([{ chatId: MINE, messageId: 55, text: 'next', keyboard: [] }, ['q1', null]]);
     expect(telegram.sent).toEqual([]);
   });

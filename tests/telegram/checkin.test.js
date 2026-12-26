@@ -144,3 +144,23 @@ describe('the check-in in the chat', () => {
     expect(await records()).toBe(0);
   });
 });
+
+describe('a tap on a reminder whose send heard no answer (ADR 0105)', () => {
+  const reminders = () => store.getRuns({ schedule: 'evening-reminder' });
+
+  it('records the message as that day\'s reminder, once', async () => {
+    const [[start]] = checkin.reminderKeyboard(DAY);
+    await checkin.handleCheckinTap(start.data, 77);
+    await checkin.handleCheckinTap(start.data, 77);
+    const runs = await reminders();
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ startedBy: 'telegram', outcome: 'ok', about: DAY, messageId: 77 });
+  });
+
+  it('records nothing for an earlier evening, or for a button it does not know', async () => {
+    const [[start]] = checkin.reminderKeyboard('2026-09-23');
+    await checkin.handleCheckinTap(start.data, 76);
+    await checkin.handleCheckinTap('ci:nonsense', 77);
+    expect(await reminders()).toEqual([]);
+  });
+});
