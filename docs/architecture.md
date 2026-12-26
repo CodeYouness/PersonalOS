@@ -184,7 +184,8 @@ out" does not cover it, and ADR 0064 bounds what it may send.
   point `POST /api/capture` files through too (ADR 0069).
 - `handleCheckinTap` (`checkin.js`) is the handler of a tap on the check-in's
   buttons (ADR 0103): it files through `answerCheckin` and returns the
-  message as it now reads, which the loop edits in place.
+  message as it now reads, which the loop edits in place. A tap on a message
+  no run knows records it as today's reminder (`reminder-runs.js`, ADR 0105).
 - `telegramSender` (`send.js`) is what a schedule sends with; the
   reminder's job is `lib/scheduler/reminder.js` (ADR 0068).
 - Failure alerts (ADR 0069): the scheduler tells `afterRun` of every run it
