@@ -267,9 +267,41 @@ the function in `lib/domain/derive/backup-retention.js`): the newest 30 days
 plus the earliest copy of each of the last 12 months. Pruning runs only after
 the new copy succeeded and only removes folders with that name pattern; a
 failed copy prunes nothing and is a `failed` run. The run's `wrote` counts
-`backups` made, `backupsKept` and `backupsRemoved`. Copies are not encrypted.
+`backups` made, `backupsSealed`, `backupsKept` and `backupsRemoved`.
 
-**Restoring by hand.** Stop `npm run serve` (`launchctl bootout`, see the
+**A copy on the same disk as the data** protects against a mistake, not
+against a lost or broken Mac. For that the destination has to be somewhere
+else, and the simplest somewhere else is a folder a cloud client syncs
+(Google Drive for desktop: `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`).
+That is somebody else's disk, so the copy is **sealed** (ADR 0109):
+
+```
+PERSONALOS_BACKUP_KEY=<a long random value: openssl rand -base64 32>
+```
+
+With the key set, every file of the backup is encrypted with it
+(`lib/seal.js`: AES-256-GCM, the key stretched with scrypt), named
+`<file>.sealed`, and opened again to compare it with its original before the
+run counts as made. Nothing in the clear touches the destination: the copy is
+put together in `<DATA_DIR>/.backup-staging-*` and removed. Unset, copies are
+in the clear, which is right only for a disk that is yours.
+
+**The key is the backup.** Without it no copy opens, and it lives in
+`.env.local` on the Mac that may be the one lost. Keep a second copy of it
+somewhere that is not this Mac and not the folder the backups are in: a
+password manager, or on paper. Changing the key does not re-seal old copies;
+each opens with the key it was made with.
+
+- `npm run backup:now` runs the backup by hand (stop `serve` first, as for a
+  sync), to see a new destination or key work today.
+- `npm run backup:restore -- --check` opens the newest copy into a temporary
+  folder with the key, says what it found and removes it. Run it after any
+  change to the destination or the key: it is the only proof a copy restores.
+
+**Restoring by hand.** A sealed copy is opened first:
+`npm run backup:restore -- <personalos-backup-day> --to <an empty folder>`
+(on a new Mac with no `.env.local` it asks for the key, unseen), and the
+steps below then start from that folder. Stop `npm run serve` (`launchctl bootout`, see the
 Dock section), copy `personalos-backup-<day>/personalos.json` over
 `<DATA_DIR>/personalos.json` and `personalos-backup-<day>/finance/` over
 `<DATA_DIR>/finance/`, then start it again. With `PERSONALOS_STORAGE=sqlite` the
