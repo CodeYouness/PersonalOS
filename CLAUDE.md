@@ -70,7 +70,7 @@ docs/              architecture, domain, development, roadmap, decisions
   links belong to the user and survive a re-import.
 - Validate at the boundary. Model output, request bodies and env values are
   untrusted until checked.
-- Do not edit `<DATA_DIR>/personalos.json` (`data/` until it is moved, ADR 0085) or `.env.local` -- they are the user's.
+- Do not edit the data file -- `<DATA_DIR>/personalos.json`, or `<DATA_DIR>/personalos.sqlite` under `PERSONALOS_STORAGE=sqlite` (ADR 0086); `data/` until it is moved, ADR 0085 -- or `.env.local`: they are the user's.
 
 The judgement calls a review checks -- where a refusal lives, selection by
 id, re-reading after a failed write, how numbers look -- are in

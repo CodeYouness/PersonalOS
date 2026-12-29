@@ -17,7 +17,9 @@ equivalents here are:
 - **`docs/decisions/`** -- the ADRs. Not `docs/adr/`. Numbered `NNNN-slug.md`
   from `0000-template.md`. Read the ones that touch the area you are about to
   work in.
-- **`docs/handoff/`** -- where the project actually is right now, including
+- **`docs/roadmap.md`** -- where the project actually is right now: what is
+  built and what comes next.
+- **`docs/handoff/`** -- history, not a to-do list. Read it for one thing:
   which findings from an old review are already fixed and must not be re-fixed.
 
 `personalos.config.js` holds the closed vocabularies themselves -- destinations,
