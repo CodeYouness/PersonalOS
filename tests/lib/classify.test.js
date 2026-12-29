@@ -5,6 +5,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { limits } from '@/personalos.config.js';
+
 const mockCreate = vi.fn();
 
 vi.mock('@anthropic-ai/sdk', () => ({
@@ -77,6 +79,37 @@ describe('classifyWithRules', () => {
       route: 'rules',
       fields: { title: 'goal: ship the pricing page this week' },
     });
+  });
+
+  it.each([
+    ['pagato 20 per il caffè', 'finance'],
+    ['Ho speso 18,40 euro al supermercato', 'finance'],
+    ['comprato le scarpe da corsa', 'finance'],
+    ['Pranzo 12,50 euro', 'finance'],
+    ['rimborso di 30 euro da Luca', 'finance'],
+    ['mangiato pasta al pomodoro', 'nutrition'],
+    ['A pranzo riso e pollo', 'nutrition'],
+    ['colazione con yogurt e avena', 'nutrition'],
+    ['palestra stamattina', 'health'],
+    ['dormito 7 ore', 'health'],
+    ['fatto 8000 passi', 'health'],
+    ['obiettivo: finire il corso entro marzo', 'goals'],
+  ])('routes the Italian %j to %s', (text, destination) => {
+    expect(classifyModule.classifyWithRules(text).destination).toBe(destination);
+  });
+
+  it('reads the amount of an Italian sentence about money', () => {
+    expect(classifyModule.classifyWithRules('Ho speso 18,40 euro al supermercato').fields).toMatchObject({ amount: 1840, direction: 'out' });
+  });
+
+  it.each([
+    'Chiamare il commercialista per la fattura',
+    'se passi da casa prendi il pane',
+    'Prenotare la cena di sabato',
+    'Chiedere a Marta quanto ha pagato',
+    'Organizzare il pranzo di Natale',
+  ])('still files the Italian %j as a task', (text) => {
+    expect(classifyModule.classifyWithRules(text, '2026-09-24').destination).toBe('task');
   });
 
   it('has no rule for people -- a person-shaped capture falls to task, not the model', () => {
@@ -566,6 +599,8 @@ describe('classifyWithModel (#197)', () => {
     const result = await classify('weighed 74.6 kg this morning');
 
     expect(mockCreate.mock.calls[0][0].model).toBe('claude-test-classify');
+    // A capture waits for the model only so long, then the rules file it.
+    expect(mockCreate.mock.calls[0][1]).toEqual({ timeout: limits.classifyTimeoutMs });
     expect(result).toEqual({ destination: 'health', route: 'rules', fields: { weight: 74.6 } });
   });
 

@@ -883,6 +883,13 @@ export const limits = Object.freeze({
    * some. A call is billed for the tokens it uses, not this ceiling.
    */
   classifyMaxTokens: 1024,
+  /**
+   * How long a capture waits for the model to file it, per try (the SDK
+   * tries three times), before the rules file it instead. Without it the
+   * SDK's own ten minutes applied, and the phone's Shortcut gave up first.
+   * A classification answers in a second or two.
+   */
+  classifyTimeoutMs: 10_000,
   /** The most things one capture files beside its first (ADR 0101): past it, a list belongs in the check-in. */
   captureMoreMax: 8,
   /**

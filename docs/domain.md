@@ -146,6 +146,13 @@ classifier has not answered yet or never did. This field exists because a
 silent fallback is a lie. Without it, an expired API key looks like a model
 that quietly got worse, and you would not find out for days.
 
+The rules are a keyword table in English and Italian (`RULE_PATTERNS` in
+`lib/classify.js`): money that moved ("pagato", "speso", an amount in euro),
+a meal eaten ("mangiato", "a pranzo ..."), the body ("palestra", "dormito",
+"8000 passi", a weight in kg), a goal ("obiettivo"); anything else is a task.
+A capture waits for the model `limits.classifyTimeoutMs` per try, then the
+rules file it.
+
 **`text` never changes once written, and `route` once decided.** `text` is
 the sentence kept verbatim (rule 7). `route` goes from `unclassified` to
 `model` or `rules` once, when the classifier answers -- the store refuses any
