@@ -191,7 +191,10 @@ yourself, then restart the server (`launchctl kickstart -k ...`, above).
   files it; the bot answers with where it went and nothing else. End it
   with a question mark and it is a question instead: the bot answers it and
   files nothing (ADR 0069). A photo or a file gets a line pointing to the
-  Shortcut. Anyone else gets no answer at all.
+  Shortcut. Anyone else gets no answer at all. A capture is said when the
+  message was sent (ADR 0033), by Telegram's date, not when the Mac woke up
+  to read it: a sentence sent at 23:50 and read at 07:00 belongs to
+  yesterday.
 - **A message that cannot be handled** never holds up the ones after it
   (ADR 0106): a reply Telegram refuses is logged and passed over, a long one
   is sent as several messages, and after `limits.telegramUpdateMaxTries`

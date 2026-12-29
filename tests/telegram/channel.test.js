@@ -70,7 +70,7 @@ describe('the Telegram channel', () => {
     await channel.pollOnce();
     await channel.pollOnce();
 
-    expect(handled).toEqual([{ updateId: 7, text: 'hello', replyTo: null }]);
+    expect(handled).toEqual([{ updateId: 7, text: 'hello', replyTo: null, sentAt: null }]);
     expect(telegram.sent).toEqual([{ chatId: MINE, text: HANDLED }]);
     // Asked with no offset, handled, answered, and only then asked from 8 on.
     expect(telegram.calls).toEqual(['getUpdates:none', 'handle', 'send', 'getUpdates:8']);
@@ -85,7 +85,7 @@ describe('the Telegram channel', () => {
 
     await channel.pollOnce();
 
-    expect(handled).toEqual([{ updateId: 7, text: 'done', replyTo: 55 }]);
+    expect(handled).toEqual([{ updateId: 7, text: 'done', replyTo: 55, sentAt: null }]);
   });
 
   it('handles an update delivered twice once', async () => {
@@ -308,6 +308,26 @@ describe('the Telegram channel', () => {
   });
 });
 
+describe('when a message was sent', () => {
+  it('is handed on as the instant Telegram dated it, and as unknown when the date is missing or ahead', async () => {
+    const ahead = Math.floor(Date.now() / 1000) + 86400;
+    const telegram = fakeTelegram([
+      update(30, { text: 'last night', date: 1790199000 }),
+      update(31, { voice: { file_id: 'v31' }, date: 1790199060 }),
+      update(32, { text: 'tomorrow', date: ahead }),
+      update(33, { text: 'odd', date: 'yesterday' }),
+    ]);
+    /** @type {any[]} */
+    const seen = [];
+    const channel = channelOn(telegram, {
+      handle: async (/** @type {any} */ message) => { seen.push(message.sentAt); return HANDLED; },
+      handleVoice: async (/** @type {any} */ voice) => { seen.push(voice.sentAt); return HANDLED; },
+    });
+    await channel.pollOnce();
+    expect(seen).toEqual(['2026-09-23T21:30:00.000Z', '2026-09-23T21:31:00.000Z', null, null]);
+  });
+});
+
 describe('a voice note on the channel (ADR 0094)', () => {
   it('goes to the voice handler with its file id, media type and what it replies to', async () => {
     const telegram = fakeTelegram([update(20, { voice: { file_id: 'v20', mime_type: 'audio/ogg', duration: 4 }, reply_to_message: { message_id: 5 } })]);
@@ -320,7 +340,7 @@ describe('a voice note on the channel (ADR 0094)', () => {
       },
     });
     await channel.pollOnce();
-    expect(seen).toEqual([{ updateId: 20, fileId: 'v20', mediaType: 'audio/ogg', replyTo: 5 }]);
+    expect(seen).toEqual([{ updateId: 20, fileId: 'v20', mediaType: 'audio/ogg', replyTo: 5, sentAt: null }]);
     expect(telegram.sent).toEqual([{ chatId: MINE, text: 'heard' }]);
   });
 });
