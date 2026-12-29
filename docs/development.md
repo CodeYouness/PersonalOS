@@ -315,7 +315,11 @@ Three things a synced folder brings:
 - `npm run backup:now` runs the backup by hand (stop `serve` first, as for a
   sync), to see a new destination or key work today.
 - `npm run backup:restore -- --check` opens the newest copy into a temporary
-  folder with the key, says what it found and removes it. Run it after any
+  folder with the key, says what it found and removes it. Name a folder
+  before `--check` to open that one. A sealed copy carries the list of its
+  files (`manifest.json.sealed`: path, size, SHA-256), so a copy with a file
+  missing, swapped or added is refused; one made before the list existed
+  opens with a note saying so. Run it after any
   change to the destination or the key: it is the only proof a copy restores.
 
 **Restoring by hand.** A sealed copy is opened first:

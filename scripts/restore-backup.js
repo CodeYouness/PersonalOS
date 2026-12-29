@@ -19,7 +19,7 @@ import { mkdtemp, open, readdir, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { restoreBackup } from '../lib/backup-restore.js';
+import { parseRestoreArgs, restoreBackup } from '../lib/backup-restore.js';
 import { env } from '../lib/config/env.js';
 import { parseBackupFolderName } from '../lib/domain/derive/backup-retention.js';
 
@@ -64,16 +64,11 @@ function askKey() {
   });
 }
 
-const args = process.argv.slice(2);
-const check = args.includes('--check');
-const toAt = args.indexOf('--to');
-const to = toAt === -1 ? null : args[toAt + 1];
-const rest = args.filter((arg, index) => arg !== '--check' && index !== toAt && index !== toAt + 1);
-if (check === (to !== null) || to === undefined || rest.length > 1 || rest.some((arg) => arg.startsWith('--'))) {
-  stop('usage: npm run backup:restore -- [<backup folder>] (--check | --to <empty folder>)');
-}
+const asked = parseRestoreArgs(process.argv.slice(2));
+if (asked === null) stop('usage: npm run backup:restore -- [<backup folder>] (--check | --to <empty folder>)');
+const { check, to } = /** @type {NonNullable<typeof asked>} */ (asked);
 
-let folder = rest.length === 1 ? resolveHome(rest[0]) : null;
+let folder = asked === null || asked.folder === null ? null : resolveHome(asked.folder);
 if (folder === null) {
   if (env.backupDir === null) stop('name the backup folder: PERSONALOS_BACKUP_DIR is not set');
   const names = (await readdir(/** @type {string} */ (env.backupDir))).filter((name) => parseBackupFolderName(name) !== null).sort();
@@ -84,7 +79,7 @@ if (folder === null) {
 const key = env.backupKey ?? (await askKey());
 const target = check ? await mkdtemp(path.join(tmpdir(), 'personalos-restore-check-')) : resolveHome(/** @type {string} */ (to));
 try {
-  const { files, bytes } = await restoreBackup(folder, target, key);
+  const { files, bytes, warnings } = await restoreBackup(folder, target, key);
   const document = files.find((file) => file === 'personalos.sqlite' || file === 'personalos.json');
   if (document === undefined) throw new Error('the backup opened, but holds no personalos.sqlite or personalos.json');
   // The document is what it says: a SQLite file by its first bytes, or JSON that parses.
@@ -94,6 +89,7 @@ try {
   const whole = document.endsWith('.sqlite') ? head === 'SQLite format 3\u0000' : head.trimStart().startsWith('{');
   if (!whole) throw new Error(document + ' opened, but is not a ' + (document.endsWith('.sqlite') ? 'SQLite database' : 'JSON document'));
   console.log(folder + ' opens with this key: ' + files.length + ' file(s), ' + (bytes / (1024 * 1024)).toFixed(1) + ' MB, the data in ' + document + '.');
+  for (const warning of warnings) console.log('Note: ' + warning + '.');
   console.log(check ? 'Checked and removed again: nothing was restored.' : 'The files are in ' + target + '. Nothing in your data directory was touched.');
 } catch (error) {
   console.error('backup:restore: ' + (error instanceof Error ? error.message : String(error)));
