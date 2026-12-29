@@ -19,7 +19,7 @@ and cites the record behind each claim.
 ## What it does
 
 - **Capture.** One sentence becomes a task, a meal, a transaction, an
-  appointment or a goal. A model classifies it; without an API key, keyword
+  appointment or a goal, among others. A model classifies it; without an API key, keyword
   rules do. A wrong filing can be undone or refiled.
 - **Ask.** Questions are answered from your records, with a source for each
   claim. Without an API key this feature is off.
@@ -62,9 +62,12 @@ described next to it.
   first. It is a factory reset, not an undo.
 
 **What leaves your machine.** Nothing, until you switch on a feature that
-needs an outside service. With `ANTHROPIC_API_KEY` set, the text you capture
-and the records needed to answer a question are sent to the Anthropic API.
-With the Telegram bot on, those messages go through Telegram.
+needs an outside service. With `ANTHROPIC_API_KEY` set, what a model call needs
+is sent to the Anthropic API: the text you capture, a journal entry you ask it
+to read, your check-in answer, the week's records for the coach's reading,
+bank movement descriptions to categorise, and the records needed to answer a
+question. With the Telegram bot on, your messages and voice notes go through
+Telegram.
 Calendar and broker syncs only read from the service you connect.
 
 ## Commands
@@ -80,7 +83,7 @@ Calendar and broker syncs only read from the service you connect.
 ## How it is built
 
 Next.js, React and plain JavaScript checked by the TypeScript compiler. About
-3,900 tests run on Vitest.
+4,000 tests run on Vitest.
 
 - **One way in and out of the data.** Every read and write goes through
   `lib/store.js`, which delegates to a storage adapter. The same contract
