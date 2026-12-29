@@ -269,8 +269,13 @@ failed copy prunes nothing and is a `failed` run. The run's `wrote` counts
 **Restoring by hand.** Stop `npm run serve` (`launchctl bootout`, see the
 Dock section), copy `personalos-backup-<day>/personalos.json` over
 `<DATA_DIR>/personalos.json` and `personalos-backup-<day>/finance/` over
-`<DATA_DIR>/finance/`, then start it again. The document is migrated on first read
-if the backup is from an older schema.
+`<DATA_DIR>/finance/`, then start it again. With `PERSONALOS_STORAGE=sqlite` the
+file is `personalos.sqlite`: copy it over the one in `<DATA_DIR>` and delete
+`personalos.sqlite-wal` and `personalos.sqlite-shm` beside it, which belong to
+the database being replaced. The document is migrated on first read
+if the backup is from an older schema; the copy kept before that migration is
+`<file>.v<N>.backup`, or `<file>.v<N>-<id>.backup` when one from an earlier
+migration is already there, and neither is ever written over.
 
 ## Debugging
 
