@@ -90,6 +90,8 @@ describe('classifyWithRules', () => {
     ['mangiato pasta al pomodoro', 'nutrition'],
     ['A pranzo riso e pollo', 'nutrition'],
     ['colazione con yogurt e avena', 'nutrition'],
+    ['Cena con pollo e verdure', 'nutrition'],
+    ['a cena pasta al pesto', 'nutrition'],
     ['palestra stamattina', 'health'],
     ['dormito 7 ore', 'health'],
     ['fatto 8000 passi', 'health'],
@@ -108,6 +110,10 @@ describe('classifyWithRules', () => {
     'Prenotare la cena di sabato',
     'Chiedere a Marta quanto ha pagato',
     'Organizzare il pranzo di Natale',
+    'a cena con Marta sabato',
+    'Sabato a pranzo da mia madre',
+    'Cena con Luca giovedì',
+    'Pranzo da Giulia domenica',
   ])('still files the Italian %j as a task', (text) => {
     expect(classifyModule.classifyWithRules(text, '2026-09-24').destination).toBe('task');
   });
