@@ -9,8 +9,8 @@ per skill with a `SKILL.md` inside.
 - `update-finances/` -- bring Finances up to date from exports: convert,
   import, categorise, report.
 - `fetch-statements/` -- fetch chosen months from the Bybit card,
-  Mediolanum and Crédit Agricole web apps and convert them for
-  `update-finances` (ADR 0061).
+  Mediolanum, Crédit Agricole, Revolut and Findomestic web apps and convert
+  them for `update-finances` (ADR 0061). Findomestic has no converter yet.
 
 Kept small on purpose. A procedure earns a file once it has been done by hand a
 couple of times and proved worth repeating -- specification, ticketing, code
