@@ -60,6 +60,38 @@ describe('the nightly backup job', () => {
     expect(await readFile(path.join(folder, 'voice', '2026', '2026-03-01', 'note.webm'), 'utf8')).toBe('audio');
   });
 
+  it('with a key, leaves only sealed files in the destination, which open to the originals', async () => {
+    const key = 'a key long enough to be one, 0109';
+    const result = await backup.createBackupJob(() => destination, () => key)(context());
+
+    expect(result).toMatchObject({ wrote: { backups: 1, backupsSealed: 1 } });
+    const folder = path.join(destination, 'personalos-backup-2026-11-21');
+    const names = (await readdir(folder, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => entry.name).sort();
+    expect(names).toEqual(['README.txt', 'march.json.sealed', 'note.webm.sealed', 'personalos.json.sealed']);
+    expect((await readFile(path.join(folder, 'finance', 'dumps', 'march.json.sealed'))).includes('march')).toBe(false);
+    // Nothing in the clear is left where it was put together either.
+    expect((await readdir(dataDir)).filter((name) => name.startsWith('.backup-staging-'))).toEqual([]);
+
+    const { restoreBackup } = await import('@/lib/backup-restore.js');
+    const restored = await mkdtemp(path.join(tmpdir(), 'personalos-backup-restored-'));
+    const report = await restoreBackup(folder, restored, key);
+    expect(report.files.sort()).toEqual(['finance/dumps/march.json', 'personalos.json', 'voice/2026/2026-03-01/note.webm']);
+    expect(await readFile(path.join(restored, 'finance', 'dumps', 'march.json'), 'utf8')).toBe('{"month":"march"}');
+    expect(JSON.parse(await readFile(path.join(restored, 'personalos.json'), 'utf8')).schemaVersion).toBeTypeOf('number');
+    await expect(restoreBackup(folder, await mkdtemp(path.join(tmpdir(), 'personalos-backup-wrong-')), 'not the key it was sealed with')).rejects.toThrow(/does not open with this key/);
+  });
+
+  it('fails the run, and writes nothing, when the key is too short to be one', async () => {
+    const result = await backup.createBackupJob(() => destination, () => 'short')(context());
+
+    expect(result).toMatchObject({ outcome: 'failed', reason: expect.stringContaining('PERSONALOS_BACKUP_KEY is shorter') });
+    expect(await readdir(destination)).toEqual([]);
+  });
+
+  it('without a key, says the copy was not sealed', async () => {
+    expect(await backup.createBackupJob(() => destination)(context())).toMatchObject({ wrote: { backups: 1, backupsSealed: 0 } });
+  });
+
   it('names the folder for the day in the timezone, not in UTC', async () => {
     await backup.createBackupJob(() => destination)(context(new Date('2026-11-20T23:30:00Z')));
 

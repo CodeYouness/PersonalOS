@@ -151,7 +151,9 @@ of every route (ADR 0011).
 - The backup job (`backup.js`) copies the data file and the finance folder to
   a dated folder in `PERSONALOS_BACKUP_DIR` through `store.backupTo`, then
   prunes old copies by `lib/domain/derive/backup-retention.js`. The
-  destination must be an absolute path.
+  destination must be an absolute path. With `PERSONALOS_BACKUP_KEY` the
+  copy is sealed (`lib/seal.js`, ADR 0109), for a destination that
+  is a synced cloud folder.
 - Live updates (ADR 0065): a successful write calls `announceChange()` in
   `lib/changes.js`; `GET /api/changes` streams that data-less signal and an
   open page re-reads its saved values. Nothing is pushed and no model or

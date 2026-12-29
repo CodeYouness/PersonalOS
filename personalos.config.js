@@ -302,6 +302,8 @@ export const RUN_WRITE_KINDS = Object.freeze([
   'runs',
   // The nightly backup (#288): copies made, and how many it kept and removed.
   'backups', 'backupsKept', 'backupsRemoved',
+  // How many of the copies made were sealed with the backup key (ADR 0109).
+  'backupsSealed',
 ]);
 
 /**
