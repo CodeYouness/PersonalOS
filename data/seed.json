@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 32,
+  "schemaVersion": 33,
   "profile": {
     "name": "Sam Rivers",
     "role": "Independent consultant",
@@ -1044,5 +1044,6 @@
   "commitments": [],
   "insights": [],
   "wellbeing": [],
-  "voiceNotes": []
+  "voiceNotes": [],
+  "readingSessions": []
 }
