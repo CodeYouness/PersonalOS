@@ -81,6 +81,17 @@ describe('the nightly backup job', () => {
     await expect(restoreBackup(folder, await mkdtemp(path.join(tmpdir(), 'personalos-backup-wrong-')), 'not the key it was sealed with')).rejects.toThrow(/does not open with this key/);
   });
 
+  it('refuses to restore a copy with a file that is only in the cloud', async () => {
+    const key = 'a key long enough to be one, 0109';
+    await backup.createBackupJob(() => destination, () => key)(context());
+    const folder = path.join(destination, 'personalos-backup-2026-11-21');
+    await rm(path.join(folder, 'finance', 'dumps', 'march.json.sealed'));
+    await writeFile(path.join(folder, 'finance', 'dumps', '.march.json.sealed.icloud'), 'stub');
+
+    const { restoreBackup } = await import('@/lib/backup-restore.js');
+    await expect(restoreBackup(folder, await mkdtemp(path.join(tmpdir(), 'personalos-backup-stub-')), key)).rejects.toThrow(/only in the cloud/);
+  });
+
   it('fails the run, and writes nothing, when the key is too short to be one', async () => {
     const result = await backup.createBackupJob(() => destination, () => 'short')(context());
 

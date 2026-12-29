@@ -271,8 +271,12 @@ failed copy prunes nothing and is a `failed` run. The run's `wrote` counts
 
 **A copy on the same disk as the data** protects against a mistake, not
 against a lost or broken Mac. For that the destination has to be somewhere
-else, and the simplest somewhere else is a folder a cloud client syncs
-(Google Drive for desktop: `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`).
+else, and the simplest somewhere else is a folder a cloud client syncs:
+iCloud Drive, which a Mac already has
+(`~/Library/Mobile Documents/com~apple~CloudDocs/PersonalOS-backups`), or
+Google Drive for desktop
+(`~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`). Write the path
+in `.env.local` whole, from `/Users/...`, with its spaces and no quotes.
 That is somebody else's disk, so the copy is **sealed** (ADR 0109):
 
 ```
@@ -291,6 +295,22 @@ in the clear, which is right only for a disk that is yours.
 somewhere that is not this Mac and not the folder the backups are in: a
 password manager, or on paper. Changing the key does not re-seal old copies;
 each opens with the key it was made with.
+
+Three things a synced folder brings:
+
+- **macOS asks before a program writes there.** The first copy made by the
+  server in the background can stop at a prompt naming `node`, or fail with
+  `EPERM`: allow it (System Settings › Privacy & Security › Files and
+  Folders, or Full Disk Access for `node`). A copy made from the Terminal
+  proves the key and the folder, not this permission: read the
+  `nightly-backup` run the morning after.
+- **The client may take old copies off the disk** to save space, leaving
+  them in the cloud. The nightly run does not mind. A restore does:
+  `backup:restore` stops and says so when a file is only in the cloud;
+  download the folder in Finder and run it again.
+- **Space.** Up to 42 copies are kept (30 days and 12 months), so the
+  account needs about 42 times one copy; `backup:restore -- --check` prints a
+  copy's size.
 
 - `npm run backup:now` runs the backup by hand (stop `serve` first, as for a
   sync), to see a new destination or key work today.
