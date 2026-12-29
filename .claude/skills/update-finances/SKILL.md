@@ -22,10 +22,14 @@ personal goes in this file, a commit, a PR or a test.
 
 - Scripts that read or write the real data run from the **main checkout**
   (the folder the `personalos.serve` service runs from), on `main`.
-- A dry run is done on a **copy**: copy `<DATA_DIR>/personalos.json` to a
-  scratch folder (the repository's `data/seed.json` is read when the copy
-  has none), run with `DATA_DIR=<copy>` and
-  `USER_TIMEZONE` as in the notes, delete the copy afterwards.
+- A dry run is done on a **copy**: copy the data file -- `personalos.json`,
+  or `personalos.sqlite` when `.env.local` sets `PERSONALOS_STORAGE=sqlite`
+  (ADR 0086) -- from `<DATA_DIR>` to a scratch folder (the repository's
+  `data/seed.json` is read when the copy has none), run with
+  `DATA_DIR=<copy>` and `USER_TIMEZONE` as in the notes, delete the copy
+  afterwards. A copy without the file the storage reads starts from the
+  seed: a dry run that names the demo accounts proved nothing, copy the
+  right file and run it again.
 - Before any `--write`: `launchctl bootout gui/$(id -u)/personalos.serve`.
   After: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/personalos.serve.plist`,
   then check `/finances` answers. Data scripts do not take the writer lock.

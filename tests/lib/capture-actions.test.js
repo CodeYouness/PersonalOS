@@ -110,6 +110,20 @@ describe('a capture filed through the registry', () => {
     expect((await store.getMemoryEntries()).some((entry) => entry.content === 'Pranzo 12,50 euro')).toBe(true);
   });
 
+  it('makes the money once when a proposal is accepted twice at once', async () => {
+    await file('Cena 30 euro', 'finance');
+    const said = await captureSaying('Cena 30 euro');
+    const [proposal] = await recordsOf(said.id);
+    const before = (await store.getTransactions()).length;
+    const results = await Promise.all([
+      registry.acceptProposal(proposal.id, { accountId: 'account_seed_current' }),
+      registry.acceptProposal(proposal.id, { accountId: 'account_seed_current' }),
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok)).toMatchObject({ reason: 'not-proposed' });
+    expect((await store.getTransactions()).length).toBe(before + 1);
+  });
+
   it('files the money on the default account once there is one', async () => {
     await store.updateProfile({ defaultAccountId: 'account_seed_current' });
     const receipt = await file('Pranzo 12,50 euro', 'finance');

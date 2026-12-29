@@ -495,6 +495,14 @@ export function runAdapterContract(label, load) {
         expect(resynced.note).toBe('ask about the retainer');
       });
 
+      it('makes one appointment when the same event is upserted twice at once', async () => {
+        const origin = { source: 'google-calendar', externalId: 'evt-twice', syncedAt: '2026-09-09T00:00:00.000Z' };
+        const input = { title: 'Dentist', date: '2026-09-10', startTime: '15:00', origin };
+        const [first, second] = await Promise.all([store.upsertAppointmentByOrigin(input), store.upsertAppointmentByOrigin(input)]);
+        expect(second.id).toBe(first.id);
+        expect((await store.getAppointments()).filter((appointment) => appointment.origin?.externalId === 'evt-twice')).toHaveLength(1);
+      });
+
       it('refuses a missing or malformed date or time', async () => {
         await expect(
           store.createAppointment({ title: 'x', date: 'thursday', startTime: '15:00' })
@@ -2158,6 +2166,15 @@ export function runAdapterContract(label, load) {
             expect(stored?.countedOver).toEqual({ from: '2026-02', to: '2026-04' });
             expect(stored?.amount).toBe(310000);
           });
+        });
+
+        it('makes one transaction when the same movement is upserted twice at once', async () => {
+          const current = await store.createAccount({ name: 'Twice', kind: 'cash' });
+          const origin = { source: 'statement', externalId: 'row-twice', syncedAt: '2026-04-02T00:00:00.000Z' };
+          const input = { date: '2026-04-02', amount: -1200, accountId: current.id, origin };
+          const [first, second] = await Promise.all([store.upsertTransactionByOrigin(input), store.upsertTransactionByOrigin(input)]);
+          expect(second.id).toBe(first.id);
+          expect((await store.getTransactions()).filter((transaction) => transaction.origin?.externalId === 'row-twice')).toHaveLength(1);
         });
 
         it('refuses a transfer from an account to itself', async () => {

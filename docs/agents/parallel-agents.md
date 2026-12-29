@@ -27,6 +27,6 @@ report. Each prompt names this file instead of repeating it.
 
 - A test copies `data/seed.json` into a `mkdtemp` directory and sets
   `DATA_DIR` before importing anything: copy
-  `tests/app/questions-route-model.test.js`. `data/personalos.json` and
+  `tests/app/questions-route-model.test.js`. The data file in `<DATA_DIR>` and
   `.env.local` are the user's, never opened.
 - Fixtures are the seed's made-up records. The repository is public.

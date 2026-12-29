@@ -31,5 +31,6 @@ The broker sync already tried again after such a failure (ADR 0099).
 
 ## Consequences
 
-- A send that timed out may have arrived, so a reminder can come twice.
+- A send that timed out may have arrived, so a reminder can come twice; not once it was
+  tapped ([0105](0105-a-tap-confirms-the-reminder.md)).
 - A network away for longer than the tries still loses that slot.

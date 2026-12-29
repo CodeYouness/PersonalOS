@@ -191,7 +191,15 @@ yourself, then restart the server (`launchctl kickstart -k ...`, above).
   files it; the bot answers with where it went and nothing else. End it
   with a question mark and it is a question instead: the bot answers it and
   files nothing (ADR 0069). A photo or a file gets a line pointing to the
-  Shortcut. Anyone else gets no answer at all.
+  Shortcut. Anyone else gets no answer at all. A capture is said when the
+  message was sent (ADR 0033), by Telegram's date, not when the Mac woke up
+  to read it: a sentence sent at 23:50 and read at 07:00 belongs to
+  yesterday.
+- **A message that cannot be handled** never holds up the ones after it
+  (ADR 0106): a reply Telegram refuses is logged and passed over, a long one
+  is sent as several messages, and after `limits.telegramUpdateMaxTries`
+  failed tries the bot says so once and moves on. Telegram being out of
+  reach is waited out and never counted.
 - **A voice note** (ADR 0094) is downloaded, kept under `<DATA_DIR>/voice/`
   and transcribed on the Mac (Voice, below), then filed like a text -- a
   capture, or that day's open answer when it replies to the reminder. The bot
@@ -259,13 +267,74 @@ the function in `lib/domain/derive/backup-retention.js`): the newest 30 days
 plus the earliest copy of each of the last 12 months. Pruning runs only after
 the new copy succeeded and only removes folders with that name pattern; a
 failed copy prunes nothing and is a `failed` run. The run's `wrote` counts
-`backups` made, `backupsKept` and `backupsRemoved`. Copies are not encrypted.
+`backups` made, `backupsSealed`, `backupsKept` and `backupsRemoved`.
 
-**Restoring by hand.** Stop `npm run serve` (`launchctl bootout`, see the
+**A copy on the same disk as the data** protects against a mistake, not
+against a lost or broken Mac. For that the destination has to be somewhere
+else, and the simplest somewhere else is a folder a cloud client syncs:
+iCloud Drive, which a Mac already has
+(`~/Library/Mobile Documents/com~apple~CloudDocs/PersonalOS-backups`), or
+Google Drive for desktop
+(`~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`). Write the path
+in `.env.local` whole, from `/Users/...`, with its spaces and no quotes.
+That is somebody else's disk, so the copy is **sealed** (ADR 0109):
+
+```
+PERSONALOS_BACKUP_KEY=<a long random value: openssl rand -base64 32>
+```
+
+With the key set, every file of the backup is encrypted with it
+(`lib/seal.js`: AES-256-GCM, the key stretched with scrypt), named
+`<file>.sealed`, and opened again to compare it with its original before the
+run counts as made. Nothing in the clear touches the destination: the copy is
+put together in `<DATA_DIR>/.backup-staging-*` and removed. Unset, copies are
+in the clear, which is right only for a disk that is yours.
+
+**The key is the backup.** Without it no copy opens, and it lives in
+`.env.local` on the Mac that may be the one lost. Keep a second copy of it
+somewhere that is not this Mac and not the folder the backups are in: a
+password manager, or on paper. Changing the key does not re-seal old copies;
+each opens with the key it was made with.
+
+Three things a synced folder brings:
+
+- **macOS asks before a program writes there.** The first copy made by the
+  server in the background can stop at a prompt naming `node`, or fail with
+  `EPERM`: allow it (System Settings › Privacy & Security › Files and
+  Folders, or Full Disk Access for `node`). A copy made from the Terminal
+  proves the key and the folder, not this permission: read the
+  `nightly-backup` run the morning after.
+- **The client may take old copies off the disk** to save space, leaving
+  them in the cloud. The nightly run does not mind. A restore does:
+  `backup:restore` stops and says so when a file is only in the cloud;
+  download the folder in Finder and run it again.
+- **Space.** Up to 42 copies are kept (30 days and 12 months), so the
+  account needs about 42 times one copy; `backup:restore -- --check` prints a
+  copy's size.
+
+- `npm run backup:now` runs the backup by hand (stop `serve` first, as for a
+  sync), to see a new destination or key work today.
+- `npm run backup:restore -- --check` opens the newest copy into a temporary
+  folder with the key, says what it found and removes it. Name a folder
+  before `--check` to open that one. A sealed copy carries the list of its
+  files (`manifest.json.sealed`: path, size, SHA-256), so a copy with a file
+  missing, swapped or added is refused; one made before the list existed
+  opens with a note saying so. Run it after any
+  change to the destination or the key: it is the only proof a copy restores.
+
+**Restoring by hand.** A sealed copy is opened first:
+`npm run backup:restore -- <personalos-backup-day> --to <an empty folder>`
+(on a new Mac with no `.env.local` it asks for the key, unseen), and the
+steps below then start from that folder. Stop `npm run serve` (`launchctl bootout`, see the
 Dock section), copy `personalos-backup-<day>/personalos.json` over
 `<DATA_DIR>/personalos.json` and `personalos-backup-<day>/finance/` over
-`<DATA_DIR>/finance/`, then start it again. The document is migrated on first read
-if the backup is from an older schema.
+`<DATA_DIR>/finance/`, then start it again. With `PERSONALOS_STORAGE=sqlite` the
+file is `personalos.sqlite`: copy it over the one in `<DATA_DIR>` and delete
+`personalos.sqlite-wal` and `personalos.sqlite-shm` beside it, which belong to
+the database being replaced. The document is migrated on first read
+if the backup is from an older schema; the copy kept before that migration is
+`<file>.v<N>.backup`, or `<file>.v<N>-<id>.backup` when one from an earlier
+migration is already there, and neither is ever written over.
 
 ## Debugging
 
@@ -326,6 +395,18 @@ check-in (`/api/checkin`) and a receipt line's undo:
   closed.
 - A request without those headers is the Mac's own browser. It needs no token,
   and the capture bar is unchanged.
+
+**Before that gate, every request passes `lib/request-gate.js`** (ADR 0107),
+called from `proxy.js`, so that a page of another site open in this Mac's
+browser can neither read the app nor write to it:
+
+- The request must name this Mac: `127.0.0.1`, `localhost`, the host of
+  `PERSONALOS_BASE_URL`, or a tailnet name under `.ts.net`. Anything else
+  gets 403. To open the app by another address, set `PERSONALOS_BASE_URL` to
+  it and restart.
+- A request that changes something must come from the app's own pages (the
+  browser says so in `Sec-Fetch-Site` or `Origin`). A request with neither --
+  `curl`, a script, the Shortcut -- passes, and so does one with the token.
 
 The capture route's response also carries `receiptLine`, the receipt as one
 line (`task · Filed “Call the accountant”`), built by the formatter the

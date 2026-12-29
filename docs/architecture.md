@@ -151,7 +151,9 @@ of every route (ADR 0011).
 - The backup job (`backup.js`) copies the data file and the finance folder to
   a dated folder in `PERSONALOS_BACKUP_DIR` through `store.backupTo`, then
   prunes old copies by `lib/domain/derive/backup-retention.js`. The
-  destination must be an absolute path.
+  destination must be an absolute path. With `PERSONALOS_BACKUP_KEY` the
+  copy is sealed (`lib/seal.js`, ADR 0109), for a destination that
+  is a synced cloud folder.
 - Live updates (ADR 0065): a successful write calls `announceChange()` in
   `lib/changes.js`; `GET /api/changes` streams that data-less signal and an
   open page re-reads its saved values. Nothing is pushed and no model or
@@ -184,7 +186,8 @@ out" does not cover it, and ADR 0064 bounds what it may send.
   point `POST /api/capture` files through too (ADR 0069).
 - `handleCheckinTap` (`checkin.js`) is the handler of a tap on the check-in's
   buttons (ADR 0103): it files through `answerCheckin` and returns the
-  message as it now reads, which the loop edits in place.
+  message as it now reads, which the loop edits in place. A tap on a message
+  no run knows records it as today's reminder (`reminder-runs.js`, ADR 0105).
 - `telegramSender` (`send.js`) is what a schedule sends with; the
   reminder's job is `lib/scheduler/reminder.js` (ADR 0068).
 - Failure alerts (ADR 0069): the scheduler tells `afterRun` of every run it
@@ -212,7 +215,8 @@ each is its own queued write (ADR 0011). Every action that ran is kept as a
 record in the store's `actions`, with what undo restores, so `receiptFor`
 rebuilds the receipt after a refresh and `undoAction` -- behind
 `POST /api/actions/[id]/undo` -- undoes one line, refused once what it wrote
-was touched since (ADR 0013's rule). An action whose origin is the record
+was touched since (ADR 0013's rule). Accepting, discarding and undoing one
+action take turns (ADR 0108), so a double tap makes or undoes it once. An action whose origin is the record
 another action wrote -- a habit ticked from the journal entry a check-in
 answer wrote -- stands on that record: undoing the record's line undoes it
 too, and is refused while one of them cannot be. Reading a receipt reads the

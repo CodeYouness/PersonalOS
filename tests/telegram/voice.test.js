@@ -81,6 +81,14 @@ describe('a voice note from Telegram', () => {
     expect(await store.findCaptureByClientId('telegram', 'telegram:10')).toMatchObject({ text: 'chiamare l\'idraulico domani' });
   });
 
+  it('is said when it was sent: the note and its capture carry Telegram\'s time', async () => {
+    const sentAt = '2026-01-05T08:00:00.000Z';
+    const { handle } = handlerHearing('comprare il latte');
+    await handle({ ...voice(14), sentAt });
+    expect((await store.getVoiceNotes())[0].saidAt).toBe(sentAt);
+    expect((await store.findCaptureByClientId('telegram', 'telegram:14'))?.saidAt).toBe(sentAt);
+  });
+
   it('is filed once when Telegram delivers it again, with no second download', async () => {
     const { handle, download, transcribe } = handlerHearing('comprare il pane');
     const first = await handle(voice(11));

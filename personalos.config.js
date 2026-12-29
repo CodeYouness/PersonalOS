@@ -303,6 +303,8 @@ export const RUN_WRITE_KINDS = Object.freeze([
   'runs',
   // The nightly backup (#288): copies made, and how many it kept and removed.
   'backups', 'backupsKept', 'backupsRemoved',
+  // How many of the copies made were sealed with the backup key (ADR 0109).
+  'backupsSealed',
 ]);
 
 /**
@@ -670,6 +672,13 @@ export const limits = Object.freeze({
   telegramBackoffMinMs: 1000,
   telegramBackoffMaxMs: 60_000,
   /**
+   * How many failed tries one update gets before the channel gives up on it
+   * and goes on to the next (ADR 0106). With the backoff above that is about
+   * a quarter of a minute. Tries that failed because Telegram was out of reach are
+   * not counted.
+   */
+  telegramUpdateMaxTries: 5,
+  /**
    * How long `npm run serve` waits for its server to stop by itself before
    * killing it (ADR 0067). Under launchd's own 20 s, after which launchd
    * kills `serve` and nothing is left to release the lock.
@@ -878,6 +887,13 @@ export const limits = Object.freeze({
    * some. A call is billed for the tokens it uses, not this ceiling.
    */
   classifyMaxTokens: 1024,
+  /**
+   * How long a capture waits for the model to file it, per try (the SDK
+   * tries three times), before the rules file it instead. Without it the
+   * SDK's own ten minutes applied, and the phone's Shortcut gave up first.
+   * A classification answers in a second or two.
+   */
+  classifyTimeoutMs: 10_000,
   /** The most things one capture files beside its first (ADR 0101): past it, a list belongs in the check-in. */
   captureMoreMax: 8,
   /**

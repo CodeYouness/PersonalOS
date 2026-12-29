@@ -24,7 +24,7 @@ const SENTENCE = 'call the plumber';
 let sandbox;
 /** @type {typeof import('@/lib/store.js')} */
 let store;
-/** @type {(message: { updateId: number, text: string, replyTo: number | null }) => Promise<string>} */
+/** @type {(message: { updateId: number, text: string, replyTo: number | null, sentAt?: string | null }) => Promise<string>} */
 let handle;
 /** @type {typeof import('@/lib/telegram/texts.js')} */
 let texts;
@@ -73,6 +73,14 @@ async function telegramCaptures() {
 }
 
 describe('a sentence sent to the bot', () => {
+  it('is filed as said when it was sent, not when the Mac woke up to read it', async () => {
+    const sentAt = '2026-09-23T21:30:00.000Z';
+    await handle({ updateId: 90, text: SENTENCE, replyTo: null, sentAt });
+    const [capture] = await telegramCaptures();
+    expect(capture.saidAt).toBe(sentAt);
+    expect(capture.createdAt).toBe(NOON.toISOString());
+  });
+
   it('is filed as the bar would file it, with origin telegram, and the reply names the destination only', async () => {
     modelSays({ destination: 'task', title: 'Call the plumber' });
     const before = (await store.getTasks()).length;

@@ -146,6 +146,13 @@ classifier has not answered yet or never did. This field exists because a
 silent fallback is a lie. Without it, an expired API key looks like a model
 that quietly got worse, and you would not find out for days.
 
+The rules are a keyword table in English and Italian (`RULE_PATTERNS` in
+`lib/classify.js`): money that moved ("pagato", "speso", an amount in euro),
+a meal eaten ("mangiato", "a pranzo ..."), the body ("palestra", "dormito",
+"8000 passi", a weight in kg), a goal ("obiettivo"); anything else is a task.
+A capture waits for the model `limits.classifyTimeoutMs` per try, then the
+rules file it.
+
 **`text` never changes once written, and `route` once decided.** `text` is
 the sentence kept verbatim (rule 7). `route` goes from `unclassified` to
 `model` or `rules` once, when the classifier answers -- the store refuses any
@@ -623,7 +630,12 @@ only that path ever reads `env.calendarIcalUrls`. An all-day or multi-day
 event is skipped and logged, never forced into `date` + `startTime`; a
 recurring event's occurrence gets its own `externalId`
 (`<UID>#<occurrence day key>`), matching ADR 0014's rule for a recurring
-series. Every run writes one `appointment.synced` event (`EVENT_TYPES`),
+series. An occurrence the series excludes (`EXDATE`) or the source marks
+cancelled (`STATUS:CANCELLED`, on an occurrence or on a whole event) is not
+written, so it is treated as dropped. An occurrence replaced by an event of
+its own (`RECURRENCE-ID`) -- moved or retitled -- is written as the
+replacement has it, under the `externalId` of the occurrence it replaces, so
+your note follows it to its new day. Every run writes one `appointment.synced` event (`EVENT_TYPES`),
 `payload` carrying `written`/`skipped` counts — once per run, not once per
 record, the way a run reads as one line on the timeline rather than a burst
 matching however many appointments it touched. `SyncState`
@@ -2600,7 +2612,8 @@ for a model run `model`, `inputTokens` and `outputTokens`.
   tried. A job may report an expected failure with a short code such as
   `needs-login` (`RUN_REASONS`).
 - `about` and `messageId` are kept only by a run that sent a message (the
-  evening reminder, ADR 0068): the day it was about, and the channel's id of
+  evening reminder, ADR 0068), or by the one a tap records, `startedBy`
+  `telegram`, when the send heard no answer (ADR 0105): the day it was about, and the channel's id of
   the message, so a reply to it is recognised. Absent on every other run.
 - `wrote` is counts by kind (`RUN_WRITE_KINDS`), what the run changed: a sync
   that found nothing and one that changed the data read differently.
@@ -2638,7 +2651,8 @@ no time of day and is never due.
   what I just sent may be built from data.
 - **The evening reminder** (ADR 0068) is the one message the system starts:
   that the check-in is open, and the app's address when
-  `PERSONALOS_BASE_URL` is set. Never two for a day.
+  `PERSONALOS_BASE_URL` is set. Never a second one for a day once Telegram
+  confirmed the first or I tapped it (ADR 0105).
 - **The check-in by tapping** (ADR 0103): the reminder's buttons take the
   closed questions one step at a time in that same message. Habits and
   appointments are named only after a tap. A counter's tap is its target,
