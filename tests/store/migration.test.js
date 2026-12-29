@@ -1372,7 +1372,7 @@ describe('migration v32 to v33', () => {
     return { ...migrated, schemaVersion: 32 };
   };
 
-  it('adds an empty readingSessions list (ADR 0105) and changes nothing else', () => {
+  it('adds an empty readingSessions list (ADR 0110) and changes nothing else', () => {
     const before = v32Document();
     const migrated = migrate(before);
     expect(migrated.readingSessions).toEqual([]);

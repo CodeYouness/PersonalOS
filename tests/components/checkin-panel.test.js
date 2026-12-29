@@ -108,7 +108,7 @@ function view(over = {}, then = (state) => state, props = {}) {
 /** @param {string} html */
 const filled = (html) => (html.match(/class="btn-primary/g) ?? []).length;
 
-describe('the minutes the e-reader recorded (ADR 0105)', () => {
+describe('the minutes the e-reader recorded (ADR 0110)', () => {
   it('says them on one line, and nothing when none are known', () => {
     expect(view({ readingMinutes: 25 })).toContain('Read on your e-reader: 25m');
     expect(view({ readingMinutes: null })).not.toContain('e-reader');

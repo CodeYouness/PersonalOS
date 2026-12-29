@@ -1,5 +1,5 @@
 /**
- * The e-reader's minutes in the check-in (ADR 0105): imported once however
+ * The e-reader's minutes in the check-in (ADR 0110): imported once however
  * often the file is, counted on the day they started in the user's timezone,
  * and answering no question. Run against the seed in a throwaway DATA_DIR.
  */

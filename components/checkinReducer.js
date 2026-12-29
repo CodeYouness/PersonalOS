@@ -44,7 +44,7 @@ import { isRequired, OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  * @property {boolean} done
  * @property {CheckinAnswers} answers
  * @property {number | null} [readingMinutes] what the e-reader recorded that day, a
- *   reminder that answers nothing (ADR 0105); null or absent when nothing is known
+ *   reminder that answers nothing (ADR 0110); null or absent when nothing is known
  * @property {CheckinNote[]} notes
  * @property {CheckinWeekDay[]} week the seven days ending today, oldest first
  *

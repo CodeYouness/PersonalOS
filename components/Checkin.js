@@ -25,7 +25,7 @@ import { OPEN_QUESTION_ID } from '@/lib/domain/derive/checkin.js';
  * The panel as drawn from its state. At the top, the strip of the last
  * seven days, the day's headline -- "Today · 4 left", "Friday is filled" --
  * and its progress, one segment per question; under them, the minutes the
- * e-reader recorded that day when any are known (ADR 0105) and, when today is
+ * e-reader recorded that day when any are known (ADR 0110) and, when today is
  * shown and yesterday is not filled, the banner that offers it. Then one of
  * three: the sheet of every answer when it is open; the card asking the
  * question shown while the day has questions left, with a way to the sheet;

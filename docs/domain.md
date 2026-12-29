@@ -2855,11 +2855,14 @@ month's once it has, with Change.
 ### Reading session
 
 **Is** one stretch of reading on the e-reader, as Almanac recorded it (ADR
-0105). **Has** `startedAt`, `seconds`, `book` (the source's name for it,
+0110). **Has** `startedAt`, `seconds`, `book` (the source's name for it,
 often a file name) and `origin`, all the source's.
 
 **Derived** (`lib/domain/derive/reading.js`): a day's minutes. A session
 counts for the day it started. A day with no session is unknown, not zero.
+
+*How it arrives*: the sessions file Almanac's settings download, given to the
+Reading card on the Jarvis screen. The same file twice changes nothing.
 
 *Where it shows*: one line in the check-in, "Read on your e-reader: 25m".
 It is a reminder: it answers no question and ticks no habit.

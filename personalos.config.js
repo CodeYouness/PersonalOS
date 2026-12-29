@@ -593,7 +593,7 @@ export const FINANCE_CURRENCIES = Object.freeze(['EUR']);
  * `npm run data:import-statement` (ADR 0041): its transactions and the
  * opening balance it read, never an account.
  *
- * @type {Readonly<{ scalable: 'scalable', degiro: 'degiro', demo: 'demo', sheet: 'sheet', statement: 'statement', googleCalendar: 'google-calendar' }>}
+ * @type {Readonly<{ scalable: 'scalable', degiro: 'degiro', demo: 'demo', sheet: 'sheet', statement: 'statement', googleCalendar: 'google-calendar', almanac: 'almanac' }>}
  */
 export const ORIGIN_SOURCES = Object.freeze({
   scalable: 'scalable',
@@ -722,6 +722,8 @@ export const limits = Object.freeze({
    * a long thought.
    */
   voiceMaxBytes: 25 * 1024 * 1024,
+  /** The largest reading file taken, in characters (ADR 0110): years of sessions, never a wrong file. */
+  readingFileMaxLength: 5_000_000,
   /** Only this many seconds of a voice note are transcribed. */
   voiceMaxSeconds: 10 * 60,
   /**

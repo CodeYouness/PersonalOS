@@ -1,7 +1,9 @@
+import ReadingImport from '@/components/ReadingImport.js';
 import RunLog from '@/components/RunLog.js';
 import YourMoves from '@/components/YourMoves.js';
+import { toDayKey } from '@/lib/domain/dates.js';
 import { runLogView } from '@/lib/domain/derive/run-log.js';
-import { getRuns } from '@/lib/store.js';
+import { getReadingSessions, getRuns } from '@/lib/store.js';
 import { readYourMoves } from '@/lib/your-moves.js';
 import { MODEL_PRICES, SCHEDULES } from '@/personalos.config.js';
 
@@ -15,7 +17,8 @@ export const dynamic = 'force-dynamic';
  * page, as before; their answers are not kept yet, by choice (ADR 0079). Each configured schedule with its last run
  * and when it is next due, then the runs, newest first. Above them, while
  * there is any, Your move (ADR 0096): what only you can do on the Mac, with
- * the commands to paste.
+ * the commands to paste. Below them, Reading (ADR 0110): where the e-reader's
+ * sessions file is given.
  *
  * Reads saved values only (rule 3): the run log from the store, "next due"
  * from the scheduler's own derivation. Opening it starts no run and calls no
@@ -23,7 +26,8 @@ export const dynamic = 'force-dynamic';
  * tokens for display, never stored.
  */
 export default async function JarvisScreen() {
-  const [runs, moves] = await Promise.all([getRuns(), readYourMoves()]);
+  const [runs, moves, sessions] = await Promise.all([getRuns(), readYourMoves(), getReadingSessions()]);
+  const lastSession = sessions.at(-1);
   const view = runLogView({ schedules: SCHEDULES, runs, now: new Date() });
 
   return (
@@ -35,6 +39,7 @@ export default async function JarvisScreen() {
         </header>
         <YourMoves moves={moves} />
         <RunLog view={view} prices={MODEL_PRICES} />
+        <ReadingImport count={sessions.length} lastDay={lastSession === undefined ? null : toDayKey(new Date(lastSession.startedAt))} />
       </div>
     </section>
   );
