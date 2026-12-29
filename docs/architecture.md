@@ -213,7 +213,8 @@ each is its own queued write (ADR 0011). Every action that ran is kept as a
 record in the store's `actions`, with what undo restores, so `receiptFor`
 rebuilds the receipt after a refresh and `undoAction` -- behind
 `POST /api/actions/[id]/undo` -- undoes one line, refused once what it wrote
-was touched since (ADR 0013's rule). An action whose origin is the record
+was touched since (ADR 0013's rule). Accepting, discarding and undoing one
+action take turns (ADR 0108), so a double tap makes or undoes it once. An action whose origin is the record
 another action wrote -- a habit ticked from the journal entry a check-in
 answer wrote -- stands on that record: undoing the record's line undoes it
 too, and is refused while one of them cannot be. Reading a receipt reads the
