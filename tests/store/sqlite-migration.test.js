@@ -3,7 +3,7 @@
  * does: a copy aside first, then the document at the current version.
  */
 
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -36,6 +36,20 @@ it('backs the database up, then migrates a document one version behind', async (
 
   expect(state.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
   expect(await readdir(dataDir)).toContain('personalos.sqlite.v' + (CURRENT_SCHEMA_VERSION - 1) + '.backup');
+});
+
+it('migrates again from the same version, as after a restore, and keeps both copies', async () => {
+  // The restore: the copy the first migration kept is put back as the database.
+  const version = CURRENT_SCHEMA_VERSION - 1;
+  sqlite.closeDatabase();
+  for (const suffix of ['-wal', '-shm']) await rm(sqlite.workingPath() + suffix, { force: true });
+  await copyFile(sqlite.workingPath() + '.v' + version + '.backup', sqlite.workingPath());
+
+  const state = await sqlite.readState();
+
+  expect(state.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+  const copies = (await readdir(dataDir)).filter((name) => name.startsWith('personalos.sqlite.v' + version) && name.endsWith('.backup'));
+  expect(copies).toHaveLength(2);
 });
 
 it('starts from the seed when the database is new, and rolls back a refused change', async () => {
