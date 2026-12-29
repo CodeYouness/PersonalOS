@@ -19,8 +19,8 @@ and cites the record behind each claim.
 ## What it does
 
 - **Capture.** One sentence becomes a task, a meal, a transaction, an
-  appointment or a goal, among others. A model classifies it; without an API key, keyword
-  rules do. A wrong filing can be undone or refiled.
+  appointment or a goal, among others. A model classifies it; without an API
+  key, keyword rules do. A wrong filing can be undone or refiled.
 - **Ask.** Questions are answered from your records, with a source for each
   claim. Without an API key this feature is off.
 - **Daily check-in and weekly review.** Habits, mood, energy and time, then a
