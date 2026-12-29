@@ -623,7 +623,12 @@ only that path ever reads `env.calendarIcalUrls`. An all-day or multi-day
 event is skipped and logged, never forced into `date` + `startTime`; a
 recurring event's occurrence gets its own `externalId`
 (`<UID>#<occurrence day key>`), matching ADR 0014's rule for a recurring
-series. Every run writes one `appointment.synced` event (`EVENT_TYPES`),
+series. An occurrence the series excludes (`EXDATE`) or the source marks
+cancelled (`STATUS:CANCELLED`, on an occurrence or on a whole event) is not
+written, so it is treated as dropped. An occurrence replaced by an event of
+its own (`RECURRENCE-ID`) -- moved or retitled -- is written as the
+replacement has it, under the `externalId` of the occurrence it replaces, so
+your note follows it to its new day. Every run writes one `appointment.synced` event (`EVENT_TYPES`),
 `payload` carrying `written`/`skipped` counts — once per run, not once per
 record, the way a run reads as one line on the timeline rather than a burst
 matching however many appointments it touched. `SyncState`

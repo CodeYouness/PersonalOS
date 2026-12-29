@@ -318,6 +318,60 @@ describe('google calendar sync', () => {
     expect(result.written).toBe(2);
   });
 
+  /**
+   * `vevent` with lines added before END:VEVENT -- an EXDATE, a
+   * RECURRENCE-ID, a STATUS.
+   *
+   * @param {Parameters<typeof vevent>[0]} options
+   * @param {string[]} extra
+   */
+  const veventWith = (options, extra) => vevent(options).replace('END:VEVENT', [...extra, 'END:VEVENT'].join('\r\n'));
+  /** A Rome wall-clock instant for an ICS line. @param {number} daysFromToday @param {number} hour */
+  const romeAt = (daysFromToday, hour) => ';TZID=Europe/Rome:' + icsDate(daysFromToday) + 'T' + String(hour).padStart(2, '0') + '0000';
+  const synced = async () => (await store.getAppointments()).filter((a) => a.origin?.source === 'google-calendar').sort((a, b) => a.date.localeCompare(b.date));
+
+  it('leaves out an occurrence the series excludes (EXDATE)', async () => {
+    const ics = feed([
+      veventWith({ uid: 'standup@google.com', summary: 'Standup', daysFromToday: 0, startHour: 9, endHour: 10, rrule: 'FREQ=WEEKLY' }, ['EXDATE' + romeAt(7, 9)]),
+    ]);
+    const result = await googleCalendar.syncFromIcs(ics, { store });
+    expect((await synced()).map((a) => a.date)).toEqual([dates.today()]);
+    expect(result.written).toBe(1);
+  });
+
+  it('files a moved occurrence where it was moved to, under the id of the one it replaces', async () => {
+    const series = vevent({ uid: 'standup@google.com', summary: 'Standup', daysFromToday: 0, startHour: 9, endHour: 10, rrule: 'FREQ=WEEKLY' });
+    await googleCalendar.syncFromIcs(feed([series]), { store });
+    const before = (await synced())[1];
+    await store.updateAppointment(before.id, { note: 'bring the slides' });
+
+    const moved = veventWith({ uid: 'standup@google.com', summary: 'Standup (moved)', daysFromToday: 8, startHour: 15, endHour: 16 }, ['RECURRENCE-ID' + romeAt(7, 9)]);
+    await googleCalendar.syncFromIcs(feed([series, moved]), { store });
+
+    const after = await synced();
+    expect(after).toHaveLength(2);
+    expect(after[1]).toMatchObject({ id: before.id, date: dates.shiftDayKey(dates.today(), 8), startTime: '15:00', endTime: '16:00', title: 'Standup (moved)', note: 'bring the slides' });
+  });
+
+  it('leaves out a cancelled occurrence and a cancelled event', async () => {
+    const ics = feed([
+      vevent({ uid: 'standup@google.com', summary: 'Standup', daysFromToday: 0, startHour: 9, endHour: 10, rrule: 'FREQ=WEEKLY' }),
+      veventWith({ uid: 'standup@google.com', summary: 'Standup', daysFromToday: 7, startHour: 9, endHour: 10 }, ['RECURRENCE-ID' + romeAt(7, 9), 'STATUS:CANCELLED']),
+      veventWith({ uid: 'gone@google.com', summary: 'Gone', daysFromToday: 2 }, ['STATUS:CANCELLED']),
+    ]);
+    await googleCalendar.syncFromIcs(ics, { store });
+    expect((await synced()).map((a) => [a.title, a.date])).toEqual([['Standup', dates.today()]]);
+  });
+
+  it('files an occurrence moved into the window from outside it', async () => {
+    const ics = feed([
+      vevent({ uid: 'monthly@google.com', summary: 'Review', daysFromToday: -20, startHour: 9, endHour: 10, rrule: 'FREQ=DAILY;INTERVAL=40' }),
+      veventWith({ uid: 'monthly@google.com', summary: 'Review', daysFromToday: 3, startHour: 11, endHour: 12 }, ['RECURRENCE-ID' + romeAt(20, 9)]),
+    ]);
+    await googleCalendar.syncFromIcs(ics, { store });
+    expect((await synced()).map((a) => [a.date, a.startTime])).toEqual([[dates.shiftDayKey(dates.today(), 3), '11:00']]);
+  });
+
   it('syncs several feeds as one run, deleting only what none of them still carries', async () => {
     const google = feed([vevent({ uid: 'g-1@google.com', summary: 'Uni', daysFromToday: 1 })]);
     const icloud = feed([vevent({ uid: 'i-1@icloud.com', summary: 'Pizzeria', daysFromToday: 2, startHour: 18, endHour: 22 })]);
