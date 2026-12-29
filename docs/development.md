@@ -327,6 +327,18 @@ check-in (`/api/checkin`) and a receipt line's undo:
 - A request without those headers is the Mac's own browser. It needs no token,
   and the capture bar is unchanged.
 
+**Before that gate, every request passes `lib/request-gate.js`** (ADR 0107),
+called from `proxy.js`, so that a page of another site open in this Mac's
+browser can neither read the app nor write to it:
+
+- The request must name this Mac: `127.0.0.1`, `localhost`, the host of
+  `PERSONALOS_BASE_URL`, or a tailnet name under `.ts.net`. Anything else
+  gets 403. To open the app by another address, set `PERSONALOS_BASE_URL` to
+  it and restart.
+- A request that changes something must come from the app's own pages (the
+  browser says so in `Sec-Fetch-Site` or `Origin`). A request with neither --
+  `curl`, a script, the Shortcut -- passes, and so does one with the token.
+
 The capture route's response also carries `receiptLine`, the receipt as one
 line (`task · Filed “Call the accountant”`), built by the formatter the
 capture bar uses (`formatReceiptLine` and `formatReceiptWhat` in
