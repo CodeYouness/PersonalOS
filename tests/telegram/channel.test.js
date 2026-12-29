@@ -147,6 +147,97 @@ describe('the Telegram channel', () => {
     expect(done).toEqual([7, 8]);
   });
 
+  it('passes over a reply Telegram refuses: the next message is handled and nothing is asked twice', async () => {
+    const telegram = fakeTelegram([update(7, { text: 'a question?' }), update(8, { text: 'second' })]);
+    telegram.transport.sendMessage = async (/** @type {{ chatId: number, text: string }} */ message) => {
+      if (message.text === 'refused') throw new TelegramError('Telegram sendMessage failed (400): Bad Request', 400);
+      telegram.sent.push(message);
+    };
+    /** @type {number[]} */
+    const asked = [];
+    const channel = channelOn(telegram, {
+      handle: async (/** @type {{ updateId: number }} */ { updateId }) => { asked.push(updateId); return updateId === 7 ? 'refused' : HANDLED; },
+    });
+
+    await channel.pollOnce();
+    await channel.pollOnce();
+
+    expect(asked).toEqual([7, 8]);
+    expect(telegram.sent).toEqual([{ chatId: MINE, text: HANDLED }]);
+    expect(telegram.pending()).toEqual([]);
+  });
+
+  it('sends a reply longer than one message holds as several, in order, none over the limit', async () => {
+    const telegram = fakeTelegram([update(7, { text: 'list everything?' })]);
+    const long = Array.from({ length: 300 }, (_, index) => '\u2022 statement number ' + index + ' of the answer').join('\n');
+    const channel = channelOn(telegram, { handle: async () => long });
+
+    await channel.pollOnce();
+
+    expect(telegram.sent.length).toBeGreaterThan(1);
+    expect(telegram.sent.every((message) => message.text.length <= 4096 && message.text.trim() !== '')).toBe(true);
+    expect(telegram.sent.map((message) => message.text).join('\n')).toBe(long);
+  });
+
+  it('does not work a reply out again when only its send was lost', async () => {
+    const telegram = fakeTelegram([update(7, { text: 'a question?' })]);
+    let sends = 0;
+    telegram.transport.sendMessage = async (/** @type {{ chatId: number, text: string }} */ message) => {
+      sends += 1;
+      if (sends === 1) throw new TelegramError('Telegram sendMessage could not be reached', null);
+      telegram.sent.push(message);
+    };
+    let asked = 0;
+    const channel = channelOn(telegram, { handle: async () => { asked += 1; return HANDLED; } });
+
+    await expect(channel.pollOnce()).rejects.toThrow('could not be reached');
+    await channel.pollOnce();
+    await channel.pollOnce();
+
+    expect(asked).toBe(1);
+    expect(telegram.sent).toEqual([{ chatId: MINE, text: HANDLED }]);
+    expect(telegram.pending()).toEqual([]);
+  });
+
+  it('gives up on an update that keeps failing, says so once, and goes on to the next', async () => {
+    const telegram = fakeTelegram([update(7, { text: 'poison' }), update(8, { text: 'second' })]);
+    /** @type {number[]} */
+    const tried = [];
+    const channel = channelOn(telegram, {
+      maxTries: 3,
+      handle: async (/** @type {{ updateId: number }} */ { updateId }) => {
+        tried.push(updateId);
+        if (updateId === 7) throw new Error('always');
+        return HANDLED;
+      },
+    });
+
+    await expect(channel.pollOnce()).rejects.toThrow('always');
+    await expect(channel.pollOnce()).rejects.toThrow('always');
+    await channel.pollOnce();
+    await channel.pollOnce();
+
+    expect(tried).toEqual([7, 7, 7, 8]);
+    expect(telegram.sent).toEqual([{ chatId: MINE, text: TELEGRAM_TEXTS.passedOver }, { chatId: MINE, text: HANDLED }]);
+    expect(telegram.pending()).toEqual([]);
+  });
+
+  it('never gives up on an update while Telegram cannot be reached', async () => {
+    const telegram = fakeTelegram([update(7, { text: 'hello' })]);
+    let down = true;
+    telegram.transport.sendMessage = async (/** @type {{ chatId: number, text: string }} */ message) => {
+      if (down) throw new TelegramError('Telegram sendMessage could not be reached', null);
+      telegram.sent.push(message);
+    };
+    const channel = channelOn(telegram, { maxTries: 2 });
+
+    for (let attempt = 0; attempt < 5; attempt += 1) await expect(channel.pollOnce()).rejects.toThrow('could not be reached');
+    down = false;
+    await channel.pollOnce();
+
+    expect(telegram.sent).toEqual([{ chatId: MINE, text: HANDLED }]);
+  });
+
   it('drops an update from another chat: nothing sent, nothing handled, nothing said of it, and it is not asked for again', async () => {
     const telegram = fakeTelegram([update(7, { text: 'who is this', from: { first_name: 'Someone' } }, OTHER)]);
     let handled = 0;

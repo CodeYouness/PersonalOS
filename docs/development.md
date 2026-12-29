@@ -192,6 +192,11 @@ yourself, then restart the server (`launchctl kickstart -k ...`, above).
   with a question mark and it is a question instead: the bot answers it and
   files nothing (ADR 0069). A photo or a file gets a line pointing to the
   Shortcut. Anyone else gets no answer at all.
+- **A message that cannot be handled** never holds up the ones after it
+  (ADR 0106): a reply Telegram refuses is logged and passed over, a long one
+  is sent as several messages, and after `limits.telegramUpdateMaxTries`
+  failed tries the bot says so once and moves on. Telegram being out of
+  reach is waited out and never counted.
 - **A voice note** (ADR 0094) is downloaded, kept under `<DATA_DIR>/voice/`
   and transcribed on the Mac (Voice, below), then filed like a text -- a
   capture, or that day's open answer when it replies to the reminder. The bot
