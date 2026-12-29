@@ -51,9 +51,9 @@ explain themselves.
 
 ## Agent skills
 
-`.claude/skills/` and `.claude/commands/` are where repeatable procedures go --
-specification, ticketing, code review, domain modelling, architecture review,
-debugging. They are deliberately empty right now: a procedure earns a file once
-it has been done by hand a couple of times and proved worth repeating. Adding
-nine speculative skills would be the same mistake as adding nine speculative
-abstractions.
+`.claude/skills/` and `.claude/commands/` are where repeatable procedures go.
+`.claude/skills/README.md` lists the skills that exist; read it before doing
+by hand something one of them already covers. The list is kept short on
+purpose: a procedure earns a file once it has been done by hand a couple of
+times and proved worth repeating. Adding nine speculative skills would be the
+same mistake as adding nine speculative abstractions.
