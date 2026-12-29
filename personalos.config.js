@@ -668,6 +668,13 @@ export const limits = Object.freeze({
   telegramBackoffMinMs: 1000,
   telegramBackoffMaxMs: 60_000,
   /**
+   * How many failed tries one update gets before the channel gives up on it
+   * and goes on to the next (ADR 0106). With the backoff above that is about
+   * a quarter of a minute. Tries that failed because Telegram was out of reach are
+   * not counted.
+   */
+  telegramUpdateMaxTries: 5,
+  /**
    * How long `npm run serve` waits for its server to stop by itself before
    * killing it (ADR 0067). Under launchd's own 20 s, after which launchd
    * kills `serve` and nothing is left to release the lock.
