@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { makeEveningReminderJob } from '@/lib/scheduler/reminder.js';
 import { createScheduler } from '@/lib/scheduler/scheduler.js';
 import { TelegramError } from '@/lib/telegram/transport.js';
-import { TELEGRAM_TEXTS } from '@/lib/telegram/texts.js';
+import { FORM_TEXTS, TELEGRAM_TEXTS } from '@/lib/telegram/texts.js';
 import { RUN_REASONS, SCHEDULES } from '@/personalos.config.js';
 
 const ROME = 'Europe/Rome';
@@ -205,5 +205,31 @@ describe('a reminder Telegram could not be reached for (ADR 0102)', () => {
     const done = flaky({ failures: 1, doneAfter: 1 });
     expect(await runAt(done.job, '2026-06-15T19:30:00Z')).toEqual({ outcome: 'skipped', reason: RUN_REASONS.checkinDone });
     expect(done.tries()).toBe(1);
+  });
+});
+
+describe('the reminder with the check-in form (ADR 0111)', () => {
+  /** @param {(formUrl: string | undefined) => void} [refuse] */
+  function withForm(refuse = () => {}) {
+    /** @type {any[]} */
+    const sent = [];
+    const job = makeEveningReminderJob({
+      send: async (text, keyboard, formUrl) => { refuse(formUrl); sent.push({ text, keyboard, formUrl }); return 9; },
+      isDone: async () => false, baseUrl: null, formUrl: async () => 'https://example.org/#ci.x',
+    });
+    return { job, sent };
+  }
+
+  it('brings the form\'s button and none of its own', async () => {
+    const { job, sent } = withForm();
+    expect(await runAt(job, '2026-06-15T19:30:00Z')).toEqual({ outcome: 'ok', about: '2026-06-15', messageId: 9 });
+    expect(sent).toEqual([{ text: FORM_TEXTS.reminder, keyboard: undefined, formUrl: 'https://example.org/#ci.x' }]);
+  });
+
+  it('goes with its two buttons when Telegram refuses the form\'s', async () => {
+    const { job, sent } = withForm((formUrl) => { if (formUrl !== undefined) throw new TelegramError('refused', 400); });
+    expect(await runAt(job, '2026-06-15T19:30:00Z')).toMatchObject({ outcome: 'ok' });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ text: TELEGRAM_TEXTS.reminder, keyboard: [[{ text: 'Inizia' }, { text: 'Stasera no' }]] });
   });
 });

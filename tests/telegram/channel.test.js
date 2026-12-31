@@ -389,3 +389,36 @@ describe('a tap on a button (ADR 0103)', () => {
     expect(lost.telegram.pending()).toHaveLength(1);
   });
 });
+
+describe('the check-in form (ADR 0111)', () => {
+  const FORM = 'https://example.org/#ci.x';
+  const sentBack = update(7, { web_app_data: { data: '{"v":1}', button_text: 'Check-in' } });
+
+  it('hands what the form sent to its own handler, and answers with a fresh button', async () => {
+    const telegram = fakeTelegram([sentBack]);
+    /** @type {any[]} */
+    const forms = [];
+    await channelOn(telegram, { handleForm: async (/** @type {any} */ form) => { forms.push(form); return { text: 'saved', formUrl: FORM }; } }).pollOnce();
+    expect(forms).toEqual([{ updateId: 7, data: '{"v":1}' }]);
+    expect(telegram.sent).toEqual([{ chatId: MINE, text: 'saved', formUrl: FORM }]);
+  });
+
+  it('reads no form from another chat', async () => {
+    const telegram = fakeTelegram([update(7, { web_app_data: { data: 'x' } }, OTHER)]);
+    await channelOn(telegram, { handleForm: async () => { throw new Error('read'); } }).pollOnce();
+    expect(telegram.sent).toEqual([]);
+  });
+
+  it('still answers when Telegram refuses the button, without filing again', async () => {
+    const telegram = fakeTelegram([sentBack]);
+    const send = telegram.transport.sendMessage;
+    telegram.transport.sendMessage = async (/** @type {any} */ message) => {
+      if (message.formUrl !== undefined) throw new TelegramError('refused', 400);
+      return send(message);
+    };
+    let handled = 0;
+    await channelOn(telegram, { handleForm: async () => { handled += 1; return { text: 'saved', formUrl: FORM }; } }).pollOnce();
+    expect(handled).toBe(1);
+    expect(telegram.sent).toEqual([{ chatId: MINE, text: 'saved' }]);
+  });
+});

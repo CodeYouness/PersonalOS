@@ -133,3 +133,14 @@ describe('downloading a file (ADR 0094)', () => {
     expect(String(error.message)).not.toContain(TOKEN);
   });
 });
+
+describe('the form\'s button (ADR 0111)', () => {
+  it('is a fixed keyboard that opens the page, not a button of the message', async () => {
+    /** @type {any[]} */
+    const bodies = [];
+    /** @type {any} */
+    const fetch = async (/** @type {string} */ _url, /** @type {any} */ init) => { bodies.push(JSON.parse(init.body)); return { ok: true, status: 200, json: async () => ({ ok: true, result: { message_id: 5 } }) }; };
+    await makeTelegramTransport({ token: TOKEN, fetch }).sendMessage({ chatId: 1, text: 'x', formUrl: 'https://example.org/#ci.x' });
+    expect(bodies).toEqual([{ chat_id: 1, text: 'x', reply_markup: { keyboard: [[{ text: 'Check-in', web_app: { url: 'https://example.org/#ci.x' } }]], resize_keyboard: true, is_persistent: true } }]);
+  });
+});

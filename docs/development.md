@@ -187,6 +187,14 @@ yourself, then restart the server (`launchctl kickstart -k ...`, above).
   that message and your reply is that day's open answer. To get a link under
   it, add the address you reach the app at from the phone:
   `PERSONALOS_BASE_URL=<https://...>` (unset: no link).
+- **The check-in form (ADR 0111):** with `TELEGRAM_FORM_URL` set, a
+  Check-in button stays under the chat and opens the whole check-in on one
+  screen. It is filled in and sent with the Mac asleep; the bot confirms when
+  the Mac wakes. Telegram keeps the answers for a day at most. `/checkin`
+  brings a fresh button at any time. The page is `telegram-form/`, published
+  by `.github/workflows/form.yml`: once, in the repository's Settings >
+  Pages, choose "GitHub Actions" as the source. Then in `.env.local`, and
+  restart the server: `TELEGRAM_FORM_URL=https://<user>.github.io/<repository>`.
 - **Any other text** from that chat is a capture, filed as the capture bar
   files it; the bot answers with where it went and nothing else. End it
   with a question mark and it is a question instead: the bot answers it and

@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { readIcalUrls, readModelSettings, readOptionalInteger, readOptionalUrl, readTimezone } from '@/lib/config/variables.js';
+import { readIcalUrls, readModelSettings, readOptionalHttpsUrl, readOptionalInteger, readOptionalUrl, readTimezone } from '@/lib/config/variables.js';
 import { defaultModels, defaultTimezone } from '@/personalos.config.js';
 
 describe('readModelSettings', () => {
@@ -145,5 +145,13 @@ describe('readIcalUrls', () => {
     } catch (error) {
       expect(String(error)).not.toContain('secret-token');
     }
+  });
+});
+
+describe('readOptionalHttpsUrl', () => {
+  it('takes https only, which Telegram requires of a form', () => {
+    expect(readOptionalHttpsUrl({ TELEGRAM_FORM_URL: 'https://example.org/form/' }, 'TELEGRAM_FORM_URL')).toBe('https://example.org/form');
+    expect(readOptionalHttpsUrl({}, 'TELEGRAM_FORM_URL')).toBeNull();
+    expect(() => readOptionalHttpsUrl({ TELEGRAM_FORM_URL: 'http://example.org' }, 'TELEGRAM_FORM_URL')).toThrow('TELEGRAM_FORM_URL is set but is not an https address.');
   });
 });
