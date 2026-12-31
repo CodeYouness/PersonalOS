@@ -679,6 +679,11 @@ export const limits = Object.freeze({
    */
   telegramUpdateMaxTries: 5,
   /**
+   * The longest address the check-in form's button may carry (ADR 0111). Over
+   * it, appointments are left out. Our own bound: Telegram states none.
+   */
+  telegramFormUrlMaxChars: 4000,
+  /**
    * How long `npm run serve` waits for its server to stop by itself before
    * killing it (ADR 0067). Under launchd's own 20 s, after which launchd
    * kills `serve` and nothing is left to release the lock.

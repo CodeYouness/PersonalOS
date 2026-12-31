@@ -50,6 +50,7 @@ lib/domain/        pure domain: dates, ids, refs, types
 lib/domain/derive/ every computed number, one implementation each
 lib/integrations/  contract + registry; no concrete integration yet
 lib/config/        the only module that reads process.env
+telegram-form/     the check-in form's static page, hosted outside the app (ADR 0111)
 personalos.config.js  closed vocabularies and product configuration
 data/seed.json     demo starting state, versioned, never written to
 design/mockup.html the original mockup: layout history, not the look

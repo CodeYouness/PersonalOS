@@ -2639,7 +2639,7 @@ no time of day and is never due.
 - **One chat.** The Telegram channel listens to the chat in
   `TELEGRAM_CHAT_ID` and to no other. An update from anywhere else is
   dropped as soon as its chat is read: no reply, nothing kept of it.
-- **Text, voice notes and taps.** Anything else gets one fixed line pointing to the Shortcut.
+- **Text, voice notes, taps and the check-in form.** Anything else gets one fixed line pointing to the Shortcut.
 - **Update id**: Telegram's id of an update, and the key of the message it
   carries. An update is handled first and acknowledged after, so one may
   arrive twice; what is filed from it is filed once per update id.
@@ -2658,6 +2658,11 @@ no time of day and is never due.
   appointments are named only after a tap. A counter's tap is its target,
   one reason goes to every habit left, and a button carries its day, so last
   night's message answers last night.
+- **The check-in form** (ADR 0111): with `TELEGRAM_FORM_URL` set, a button
+  fixed under the chat opens the whole check-in on one screen, sent once and
+  filed when the Mac wakes; the reminder brings it in place of its own two.
+  It says its own day, what is left empty changes nothing, and a habit
+  unticked never undoes one ticked elsewhere. `/checkin` brings the button.
 - **A reply to a reminder** is the open answer of the day that reminder was
   about, even after midnight: a journal entry on that day first, then read
   by the small model, once per update id.

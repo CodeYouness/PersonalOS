@@ -41,7 +41,7 @@ beforeAll(async () => {
   process.env.ANTHROPIC_MODEL_CHECKIN = 'claude-test-checkin';
   store = await import('@/lib/store.js');
   ({ TELEGRAM_TEXTS: TEXTS } = await import('@/lib/telegram/texts.js'));
-  ({ handleTelegramText: handle } = await import('@/lib/telegram/handle.js'));
+  handle = /** @type {any} */ (await import('@/lib/telegram/handle.js')).handleTelegramText;
 });
 
 afterAll(async () => {

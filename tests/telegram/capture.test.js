@@ -41,7 +41,7 @@ beforeAll(async () => {
   store = await import('@/lib/store.js');
   texts = await import('@/lib/telegram/texts.js');
   ({ buildContext } = await import('@/lib/ai/context/index.js'));
-  ({ handleTelegramText: handle } = await import('@/lib/telegram/handle.js'));
+  handle = /** @type {any} */ (await import('@/lib/telegram/handle.js')).handleTelegramText;
 });
 
 afterAll(async () => {
